@@ -46,7 +46,13 @@ Unde stau lucrurile
 
 Versiune nouă
 -------------
-Ștergi folderul vechi „Studio Master” și pui în locul lui folderul nou.
+Butonul de actualizare din bara de sus (săgeata în jos din cerc, lângă rotiță)
+caută o versiune nouă pe pagina programului de pe GitHub. Dacă este, îți arată
+ce e nou, o descarcă, îi verifică amprenta și o pune peste cea veche; programul
+se închide și pornește din nou singur. O dată pe săptămână verifică singur și te
+întreabă întâi (se poate opri din Setări → „Actualizări”).
+Dacă folderul e într-un loc unde nu se poate scrie (de ex. Program Files), mută-l
+în Documente. Altfel: ștergi folderul vechi și pui în locul lui folderul nou.
 Setările rămân.
 
 Proiectele (.smproj) se pot muta între Linux și Windows împreună cu fișierele

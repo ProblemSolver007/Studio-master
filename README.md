@@ -2,7 +2,7 @@
 
 **[Citește în română](README.ro.md)**
 
-An audio editor for Linux, made for radio shows and spoken-word recordings. Edit a single file, or mix many files on tracks, in the spirit of Cool Edit Pro. It also has modern tools that clean up speech for you. Everything runs on your computer and works offline. The interface is in English and Romanian.
+An audio editor for Linux, made for radio shows and spoken-word recordings. Edit a single file, or mix many files on tracks, in the spirit of Cool Edit Pro. It also has modern tools that clean up speech for you. Everything runs on your computer and works offline (it goes online only if you want, for updates and the speech model). The interface is in English and Romanian.
 
 ![The Editor](docs/img/en/editor.jpg)
 
@@ -68,6 +68,7 @@ An audio editor for Linux, made for radio shows and spoken-word recordings. Edit
 
 ### Look and files
 - Modern and Classic themes, dark or light, our own jazz-club themes, colour choices and your own background picture.
+- **Styles:** 20 themes that recall the look of other systems and programs (Windows 98 to 11, iOS, video editors, audio programs, a music player). Each has our own name, with the style it recalls written underneath. Colours and shapes are drawn by us; nothing is taken from those programs, and their names belong to their owners.
 - Opens WAV, MP3, FLAC, OGG, Opus, M4A/AAC and AIFF.
 - Exports WAV and MP3.
 - Projects (`.smproj`) find their files again even if you move the folder.
@@ -75,10 +76,14 @@ An audio editor for Linux, made for radio shows and spoken-word recordings. Edit
 
 ## Install
 
-Studio Master is built for Linux (tested on Bazzite, with KDE).
+Studio Master is built for Linux (tested on Bazzite, with KDE). The files are on the [Releases](https://github.com/ProblemSolver007/Studio-master/releases) page, each with its SHA-256 checksum.
 
 - **AppImage:** open the `.AppImage` file with **Gear Lever**, press **Unlock**, then **Move to the app menu**.
 - **Local Flatpak:** `flatpak install --user Studio-Master-<version>-x86_64.flatpak`. This package is only for installing on your own computer: Studio Master is not on Flathub.
+- **Windows (x64):** unzip `Studio-Master-<version>-Windows-x64.zip` into a folder of yours and start `Studio Master.exe`. The Windows version is less tested than the Linux one.
+
+### Updates
+The **update button** in the top bar (next to Settings) looks for a new version on this page. If there is one, it shows what is new, downloads the file, checks its SHA-256 checksum and installs it: the AppImage and the Windows version replace themselves and restart; for the Flatpak it puts the new package in Downloads and gives you the install command. Once a week the program checks by itself and asks you first; you can turn this off in **Settings → Updates**.
 
 ## Build from source
 
@@ -102,10 +107,9 @@ node scripts/test-flatpak.mjs              # checks for the Flatpak package
 
 ## Privacy
 
-Everything runs on your computer. Speech recognition runs locally, and recordings are never sent anywhere. The program uses the internet only to download the language model, and only when you say yes:
-- the model is Whisper large-v3-turbo, about 574 MB;
-- it comes from huggingface.co;
-- the program checks its SHA-256 fingerprint.
+Everything runs on your computer. Speech recognition runs locally, and recordings are never sent anywhere. The program uses the internet only for two things:
+- **the language model**, only when you say yes: Whisper large-v3-turbo, about 574 MB, from huggingface.co, with its SHA-256 fingerprint checked;
+- **updates:** it asks this GitHub page which version is the latest (once a week, or when you press the button; you can turn the weekly check off). Nothing about you or your files is sent.
 
 ## Made with AI
 

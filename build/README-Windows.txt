@@ -45,8 +45,14 @@ Where things are
 
 New version
 -----------
-Delete the old "Studio Master" folder and put the new one in its place.
-Your settings stay.
+The update button in the top bar (the down arrow in a circle, next to the gear)
+looks for a new version on the program's GitHub page. If there is one, it shows
+what is new, downloads it, checks its checksum and puts it over the old one; the
+program closes and starts again by itself. Once a week it checks by itself and
+asks you first (you can turn this off in Settings → "Updates").
+If the folder is somewhere it cannot be written to (for example Program Files),
+move it to Documents. Otherwise: delete the old "Studio Master" folder and put
+the new one in its place. Your settings stay.
 
 Projects (.smproj) can be moved between Linux and Windows together with their
 audio files: paths are written relative to the project folder.

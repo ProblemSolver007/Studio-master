@@ -2,7 +2,7 @@
 
 **[Read in English](README.md)**
 
-Editor audio pentru Linux, făcut pentru emisiuni de radio și înregistrări vorbite. Editezi un singur fișier sau combini mai multe pe piste, în spiritul lui Cool Edit Pro. Are și unelte noi care curăță vorbirea pentru tine. Totul rulează pe calculatorul tău și merge fără internet. Interfața e în română și în engleză.
+Editor audio pentru Linux, făcut pentru emisiuni de radio și înregistrări vorbite. Editezi un singur fișier sau combini mai multe pe piste, în spiritul lui Cool Edit Pro. Are și unelte noi care curăță vorbirea pentru tine. Totul rulează pe calculatorul tău și merge fără internet (iese pe internet doar dacă vrei, pentru actualizări și modelul de vorbire). Interfața e în română și în engleză.
 
 ![Editorul](docs/img/ro/editor.jpg)
 
@@ -68,6 +68,7 @@ Editor audio pentru Linux, făcut pentru emisiuni de radio și înregistrări vo
 
 ### Aspect și fișiere
 - Teme Modern și Clasic, închise sau deschise, teme de club de jazz făcute de noi, culori la alegere și poza ta de fundal.
+- **Stiluri:** 20 de teme care amintesc de aspectul altor sisteme și programe (Windows de la 98 la 11, iOS, editoare video, programe audio, un player de muzică). Fiecare are un nume al nostru, iar dedesubt scrie stilul de care amintește. Culorile și formele sunt desenate de noi; nimic nu e luat din acele programe, iar numele lor aparțin proprietarilor.
 - Deschide WAV, MP3, FLAC, OGG, Opus, M4A/AAC și AIFF.
 - Salvează WAV și MP3.
 - Proiectele (`.smproj`) își găsesc fișierele și dacă muți folderul.
@@ -75,10 +76,14 @@ Editor audio pentru Linux, făcut pentru emisiuni de radio și înregistrări vo
 
 ## Instalare
 
-Studio Master e făcut pentru Linux (încercat pe Bazzite, cu KDE).
+Studio Master e făcut pentru Linux (încercat pe Bazzite, cu KDE). Fișierele sunt pe pagina [Releases](https://github.com/ProblemSolver007/Studio-master/releases), fiecare cu amprenta lui SHA-256.
 
 - **AppImage:** deschizi fișierul `.AppImage` cu **Gear Lever**, apeși **Unlock**, apoi **Move to the app menu**.
 - **Flatpak local:** `flatpak install --user Studio-Master-<versiune>-x86_64.flatpak`. Pachetul e doar pentru instalarea pe calculatorul tău: Studio Master nu e pe Flathub.
+- **Windows (x64):** dezarhivezi `Studio-Master-<versiune>-Windows-x64.zip` într-un folder al tău și pornești `Studio Master.exe`. Varianta de Windows e mai puțin încercată decât cea de Linux.
+
+### Actualizări
+**Butonul de actualizare** din bara de sus (lângă Setări) caută o versiune nouă pe această pagină. Dacă este, îți arată ce e nou, descarcă fișierul, îi verifică amprenta SHA-256 și îl instalează: AppImage-ul și varianta de Windows se înlocuiesc singure și repornesc; pentru Flatpak pune pachetul nou în Descărcări și îți dă comanda de instalare. O dată pe săptămână programul verifică singur și te întreabă întâi; poți opri asta din **Setări → Actualizări**.
 
 ## Construire din sursă
 
@@ -102,10 +107,9 @@ node scripts/test-flatpak.mjs              # verificările pachetului Flatpak
 
 ## Confidențialitate
 
-Totul rulează pe calculatorul tău. Recunoașterea vorbirii se face local, iar înregistrările nu pleacă nicăieri. Programul folosește internetul doar ca să descarce modelul de limbă, și doar când spui da:
-- modelul este Whisper large-v3-turbo, de aproximativ 574 MB;
-- vine de pe huggingface.co;
-- programul îi verifică amprenta SHA-256.
+Totul rulează pe calculatorul tău. Recunoașterea vorbirii se face local, iar înregistrările nu pleacă nicăieri. Programul folosește internetul doar pentru două lucruri:
+- **modelul de limbă**, doar când spui da: Whisper large-v3-turbo, de aproximativ 574 MB, de pe huggingface.co, cu amprenta SHA-256 verificată;
+- **actualizări:** întreabă această pagină de GitHub care e ultima versiune (o dată pe săptămână sau când apeși butonul; verificarea săptămânală se poate opri). Nu trimite nimic despre tine sau despre fișierele tale.
 
 ## Făcut cu ajutorul AI
 

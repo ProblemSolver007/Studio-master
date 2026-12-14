@@ -23,10 +23,44 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
     try { await fn(); pass++; console.log('  ok ' + name); } catch (e) { fail++; console.log(`  ✗ ${name}\n      ${String(e.message || e).split('\n')[0].slice(0, 400)}`); }
   };
 
+  // Actualizarea (1.45): un „GitHub” fals pe 127.0.0.1. La început nu are nicio versiune (404), ca verificarea de la
+  // pornire să nu deschidă fereastra în mijlocul celorlalte teste. Programul „instalat” e un fișier temporar (APPIMAGE).
+  const http = require('node:http');
+  const crypto = require('node:crypto');
+  const NEW = Buffer.concat([Buffer.from('#!/bin/sh\necho programul nou\n'), crypto.randomBytes(3 * 1048576)]);
+  const OLD = Buffer.from('#!/bin/sh\necho programul vechi\n');
+  const fakeApp = path.join(work, 'Studio-Master.AppImage');
+  fs.writeFileSync(fakeApp, OLD, { mode: 0o755 });
+  const gh = { mode: 'none', hits: [] };
+  const srv = http.createServer(async (q, r) => {
+    gh.hits.push(q.url);
+    const base = `http://127.0.0.1:${srv.address().port}`;
+    const name = 'Studio-Master-99.0.0-x86_64.AppImage';
+    if (q.url === '/latest') {
+      if (gh.mode === 'none') { r.writeHead(404); return r.end('{"message":"Not Found"}'); }
+      const asset = (n, size) => ({ name: n, size, browser_download_url: `${base}/dl/${n}` });
+      r.writeHead(200, { 'Content-Type': 'application/json' });
+      return r.end(JSON.stringify({ tag_name: 'v99.0.0', html_url: 'https://github.com/ProblemSolver007/Studio-master/releases/tag/v99.0.0', body: '## Ce e nou\n- **teste**', assets: [asset(name, NEW.length), asset(name + '.sha256', 90), asset('Studio-Master-99.0.0-Windows-x64.zip', 10)] }));
+    }
+    if (q.url === `/dl/${name}.sha256`) {
+      const h = crypto.createHash('sha256').update(gh.mode === 'bad' ? OLD : NEW).digest('hex');
+      r.writeHead(200); return r.end(`${h}  ${name}\n`);
+    }
+    if (q.url === `/dl/${name}`) {
+      r.writeHead(200, { 'Content-Length': NEW.length, 'Content-Type': 'application/octet-stream' });
+      const step = Math.ceil(NEW.length / 8);
+      for (let i = 0; i < NEW.length; i += step) { r.write(NEW.subarray(i, i + step)); await new Promise((ok) => setTimeout(ok, 90)); }
+      return r.end();
+    }
+    r.writeHead(404); r.end();
+  });
+  await new Promise((ok) => srv.listen(0, '127.0.0.1', ok));
+  const updateApi = `http://127.0.0.1:${srv.address().port}/latest`;
+
   const app = await pw._electron.launch({
     executablePath: exe,
     args: ['--no-sandbox', '--disable-gpu'],
-    env: { ...process.env, STUDIO_MASTER_PROFILE: profile, STUDIO_MASTER_LANG: 'en', STUDIO_MASTER_NO_TUTORIAL: '1', ELECTRON_ENABLE_LOGGING: '' },
+    env: { ...process.env, STUDIO_MASTER_PROFILE: profile, STUDIO_MASTER_LANG: 'en', STUDIO_MASTER_NO_TUTORIAL: '1', ELECTRON_ENABLE_LOGGING: '', STUDIO_MASTER_UPDATE_API: updateApi, STUDIO_MASTER_UPDATE_NO_RELAUNCH: '1', APPIMAGE: fakeApp },
     timeout: 60000,
   });
   const win = await app.firstWindow();
@@ -119,6 +153,67 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
     assert.equal(r.lv, 'lista', 'lv2: ' + r.lv); assert.ok(r.asr && !r.asr.includes('err'), 'asr: ' + r.asr);
   });
 
+  await test('actualizarea (1.45): verificarea de la pornire întreabă GitHub și, fără versiune nouă, nu deranjează', async () => {
+    const t = Date.now();
+    while (!gh.hits.includes('/latest') && Date.now() - t < 15000) await win.waitForTimeout(250);
+    assert.ok(gh.hits.includes('/latest'), 'n-a întrebat GitHub la pornire');
+    await win.waitForTimeout(300);
+    assert.equal(await win.locator('[data-role="upd-dialog"]').count(), 0);
+    assert.equal(await win.locator('[data-action="update"]').isVisible(), true, 'butonul din bară se vede');
+    const s = await win.evaluate(() => JSON.parse(localStorage.getItem('studio-master.settings.v1') || '{}').update || {});
+    assert.ok(s.last && Date.now() - s.last < 120000, 'data verificării e ținută minte: ' + JSON.stringify(s));
+    assert.deepEqual(await win.evaluate(() => window.studio.updateInfo()), { version: pkg.version, kind: 'appimage', repo: 'ProblemSolver007/Studio-master' });
+  });
+
+  await test('actualizarea (1.45): versiune nouă, dar amprenta greșită → nu se instalează nimic', async () => {
+    gh.mode = 'bad';
+    const info = await win.evaluate(() => window.studio.updateCheck());
+    assert.equal(info.ok, true); assert.equal(info.newer, true); assert.equal(info.version, '99.0.0'); assert.equal(info.kind, 'appimage');
+    assert.equal(info.asset.name, 'Studio-Master-99.0.0-x86_64.AppImage');
+    assert.equal(info.notes, 'Ce e nou\n- teste');
+    const r = await win.evaluate((a) => window.studio.updateDownload(a).then(() => 'instalat', (e) => String(e.message || e)), info.asset);
+    assert.match(r, /checksum does not match/);
+    assert.deepEqual(fs.readFileSync(fakeApp), OLD, 'programul a rămas cel vechi');
+    const dir = path.join(profile, 'actualizari');
+    assert.deepEqual(fs.existsSync(dir) ? fs.readdirSync(dir) : [], [], 'nimic rămas pe jumătate');
+    assert.match(await win.evaluate(() => window.studio.updateInstall().then(() => 'da', (e) => String(e.message || e))), /not downloaded/);
+  });
+
+  await test('actualizarea (1.45): adrese străine și fișiere cu alt nume sunt refuzate', async () => {
+    const base = updateApi.replace('/latest', '');
+    const tries = [
+      { name: 'Studio-Master-99.0.0-x86_64.AppImage', url: 'https://exemplu.ro/a.AppImage', sha: 'https://exemplu.ro/a.sha256' },
+      { name: 'Studio-Master-99.0.0-x86_64.AppImage', url: 'http://github.com/a.AppImage', sha: base + '/dl/x.sha256' },
+      { name: 'program-rau.sh', url: base + '/dl/program-rau.sh', sha: base + '/dl/program-rau.sh.sha256' },
+      { name: '../../.bashrc', url: base + '/dl/x', sha: base + '/dl/x.sha256' },
+    ];
+    for (const a of tries) {
+      const r = await win.evaluate((x) => window.studio.updateDownload(x).then(() => 'descărcat', (e) => String(e.message || e)), a);
+      assert.match(r, /not allowed|not the expected/, JSON.stringify(a) + ' → ' + r);
+    }
+    assert.equal(await win.evaluate(() => window.studio.updateOpenPage('https://exemplu.ro/')), false);
+    assert.equal(await win.evaluate(() => window.studio.updateShowFile('/etc/passwd')), false);
+    assert.deepEqual(fs.readFileSync(fakeApp), OLD);
+  });
+
+  await test('actualizarea (1.45): din butonul din bară — descarcă cu progres, verifică și înlocuiește programul', async () => {
+    gh.mode = 'good';
+    await win.locator('[data-action="update"]').click();
+    await win.locator('[data-role="upd-dialog"]').waitFor({ timeout: 10000 });
+    assert.match(await win.locator('[data-role="upd-dialog"]').textContent(), /Version 99\.0\.0 is ready to install\. You have /);
+    assert.equal(await win.locator('.upd-dot').isVisible(), true);
+    await win.locator('[data-role="upd-go"]').click();
+    await win.waitForFunction(() => /Downloading: \d/.test(document.querySelector('[data-role="upd-progress"]').textContent), null, { timeout: 10000 });
+    await win.waitForFunction(() => /restarts with version 99\.0\.0/.test(document.querySelector('[data-role="upd-progress"]').textContent), null, { timeout: 20000 });
+    assert.equal(await win.evaluate(() => parseFloat(document.querySelector('[data-role="upd-fill"]').style.width)), 100);
+    const got = fs.readFileSync(fakeApp);
+    assert.ok(got.equals(NEW), 'programul a fost înlocuit cu cel nou');
+    assert.ok(fs.statSync(fakeApp).mode & 0o100, 'și se poate porni (executabil)');
+    assert.deepEqual(fs.readdirSync(work).filter((f) => f.startsWith('.')), [], 'fără fișiere temporare lângă program');
+    assert.deepEqual(fs.readdirSync(path.join(profile, 'actualizari')), [], 'descărcarea a fost ștearsă după instalare');
+    await win.keyboard.press('Escape');
+  });
+
   await test('fără erori în consolă pe tot parcursul', async () => {
     assert.deepEqual(errors.filter((e) => !/Autofill|DevTools/i.test(e)), []);
   });
@@ -129,6 +224,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
     assert.ok(fs.existsSync(profile) && fs.readdirSync(profile).length > 0, 'profil gol');
   });
 
+  srv.close();
   console.log(`\n${pass} trec, ${fail} eșuate, ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   fs.rmSync(profile, { recursive: true, force: true }); fs.rmSync(work, { recursive: true, force: true });
   process.exit(fail ? 1 : 0);

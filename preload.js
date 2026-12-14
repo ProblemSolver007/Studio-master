@@ -63,4 +63,13 @@ contextBridge.exposeInMainWorld('studio', {
   lv2Push: (id, data) => ipcRenderer.invoke('lv2:push', id, data),
   lv2Finish: (id) => ipcRenderer.invoke('lv2:finish', id),
   lv2Cancel: (id) => ipcRenderer.invoke('lv2:cancel', id),
+  // actualizarea programului (1.45)
+  updateInfo: () => ipcRenderer.invoke('update:info'),
+  updateCheck: () => ipcRenderer.invoke('update:check'),
+  updateDownload: (asset) => ipcRenderer.invoke('update:download', asset),
+  updateCancel: () => ipcRenderer.invoke('update:cancel'),
+  updateInstall: () => ipcRenderer.invoke('update:install'),
+  updateOpenPage: (url) => ipcRenderer.invoke('update:openPage', url ? String(url) : null),
+  updateShowFile: (p) => ipcRenderer.invoke('update:showFile', String(p)),
+  onUpdateProgress: (cb) => ipcRenderer.on('update:progress', (_e, m) => cb(m)),
 });

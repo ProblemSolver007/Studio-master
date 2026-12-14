@@ -787,6 +787,196 @@ test('Ghidul (1.44): fiecare punct are animația lui (cameră, cursor, chenar, t
   await q.close();
 });
 
+test('Stilurile (1.45): 20 de teme, cu numele nostru și „în stilul …” dedesubt; alese, se văd și rămân după repornire', async (c) => {
+  const p = await c.open('ro');
+  await p.locator('[data-action="settings"]').click();
+  const grid = p.locator('[data-role="themes-style"]');
+  await grid.scrollIntoViewIfNeeded();
+  assert.equal(await grid.locator('.theme-card').count(), 20);
+  const xp = grid.locator('[data-theme="style:sxp"]');
+  assert.equal(await xp.locator('.tc-name').textContent(), 'Câmpie albastră');
+  assert.equal(await xp.locator('.tc-like').textContent(), 'Windows XP');
+  assert.equal(await grid.locator('[data-theme="style:sspot"] .tc-like').textContent(), 'Spotify');
+  // ales: se vede pe loc (fundalul și culoarea lui; rândurile de culoare și fundal se ascund)
+  await xp.click();
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.style), 'sxp');
+  assert.equal(await xp.getAttribute('aria-pressed'), 'true');
+  assert.equal(await p.locator('[data-role="accent-row"]').isHidden(), true);
+  const head = await p.evaluate(() => getComputedStyle(document.querySelector('.app-header')).backgroundImage);
+  assert.ok(/gradient/.test(head), `bara de sus: ${head}`);
+  // un stil clasic (98): pe baza ferestrelor clasice
+  await grid.locator('[data-theme="style:s98"]').click();
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.mode), 'classic');
+  // altul, salvat; după repornire rămâne
+  await grid.locator('[data-theme="style:sfl"]').click();
+  await p.locator('.modal-foot .primary').click();
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.style), 'sfl');
+  assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()), '#ff9a2e');
+  // înapoi la o temă obișnuită: stilul dispare
+  await p.locator('[data-action="settings"]').click();
+  await p.locator('[data-role="mode-dark"]').click();
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.style || ''), '');
+  assert.equal(await p.locator('[data-role="accent-row"]').isHidden(), false);
+  assert.deepEqual(p.errors, []);
+});
+
+// Actualizarea (1.45): în browser, procesul principal e înlocuit de un „stub” care se comportă ca GitHub.
+async function openWithUpdate(c, opts = {}) {
+  const ctx = await c.browser.newContext({ viewport: { width: 1400, height: 900 } });
+  await ctx.addInitScript((o) => {
+    const log = (window.__updLog = []);
+    if (o.settings) localStorage.setItem('studio-master.settings.v1', JSON.stringify(o.settings));
+    window.__updateStub = {
+      async updateCheck() {
+        log.push('check');
+        if (o.fail) throw new Error('fără internet');
+        return { ok: true, version: o.version || '9.0.0', current: '1.45.0', newer: o.newer !== false, notes: '- Teme noi\n- Butonul de actualizare', page: 'https://github.com/ProblemSolver007/Studio-master/releases/tag/v9.0.0', kind: o.kind || 'appimage', asset: o.noAsset ? null : { name: 'Studio-Master-9.0.0-x86_64.AppImage', size: 5 * 1048576 } };
+      },
+      async updateDownload(asset, onProg) {
+        log.push('download:' + asset.name + ':' + asset.version);
+        for (let i = 1; i <= 5; i++) {
+          await new Promise((r) => setTimeout(r, 60));
+          onProg({ done: i * 1048576, total: 5 * 1048576, finished: i === 5 });
+        }
+        return { ok: true };
+      },
+      async updateInstall() {
+        log.push('install');
+        if (o.kind === 'flatpak') return { done: 'flatpak', path: '/home/u/Downloads/Studio-Master-9.0.0-x86_64.flatpak', command: 'flatpak install --user -y "/home/u/Downloads/Studio-Master-9.0.0-x86_64.flatpak"' };
+        if (o.badSha) throw new Error('amprenta nu se potrivește');
+        return { done: 'restart' };
+      },
+      updateCancel() { log.push('cancel'); },
+      updateOpenPage(u) { log.push('page:' + u); },
+      updateShowFile(f) { log.push('show:' + f); },
+    };
+  }, opts);
+  const p = await ctx.newPage();
+  p.errors = [];
+  p.on('pageerror', (e) => p.errors.push(e.message));
+  await p.goto(`${c.url}?lang=${opts.lang || 'ro'}`);
+  await p.waitForFunction(() => window.app && window.app.editor);
+  p.ctx = ctx;
+  return p;
+}
+
+test('Actualizarea (1.45): butonul din bară, punctul, fereastra cu ce e nou, descărcarea cu progres și instalarea', async (c) => {
+  const p = await openWithUpdate(c, { settings: { update: { auto: false } } });
+  const b = p.locator('[data-action="update"]');
+  assert.equal(await b.isVisible(), true, 'butonul se vede');
+  assert.equal(await p.locator('.upd-dot').isHidden(), true, 'fără punct la început');
+  await b.click();
+  const d = p.locator('[data-role="upd-dialog"]');
+  await d.waitFor({ timeout: 3000 });
+  assert.match(await d.textContent(), /Versiunea 9\.0\.0 e gata de instalat\. Tu ai 1\.45\.0\./);
+  assert.match(await p.locator('[data-role="upd-notes"]').textContent(), /Teme noi/);
+  assert.equal(await p.locator('[data-role="upd-skip"]').count(), 0, 'de mână: fără „Sari peste”');
+  // „Mai târziu”: punctul rămâne pe buton (știe că e o versiune nouă); a doua oară nu mai întreabă GitHub
+  await p.locator('[data-role="upd-later"]').click();
+  assert.equal(await p.locator('.upd-dot').isVisible(), true, 'punctul după „Mai târziu”');
+  await b.click();
+  await d.waitFor();
+  assert.deepEqual(await p.evaluate(() => window.__updLog), ['check']);
+  // „Actualizează acum”: progresul, apoi instalarea
+  await p.locator('[data-role="upd-go"]').click();
+  await p.waitForFunction(() => /Se descarcă: \d/.test(document.querySelector('[data-role="upd-progress"]').textContent));
+  await p.waitForFunction(() => window.__updLog.includes('install'));
+  await p.waitForFunction(() => /se repornește cu versiunea 9\.0\.0/.test(document.querySelector('[data-role="upd-progress"]').textContent));
+  assert.equal(await p.evaluate(() => parseFloat(document.querySelector('[data-role="upd-fill"]').style.width)), 100, 'bara plină');
+  assert.deepEqual(await p.evaluate(() => window.__updLog), ['check', 'download:Studio-Master-9.0.0-x86_64.AppImage:9.0.0', 'install']);
+  assert.deepEqual(p.errors, []);
+  await p.ctx.close();
+});
+
+test('Actualizarea (1.45): singură o dată pe săptămână, „Sari peste” ține minte; oprită din Setări nu mai întreabă', async (c) => {
+  // nu s-a mai verificat niciodată: la pornire întreabă singur (fereastra are „Sari peste versiunea asta”)
+  let p = await openWithUpdate(c, {});
+  await p.evaluate(() => window.app.updater.startup(0));
+  await p.locator('[data-role="upd-skip"]').waitFor({ timeout: 3000 });
+  await p.locator('[data-role="upd-skip"]').click();
+  const s = await p.evaluate(() => JSON.parse(localStorage.getItem('studio-master.settings.v1')).update);
+  assert.equal(s.skip, '9.0.0');
+  assert.ok(Date.now() - s.last < 60000);
+  await p.ctx.close();
+  // verificat acum 8 zile, dar versiunea a fost sărită: întreabă GitHub, nu deschide fereastra
+  const old = Date.now() - 8 * 86400000;
+  p = await openWithUpdate(c, { settings: { update: { auto: true, last: old, skip: '9.0.0' } } });
+  await p.evaluate(() => window.app.updater.startup(0));
+  await p.waitForFunction(() => window.__updLog.includes('check'));
+  await p.waitForTimeout(300);
+  assert.equal(await p.locator('[data-role="upd-dialog"]').count(), 0);
+  await p.ctx.close();
+  // verificat acum 2 zile: nu întreabă deloc
+  p = await openWithUpdate(c, { settings: { update: { auto: true, last: Date.now() - 2 * 86400000 } } });
+  await p.evaluate(() => window.app.updater.startup(0));
+  await p.waitForTimeout(400);
+  assert.deepEqual(await p.evaluate(() => window.__updLog), []);
+  await p.ctx.close();
+  // oprită din Setări: nici după o lună
+  p = await openWithUpdate(c, { settings: { update: { auto: true, last: old } } });
+  await p.locator('[data-action="settings"]').click();
+  const chk = p.locator('[data-role="update-auto"]');
+  await chk.scrollIntoViewIfNeeded();
+  assert.equal(await chk.isChecked(), true);
+  await chk.uncheck();
+  await p.locator('.modal-foot .primary').click();
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('studio-master.settings.v1')).update.auto), false);
+  await p.evaluate(() => window.app.updater.startup(0));
+  await p.waitForTimeout(400);
+  assert.deepEqual(await p.evaluate(() => window.__updLog), []);
+  // butonul din Setări: întreabă oricum; cu ultima versiune spune asta
+  await p.ctx.close();
+  p = await openWithUpdate(c, { newer: false, version: '1.45.0', settings: { update: { auto: false } } });
+  await p.locator('[data-action="settings"]').click();
+  await p.locator('[data-role="update-now"]').click();
+  await p.waitForFunction(() => /Ai ultima versiune \(1\.45\.0\)/.test(document.body.textContent));
+  await p.ctx.close();
+});
+
+test('Actualizarea (1.45): cu modificări nesalvate cere salvarea; amprenta greșită oprește; Flatpak dă comanda; fără fișier deschide pagina', async (c) => {
+  let p = await openWithUpdate(c, { settings: { update: { auto: false } } });
+  await c.load(p, makeWav(2));
+  await p.evaluate(() => window.app.editor.normalize && window.app.editor.normalize());
+  await p.evaluate(() => { window.app.isDirty = () => true; });
+  await p.locator('[data-action="update"]').click();
+  await p.locator('[data-role="upd-go"]').click();
+  await p.waitForFunction(() => /Salvează-le întâi/.test(document.querySelector('[data-role="upd-msg"]').textContent));
+  assert.deepEqual(await p.evaluate(() => window.__updLog), ['check'], 'nu descarcă nimic');
+  await p.ctx.close();
+
+  p = await openWithUpdate(c, { badSha: true, settings: { update: { auto: false } } });
+  await p.locator('[data-action="update"]').click();
+  await p.locator('[data-role="upd-go"]').click();
+  await p.waitForFunction(() => /Actualizarea nu a mers: amprenta/.test(document.querySelector('[data-role="upd-msg"]').textContent));
+  assert.equal(await p.locator('[data-role="upd-dialog"]').isVisible(), true, 'fereastra rămâne deschisă');
+  await p.ctx.close();
+
+  p = await openWithUpdate(c, { kind: 'flatpak', lang: 'en', settings: { update: { auto: false } } });
+  await p.locator('[data-action="update"]').click();
+  await p.locator('[data-role="upd-go"]').click();
+  await p.locator('[data-role="upd-cmd"]').waitFor({ timeout: 3000 });
+  assert.equal(await p.locator('[data-role="upd-cmd"]').textContent(), 'flatpak install --user -y "/home/u/Downloads/Studio-Master-9.0.0-x86_64.flatpak"');
+  assert.match(await p.locator('[data-role="upd-msg"]').textContent(), /To install it, type in a terminal/);
+  assert.ok((await p.evaluate(() => window.__updLog)).includes('show:/home/u/Downloads/Studio-Master-9.0.0-x86_64.flatpak'));
+  await p.ctx.close();
+
+  p = await openWithUpdate(c, { noAsset: true, settings: { update: { auto: false } } });
+  await p.locator('[data-action="update"]').click();
+  assert.equal(await p.locator('[data-role="upd-go"]').textContent(), 'Deschide pagina');
+  await p.locator('[data-role="upd-go"]').click();
+  await p.waitForFunction(() => window.__updLog.some((x) => x.startsWith('page:https://github.com/ProblemSolver007/')));
+  assert.equal(await p.locator('[data-role="upd-dialog"]').count(), 0);
+  assert.deepEqual(p.errors, []);
+  await p.ctx.close();
+});
+
+test('Actualizarea (1.45): fără proces principal (în browser) butonul nu apare', async (c) => {
+  const p = await c.open('ro');
+  assert.equal(await p.locator('[data-action="update"]').isHidden(), true);
+});
+
 test('Space pornește și oprește redarea (ceasul înaintează)', async (c) => {
   const p = await c.open('en');
   await c.load(p, makeWav(4));

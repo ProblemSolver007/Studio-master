@@ -6997,3 +6997,655 @@ body.help-mode .tooltip {
   background: var(--accent-soft);
   box-shadow: 0 0 0 2px var(--accent-line);
 }
+
+/* ================= stilurile (1.45): teme care amintesc de ferestrele unor sisteme și de un editor video =================
+   Doar culori și forme (colțuri, degradeuri, relief, sticlă), alese de noi: nicio siglă, iconiță sau poză luate de la ele.
+   Culorile vin din `styleVars()` (src/ui/theme.js); `data-mode` e tema de bază (clasic / deschis / închis). */
+:root[data-style]:not([data-style='']) body {
+  font-family: var(--style-font);
+}
+:root[data-style]:not([data-style='']) .app-bg {
+  display: block;
+}
+
+/* --- 98 / ME / 2000: relieful clasic, scris mic --- */
+:root[data-style='s98'] body,
+:root[data-style='sme'] body,
+:root[data-style='s2000'] body {
+  font-size: 11px;
+}
+:root[data-style='s98'] .app-header,
+:root[data-style='sme'] .app-header,
+:root[data-style='s2000'] .app-header {
+  background: linear-gradient(90deg, var(--title-a), var(--title-b));
+  color: var(--title-text);
+  border-bottom: 2px solid var(--bevel-shade);
+}
+:root[data-style='s98'] .app-header .brand-name,
+:root[data-style='sme'] .app-header .brand-name,
+:root[data-style='s2000'] .app-header .brand-name {
+  color: var(--title-text);
+}
+
+/* --- câmpie albastră (XP): bara albastră lucioasă, butoane rotunjite, verde la acțiunea principală --- */
+:root[data-style='sxp'] .app-header {
+  background: var(--style-head);
+  color: #ffffff;
+  border-bottom: 1px solid #002d96;
+}
+:root[data-style='sxp'] .app-header .brand-name {
+  color: #ffffff;
+  text-shadow: 1px 1px 0 #0b2f8a;
+}
+:root[data-style='sxp'] .tabs {
+  background: rgba(0, 0, 0, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 4px;
+}
+:root[data-style='sxp'] .tab {
+  border-radius: 3px;
+  color: #ffffff;
+}
+:root[data-style='sxp'] .tab[aria-selected='true'] {
+  background: linear-gradient(180deg, #ffffff, #ece9d8);
+  color: #000000;
+  box-shadow: inset 0 2px 0 #e68b2c;
+}
+:root[data-style='sxp'] .btn {
+  border-radius: 3px;
+  border: 1px solid #003c74;
+  background: linear-gradient(180deg, #ffffff 0%, #f3f2ec 55%, #d6d0c5 100%);
+  color: #000000;
+}
+:root[data-style='sxp'] .btn:hover:not(:disabled) {
+  border-color: #003c74;
+  box-shadow: inset 0 0 0 2px #f8c55e;
+  background: linear-gradient(180deg, #ffffff 0%, #f3f2ec 55%, #d6d0c5 100%);
+}
+:root[data-style='sxp'] .btn.primary,
+:root[data-style='sxp'] .btn.on {
+  background: linear-gradient(180deg, #6ccc58 0%, #3d9e2d 50%, #2e8a20 100%);
+  border-color: #23701a;
+  color: #ffffff;
+  text-shadow: 0 1px 0 #1d5e14;
+}
+:root[data-style='sxp'] .btn.ghost {
+  background: transparent;
+  border-color: transparent;
+}
+:root[data-style='sxp'] .toolbar {
+  background: linear-gradient(180deg, #fbfaf6, #ece9d8);
+  border-bottom: 1px solid #c3bfae;
+}
+:root[data-style='sxp'] .modal {
+  border-radius: 8px 8px 2px 2px;
+  border: 3px solid #0a5ae6;
+  background: #ece9d8;
+  backdrop-filter: none;
+}
+:root[data-style='sxp'] .modal-head {
+  margin: -1px -1px 8px;
+  padding: 7px 12px;
+  border-radius: 5px 5px 0 0;
+  background: var(--style-head);
+  color: #ffffff;
+  text-shadow: 1px 1px 0 #0b2f8a;
+}
+:root[data-style='sxp'] .input,
+:root[data-style='sxp'] select.input {
+  border-radius: 0;
+  border: 1px solid #7f9db9;
+  background: #ffffff;
+}
+
+/* --- sticlă fumurie (Vista): sticlă închisă, butoane lucioase, lumină albastră la trecere --- */
+:root[data-style='svista'] .app-header {
+  background: var(--style-head), rgba(8, 28, 36, 0.55);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+}
+:root[data-style='svista'] .btn,
+:root[data-style='svista'] .tab {
+  border-radius: 3px;
+}
+:root[data-style='svista'] .btn {
+  border: 1px solid rgba(0, 0, 0, 0.65);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.07) 49%, rgba(0, 0, 0, 0.12) 51%, rgba(0, 0, 0, 0.28));
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+:root[data-style='svista'] .btn:hover:not(:disabled) {
+  border-color: #59c8ff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2), 0 0 9px rgba(80, 190, 255, 0.75);
+}
+:root[data-style='svista'] .btn.primary,
+:root[data-style='svista'] .btn.on {
+  background: linear-gradient(180deg, #8adaff, #2a9be0 49%, #0b78c8 51%, #2fb3f6);
+  border-color: #07507f;
+  color: #ffffff;
+}
+:root[data-style='svista'] .tab[aria-selected='true'] {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.08) 50%, rgba(0, 0, 0, 0.1) 51%);
+}
+:root[data-style='svista'] .modal {
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 18px 50px rgba(0, 0, 0, 0.6);
+}
+:root[data-style='svista'] .modal-head {
+  background: var(--style-head);
+  margin: -1px -1px 8px;
+  padding: 8px 12px;
+  border-radius: 7px 7px 0 0;
+}
+
+/* --- sticlă de cer (7): sticlă albăstruie, butoane lucioase deschise, albastru deschis la trecere --- */
+:root[data-style='s7'] .app-header {
+  background: var(--style-head);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(70, 110, 160, 0.45);
+}
+:root[data-style='s7'] .btn {
+  border-radius: 3px;
+  border: 1px solid #707070;
+  background: linear-gradient(180deg, #f6f6f6 0%, #ebebeb 49%, #dddddd 50%, #cfcfcf 100%);
+  color: #000000;
+}
+:root[data-style='s7'] .btn:hover:not(:disabled) {
+  border-color: #3c7fb1;
+  background: linear-gradient(180deg, #eaf6fd 0%, #d9f0fc 49%, #bee6fd 50%, #a7d9f5 100%);
+}
+:root[data-style='s7'] .btn.primary,
+:root[data-style='s7'] .btn.on {
+  border-color: #2c628b;
+  background: linear-gradient(180deg, #e5f4fc 0%, #c4e5f6 49%, #98d1ef 50%, #68b3db 100%);
+  color: #000000;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.7);
+}
+:root[data-style='s7'] .tab[aria-selected='true'] {
+  background: linear-gradient(180deg, #ffffff, #e3eefa);
+  box-shadow: inset 0 0 0 1px #8aa9c9;
+}
+:root[data-style='s7'] .toolbar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.9), rgba(228, 238, 249, 0.9));
+  border-bottom: 1px solid #a0afc3;
+}
+:root[data-style='s7'] .modal {
+  border-radius: 6px;
+  border: 1px solid rgba(40, 80, 130, 0.55);
+  box-shadow: 0 0 0 6px rgba(170, 205, 240, 0.55), 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+:root[data-style='s7'] .modal-head {
+  background: var(--style-head);
+  margin: -1px -1px 8px;
+  padding: 8px 12px;
+  border-radius: 5px 5px 0 0;
+  color: #000000;
+}
+
+/* --- plăci (8 și 8.1): totul plat și drept, bara și ferestrele în culoarea temei --- */
+:root[data-style='s8'] .app-header,
+:root[data-style='s81'] .app-header {
+  background: var(--style-head);
+  color: #ffffff;
+  border-bottom: 0;
+}
+:root[data-style='s8'] .app-header .brand-name,
+:root[data-style='s81'] .app-header .brand-name {
+  color: #ffffff;
+}
+:root[data-style='s8'] .tabs,
+:root[data-style='s81'] .tabs {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+:root[data-style='s8'] .tab,
+:root[data-style='s81'] .tab {
+  border-radius: 0;
+  color: rgba(255, 255, 255, 0.85);
+}
+:root[data-style='s8'] .tab[aria-selected='true'],
+:root[data-style='s81'] .tab[aria-selected='true'] {
+  background: var(--accent);
+  color: #ffffff;
+  box-shadow: none;
+}
+:root[data-style='s8'] .tab[aria-selected='true'] .ico,
+:root[data-style='s81'] .tab[aria-selected='true'] .ico {
+  color: #ffffff;
+}
+:root[data-style='s8'] .btn,
+:root[data-style='s81'] .btn,
+:root[data-style='s8'] .input,
+:root[data-style='s81'] .input {
+  border-radius: 0;
+}
+:root[data-style='s8'] .btn {
+  border: 1px solid #acacac;
+  background: #e5e5e5;
+  color: #000000;
+}
+:root[data-style='s8'] .btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: #efe6f8;
+}
+:root[data-style='s81'] .btn {
+  border: 1px solid #4a4a52;
+  background: #2f2f36;
+}
+:root[data-style='s81'] .btn:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: #383842;
+}
+:root[data-style='s8'] .btn.primary,
+:root[data-style='s81'] .btn.primary,
+:root[data-style='s8'] .btn.on,
+:root[data-style='s81'] .btn.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+:root[data-style='s8'] .modal,
+:root[data-style='s81'] .modal {
+  border-radius: 0;
+  border: 2px solid var(--accent);
+  backdrop-filter: none;
+}
+:root[data-style='s8'] .modal-head,
+:root[data-style='s81'] .modal-head {
+  background: var(--accent);
+  color: #ffffff;
+  margin: -1px -1px 10px;
+  padding: 9px 14px;
+}
+
+/* --- plat albastru (10): drept, gri deschis, albastru la trecere, fila aleasă subliniată --- */
+:root[data-style='s10'] .app-header {
+  background: #ffffff;
+  border-bottom: 1px solid #e5e5e5;
+}
+:root[data-style='s10'] .tabs {
+  background: transparent;
+  border: 0;
+}
+:root[data-style='s10'] .tab {
+  border-radius: 0;
+}
+:root[data-style='s10'] .tab[aria-selected='true'] {
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+:root[data-style='s10'] .btn,
+:root[data-style='s10'] .input {
+  border-radius: 0;
+}
+:root[data-style='s10'] .btn {
+  border: 1px solid #adadad;
+  background: #e1e1e1;
+  color: #000000;
+}
+:root[data-style='s10'] .btn:hover:not(:disabled) {
+  border-color: #0078d7;
+  background: #e5f1fb;
+}
+:root[data-style='s10'] .btn:active:not(:disabled) {
+  border-color: #005499;
+  background: #cce4f7;
+}
+:root[data-style='s10'] .btn.primary,
+:root[data-style='s10'] .btn.on {
+  border-color: #0078d7;
+  background: #0078d7;
+  color: #ffffff;
+}
+:root[data-style='s10'] .modal {
+  border-radius: 0;
+  border: 1px solid #0078d7;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+  backdrop-filter: none;
+}
+
+/* --- colțuri moi (11): carduri rotunjite, umbre fine, scris Segoe --- */
+:root[data-style='s11'] .app-header {
+  background: #f3f3f3;
+  border-bottom: 1px solid #e5e5e5;
+}
+:root[data-style='s11'] .tabs {
+  background: rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-radius: 8px;
+}
+:root[data-style='s11'] .tab {
+  border-radius: 5px;
+}
+:root[data-style='s11'] .tab[aria-selected='true'] {
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+:root[data-style='s11'] .btn {
+  border-radius: 4px;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  border-bottom-color: rgba(0, 0, 0, 0.16);
+  background: #fbfbfb;
+  color: #1b1b1b;
+}
+:root[data-style='s11'] .btn:hover:not(:disabled) {
+  background: #f6f6f6;
+  border-color: rgba(0, 0, 0, 0.06);
+  border-bottom-color: rgba(0, 0, 0, 0.16);
+}
+:root[data-style='s11'] .btn.primary,
+:root[data-style='s11'] .btn.on {
+  background: var(--accent);
+  border-color: rgba(255, 255, 255, 0.08);
+  border-bottom-color: rgba(0, 0, 0, 0.4);
+  color: #ffffff;
+}
+:root[data-style='s11'] .input {
+  border-radius: 4px;
+  border-bottom: 1px solid #868686;
+}
+:root[data-style='s11'] .modal {
+  border-radius: 8px;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: #f9f9f9;
+  box-shadow: 0 32px 64px rgba(0, 0, 0, 0.19), 0 2px 21px rgba(0, 0, 0, 0.15);
+}
+
+/* --- buzunar (telefon): control segmentat, butoane rotunde, albastru, separatoare fine --- */
+:root[data-style='sios'] .app-header {
+  background: var(--style-head);
+  backdrop-filter: blur(20px);
+  border-bottom: 0.5px solid rgba(60, 60, 67, 0.29);
+}
+:root[data-style='sios'] .tabs {
+  background: rgba(118, 118, 128, 0.12);
+  border: 0;
+  border-radius: 9px;
+  padding: 2px;
+}
+:root[data-style='sios'] .tab {
+  border-radius: 7px;
+  color: #000000;
+}
+:root[data-style='sios'] .tab[aria-selected='true'] {
+  background: #ffffff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 3px 1px rgba(0, 0, 0, 0.04);
+}
+:root[data-style='sios'] .tab[aria-selected='true'] .ico {
+  color: var(--accent);
+}
+:root[data-style='sios'] .btn {
+  border-radius: 10px;
+  border: 0;
+  background: rgba(118, 118, 128, 0.12);
+  color: var(--accent);
+}
+:root[data-style='sios'] .btn:hover:not(:disabled) {
+  background: rgba(118, 118, 128, 0.2);
+}
+:root[data-style='sios'] .btn.primary,
+:root[data-style='sios'] .btn.on {
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+}
+:root[data-style='sios'] .toolbar {
+  background: #f9f9f9;
+  border-bottom: 0.5px solid rgba(60, 60, 67, 0.29);
+}
+:root[data-style='sios'] .input,
+:root[data-style='sios'] select.input {
+  border-radius: 10px;
+  border: 0;
+  background: rgba(118, 118, 128, 0.12);
+}
+:root[data-style='sios'] .modal {
+  border-radius: 14px;
+  border: 0;
+  background: rgba(242, 242, 247, 0.97);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+:root[data-style='sios'] .ctx-menu {
+  border-radius: 13px;
+}
+
+/* --- montaj video: cărbune foarte închis, turcoaz-cyan, colțuri de 6 px, fila aleasă subliniată --- */
+:root[data-style='sfilm'] .app-header {
+  background: var(--style-head);
+  border-bottom: 1px solid #26262b;
+}
+:root[data-style='sfilm'] .tabs {
+  background: transparent;
+  border: 0;
+}
+:root[data-style='sfilm'] .tab {
+  border-radius: 0;
+}
+:root[data-style='sfilm'] .tab[aria-selected='true'] {
+  background: transparent;
+  color: var(--accent);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+:root[data-style='sfilm'] .btn {
+  border-radius: 6px;
+  border: 1px solid #2c2c32;
+  background: #232328;
+}
+:root[data-style='sfilm'] .btn:hover:not(:disabled) {
+  background: #2c2c33;
+  border-color: #3a3a42;
+}
+:root[data-style='sfilm'] .btn.primary,
+:root[data-style='sfilm'] .btn.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #00201c;
+}
+:root[data-style='sfilm'] .toolbar {
+  background: #17171a;
+  border-bottom: 1px solid #26262b;
+}
+:root[data-style='sfilm'] .modal {
+  border-radius: 10px;
+  border: 1px solid #2c2c32;
+  background: #1c1c20;
+  backdrop-filter: none;
+}
+.theme-card .tc-like {
+  display: block;
+  font-size: 10px;
+  color: var(--text-dim);
+  line-height: 1.2;
+}
+
+/* actualizarea (1.45): punctul de pe buton, fereastra */
+.upd-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.upd-modal {
+  width: min(560px, calc(100vw - 40px));
+}
+.upd-body .upd-title {
+  font-size: 15px;
+  margin: 0 0 6px;
+}
+.upd-notes {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: var(--panel-2);
+  margin-top: 8px;
+}
+.upd-notes pre {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  font: inherit;
+  max-height: 180px;
+  overflow: auto;
+}
+.upd-prog {
+  margin-top: 12px;
+}
+.upd-bar {
+  height: 8px;
+  margin-top: 4px;
+  border-radius: 4px;
+  background: var(--panel-3);
+  overflow: hidden;
+}
+.upd-fill {
+  width: 0;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.2s;
+}
+.upd-warn {
+  color: var(--danger);
+}
+.upd-cmd {
+  display: block;
+  margin-top: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--field);
+  user-select: all;
+  word-break: break-all;
+}
+
+/* stilurile altor programe (1.45) */
+:root[data-style='saud'] .app-header,
+:root[data-style='sprem'] .app-header,
+:root[data-style='sres'] .app-header,
+:root[data-style='saudy'] .app-header,
+:root[data-style='sfl'] .app-header,
+:root[data-style='sabl'] .app-header,
+:root[data-style='scap'] .app-header,
+:root[data-style='sspot'] .app-header {
+  background: var(--style-head);
+  border-bottom: 1px solid var(--line-strong);
+}
+/* studio întunecat, montaj profesional, sală de culoare: colțuri mici, file subliniate */
+:root[data-style='saud'] .btn,
+:root[data-style='sprem'] .btn,
+:root[data-style='sres'] .btn,
+:root[data-style='sfl'] .btn {
+  border-radius: 3px;
+}
+:root[data-style='saud'] .tab,
+:root[data-style='sprem'] .tab,
+:root[data-style='sres'] .tab {
+  border-radius: 0;
+}
+:root[data-style='saud'] .tabs,
+:root[data-style='sprem'] .tabs,
+:root[data-style='sres'] .tabs {
+  background: transparent;
+  border: 0;
+}
+:root[data-style='saud'] .tab[aria-selected='true'],
+:root[data-style='sprem'] .tab[aria-selected='true'],
+:root[data-style='sres'] .tab[aria-selected='true'] {
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--accent);
+  color: var(--text);
+}
+/* undă albastră: gri deschis, totul drept, unda albastră pe alb */
+:root[data-style='saudy'] .btn,
+:root[data-style='saudy'] .tab,
+:root[data-style='saudy'] .input {
+  border-radius: 2px;
+}
+:root[data-style='saudy'] .btn {
+  border: 1px solid #a8a8a8;
+  background: linear-gradient(180deg, #fbfbfb, #e3e3e3);
+  color: #111111;
+}
+:root[data-style='saudy'] .btn.primary,
+:root[data-style='saudy'] .btn.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+:root[data-style='saudy'] {
+  --wave-bg: #ffffff;
+  --lane-a: #ffffff;
+  --lane-b: #f7f7f7;
+}
+/* studio de ritmuri: butoane cu relief fin, portocaliu aprins */
+:root[data-style='sfl'] .btn {
+  background: linear-gradient(180deg, #48505a, #3a4148);
+  border: 1px solid #262b30;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+:root[data-style='sfl'] .btn.primary,
+:root[data-style='sfl'] .btn.on {
+  background: linear-gradient(180deg, #ffb45c, #ff8f1f);
+  border-color: #b25d00;
+  color: #1c1000;
+}
+/* scenă live: plat, drept, portocaliu-galben */
+:root[data-style='sabl'] .btn,
+:root[data-style='sabl'] .tab,
+:root[data-style='sabl'] .input,
+:root[data-style='sabl'] .modal {
+  border-radius: 0;
+}
+:root[data-style='sabl'] .btn {
+  border: 1px solid #1d1d1d;
+  background: #4a4a4a;
+}
+:root[data-style='sabl'] .btn.primary,
+:root[data-style='sabl'] .btn.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #000000;
+}
+/* tăieturi rapide: negru, cyan, colțuri rotunjite */
+:root[data-style='scap'] .btn {
+  border-radius: 8px;
+  border: 1px solid #26262a;
+  background: #18181a;
+}
+:root[data-style='scap'] .btn.primary,
+:root[data-style='scap'] .btn.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #001a1f;
+}
+:root[data-style='scap'] .modal {
+  border-radius: 12px;
+}
+/* listă de redare: negru, verde, butoane-pastilă */
+:root[data-style='sspot'] .btn {
+  border-radius: 999px;
+  border: 0;
+  background: #1f1f1f;
+}
+:root[data-style='sspot'] .btn:hover:not(:disabled) {
+  background: #2a2a2a;
+}
+:root[data-style='sspot'] .btn.primary,
+:root[data-style='sspot'] .btn.on {
+  background: var(--accent);
+  color: #000000;
+  font-weight: 700;
+}
+:root[data-style='sspot'] .tabs {
+  border-radius: 999px;
+}
+:root[data-style='sspot'] .tab {
+  border-radius: 999px;
+}
+:root[data-style='sspot'] .modal {
+  border-radius: 12px;
+  background: #181818;
+}

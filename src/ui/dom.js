@@ -55,6 +55,7 @@ const P = {
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   wave: '<path d="M3 12h2l2-6 3 12 3-15 3 18 2-9h3"/>',
   layers: '<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>',
+  update: '<circle cx="12" cy="12" r="9"/><path d="M12 7v9M8 12.5l4 4 4-4"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
   selectall: '<rect x="4" y="5" width="16" height="14" rx="2" stroke-dasharray="3 2"/>',
   volume: '<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9a4 4 0 0 1 0 6"/>',

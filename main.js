@@ -3,6 +3,7 @@
 const { app, BrowserWindow, ipcMain, dialog, Menu, session, nativeImage, net } = require('electron');
 const { setupAsr } = require('./asr.js');
 const { setupLv2 } = require('./lv2.js');
+const { setupUpdate } = require('./update.js');
 const path = require('node:path');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
@@ -53,6 +54,13 @@ const MAIN_EN = {
   'Se lucrează deja la recunoașterea vorbirii.': 'Speech recognition is already running.',
   'Descărcarea nu a mers (răspunsul serverului: {0}).': 'The download failed (server response: {0}).',
   'Fișierul descărcat nu e cel bun (amprenta nu se potrivește). Încearcă din nou.': 'The downloaded file is not the right one (the checksum does not match). Try again.',
+  "Adresa actualizării nu e permisă.": "The update address is not allowed.",
+  "GitHub nu a răspuns (răspunsul serverului: {0}).": "GitHub did not answer (server response: {0}).",
+  "Se descarcă deja o actualizare.": "An update is already downloading.",
+  "Fișierul actualizării nu e cel așteptat.": "The update file is not the expected one.",
+  "Amprenta actualizării lipsește.": "The update checksum is missing.",
+  "Actualizarea nu e descărcată.": "The update is not downloaded.",
+  "Nu pot scrie în folderul programului ({0}). Mută programul într-un folder al tău și încearcă din nou.": "I can't write to the program's folder ({0}). Move the program to one of your folders and try again.",
   'Sunetul de recunoscut lipsește.': 'The audio to recognize is missing.',
   'Modelul de recunoaștere a vorbirii nu e descărcat.': 'The speech recognition model is not downloaded.',
   'Recunoașterea vorbirii nu a mers: {0}': 'Speech recognition failed: {0}',
@@ -80,6 +88,14 @@ let nextSink = 1;
 setupAsr({ ipcMain, app, net, getWin: () => win, tm, dev: !app.isPackaged });
 // pluginurile LV2 (1.36): gazda studio-lv2 (lv2.js)
 setupLv2({ ipcMain, tm, dev: !app.isPackaged });
+// actualizarea programului de pe GitHub (1.45)
+setupUpdate({
+  getWindow: () => win,
+  tm,
+  onBeforeExit: () => {
+    forceClose = true;
+  },
+});
 
 // ---------- ultimul folder folosit (păstrat între porniri) ----------
 const stateFile = () => path.join(app.getPath('userData'), 'state.json');

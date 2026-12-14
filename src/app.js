@@ -1,7 +1,7 @@
 // Pornirea programului: antetul cu file (Multitrack / Editor), scurtături, drag & drop, închidere.
 
 import { h, btn, icon, modal, toast, menuIsOpen, initTooltips } from './ui/dom.js';
-import { applyTheme, ACCENTS, BACKGROUNDS, CLASSIC_VARIANTS, MODERN_THEMES, modernTone, themeThumb, PLAIN_COLORS, shrinkPhoto } from './ui/theme.js';
+import { applyTheme, ACCENTS, BACKGROUNDS, CLASSIC_VARIANTS, MODERN_THEMES, STYLE_THEMES, modernTone, themeThumb, PLAIN_COLORS, shrinkPhoto } from './ui/theme.js';
 import { applyToolbarStyle, customizeToolbar } from './ui/toolbar.js';
 import { actionFor, statusHint, ACTIONS } from './keymap.js';
 import { shortcutsDialog } from './ui/keysdialog.js';
@@ -38,9 +38,10 @@ import { HelpMode } from './ui/helpmode.js';
 import { exampleById, readExample } from './ui/examples.js';
 import { Organizer } from './ui/organizer.js';
 import { Lv2Plugins } from './ui/lv2fx.js';
+import { Updater, updateSettings } from './ui/updater.js';
 import { _t, lang, LANGS } from './i18n.js';
 
-const VERSION = '1.44.0';
+const VERSION = '1.45.0';
 
 class App {
   constructor() {
@@ -104,6 +105,7 @@ class App {
     this.organizer = new Organizer(this); // bara din stânga: Fișiere / Efecte / Favorite (1.14)
     this.midi = new MidiController(this); // controlerul USB / MIDI (1.31)
     this.sync = new SyncController(this); // sincronizarea MTC / MMC cu alte aparate (1.33)
+    this.updater = new Updater(this); // actualizarea de pe GitHub (1.45)
     applyTheme(); // aspectul ales (temă, culoare, fundal), înainte de primul desen
     applyToolbarStyle(); // cum arată butoanele din bare (iconiță + text, etichete, doar iconițe)
     this.build();
@@ -120,6 +122,7 @@ class App {
     this.updateTitle();
     this.startAutosave();
     this.checkRecovery();
+    this.updater.startup(); // o dată pe săptămână: e o versiune nouă? (se oprește din Setări)
     // aparatele audio (1.17): le recunoaște, trece singur pe cele conectate acum, anunță schimbările
     onDevicesChange((r) => this.onDevices(r));
     startDevices();
@@ -443,6 +446,7 @@ class App {
       btn('help', null, () => this.openGuide(), { title: _t('Ghidul cu poze pentru partea în care ești: Editor sau Multitrack (F1)'), class: 'ghost', action: 'help' }),
       (this.midiBtn = btn('midi', null, () => this.midi.toggleLearn(), { title: _t('Controlerul MIDI: modul Învață (clic pe un buton din program, apoi mișcă butonul de pe controler)'), class: 'ghost', action: 'midi-learn' })),
       (this.devBtn = btn('headphones', null, () => this.devicesMenu(this.devBtn), { title: _t('Aparate audio: căști, boxe, mixere, microfoane'), class: 'ghost', action: 'devices' })),
+      this.updater.button(() => btn('update', null, () => this.updater.open(), { title: _t('Actualizare: caută o versiune nouă pe GitHub și o instalează'), class: 'ghost', action: 'update' })),
       btn('settings', null, () => this.settingsDialog(), { title: _t('Setări și scurtături'), class: 'ghost', action: 'settings' }),
     );
     this.viewHost = h('main', { class: 'view-host' }, this.multitrack.root, this.editor.root);
@@ -703,17 +707,24 @@ class App {
   appearanceSection(draft) {
     const preview = () => applyTheme(draft);
     // temele (1.17): două secțiuni, Modern și Clasic, cu câte o carte pentru fiecare temă (o mică previzualizare)
-    const isOn = (kind, key) => (kind === 'classic' ? draft.mode === 'classic' && (draft.classic || 'gray') === key : draft.mode !== 'classic' && modernTone(draft.mode, draft.tone) === key);
+    const isOn = (kind, key) =>
+      kind === 'style'
+        ? draft.mode === 'style' && (draft.style || 's98') === key
+        : kind === 'classic'
+          ? draft.mode === 'classic' && (draft.classic || 'gray') === key
+          : draft.mode !== 'classic' && draft.mode !== 'style' && modernTone(draft.mode, draft.tone) === key;
     const cards = [];
     const syncRows = () => {
       const cl = draft.mode === 'classic';
+      const st = draft.mode === 'style'; // 1.45: un stil își are culorile și fundalul lui
       for (const c of cards) {
         const on = isOn(c.kind, c.key);
         c.el.classList.toggle('on', on);
         c.el.setAttribute('aria-pressed', on ? 'true' : 'false');
       }
-      for (const r of bgRows) r.hidden = cl;
-      plainRow.hidden = draft.bg !== 'plain' && !cl;
+      for (const r of bgRows) r.hidden = cl || st;
+      plainRow.hidden = st || (draft.bg !== 'plain' && !cl);
+      accentRow.hidden = st;
     };
     const paintCards = () => {
       for (const c of cards) c.prev.innerHTML = themeThumb(c.kind, c.key, draft.accent);
@@ -721,9 +732,13 @@ class App {
     const card = (kind, key, def) => {
       const role = kind === 'classic' ? (key === 'gray' ? 'mode-classic' : null) : key === 'dark' || key === 'light' ? `mode-${key}` : null;
       const prev = h('span', { class: 'tc-prev', 'aria-hidden': 'true' });
-      const el = h('button', { type: 'button', class: 'theme-card', 'data-theme': `${kind}:${key}`, 'data-role': role, 'aria-pressed': 'false', 'data-tip': def.name }, prev, h('span', { class: 'tc-name' }, def.name));
+      const tip = def.like ? _t('{0} — în stilul {1}', def.name, def.like) : def.name;
+      const el = h('button', { type: 'button', class: 'theme-card', 'data-theme': `${kind}:${key}`, 'data-role': role, 'aria-pressed': 'false', 'data-tip': tip }, prev, h('span', { class: 'tc-name' }, def.name), def.like ? h('span', { class: 'tc-like' }, def.like) : null);
       el.addEventListener('click', () => {
-        if (kind === 'classic') {
+        if (kind === 'style') {
+          draft.mode = 'style';
+          draft.style = key;
+        } else if (kind === 'classic') {
           draft.mode = 'classic';
           draft.classic = key;
         } else {
@@ -738,6 +753,7 @@ class App {
     };
     const modernGrid = h('div', { class: 'theme-grid', 'data-role': 'themes-modern' }, ...Object.entries(MODERN_THEMES).map(([k, d]) => card('modern', k, d)));
     const classicGrid = h('div', { class: 'theme-grid', 'data-role': 'themes-classic' }, ...Object.entries(CLASSIC_VARIANTS).map(([k, d]) => card('classic', k, d)));
+    const styleGrid = h('div', { class: 'theme-grid', 'data-role': 'themes-style' }, ...Object.entries(STYLE_THEMES).map(([k, d]) => card('style', k, d)));
     const themeSec = (title, sub, grid) => h('div', { class: 'theme-sec' }, h('div', { class: 'theme-sec-head' }, h('h4', {}, title), h('span', { class: 'muted small' }, sub)), grid);
     const clipSel = h(
       'select',
@@ -760,6 +776,7 @@ class App {
       });
       sw.append(b);
     }
+    const accentRow = h('div', { class: 'field', 'data-role': 'accent-row' }, h('span', {}, _t('Culoare (și undele)')), sw);
     const bgSel = h('select', { class: 'input', 'data-role': 'bg' }, ...Object.entries(BACKGROUNDS).map(([k, label]) => h('option', { value: k, selected: draft.bg === k || null }, label)));
     const photoInfo = h('span', { class: 'muted small', 'data-role': 'photo-info' }, draft.photo ? _t('Ai o poză aleasă.') : _t('Nicio poză aleasă.'));
     const file = h('input', { type: 'file', accept: 'image/*', hidden: true, 'data-role': 'photo-file' });
@@ -835,7 +852,8 @@ class App {
       h('h3', {}, _t('Aspect')),
       themeSec(_t('Modern'), _t('Sticlă, fundaluri și unde colorate; închise sau deschise'), modernGrid),
       themeSec(_t('Clasic'), _t('Panouri în relief și unda pe negru, ca editoarele audio de altădată'), classicGrid),
-      h('div', { class: 'field' }, h('span', {}, _t('Culoare (și undele)')), sw),
+      themeSec(_t('Stiluri'), _t('Ca ferestrele unor sisteme de operare și ale unui editor video; fiecare cu culorile și fundalul lui'), styleGrid),
+      accentRow,
       bgRows[0],
       plainRow,
       h('label', { class: 'field' }, h('span', {}, _t('Undele din Multitrack')), clipSel),
@@ -918,6 +936,8 @@ class App {
     const menuHelp = h('input', { type: 'checkbox', checked: s.menuHelp !== false, 'data-role': 'menu-help' });
     const logoMotion = h('input', { type: 'checkbox', checked: s.logoMotion !== false, 'data-role': 'logo-motion' });
     const taskbarMotion = h('input', { type: 'checkbox', checked: s.taskbarMotion !== false, 'data-role': 'taskbar-motion' });
+    // actualizarea (1.45): verificarea săptămânală se poate opri
+    const updAuto = h('input', { type: 'checkbox', checked: updateSettings().auto !== false, 'data-role': 'update-auto' });
     const looks = this.appearanceSection(look);
     looks.splice(looks.length - 1, 0, h('label', { class: 'check' }, logoMotion, h('span', {}, _t('Sigla din colț se mișcă după sunet (la redare și la înregistrare)'))), h('label', { class: 'check' }, taskbarMotion, h('span', {}, _t('Iconița din bara de activități se mișcă și arată cât a cântat (de probă)'))));
     const rate = h('select', { class: 'input' }, h('option', { value: '44100', selected: s.sampleRate === 44100 }, '44 100 Hz (CD, MP3)'), h('option', { value: '48000', selected: s.sampleRate === 48000 }, '48 000 Hz (video, studio)'));
@@ -963,6 +983,10 @@ class App {
         h('label', { class: 'check' }, mtAsk, h('span', {}, _t('Multitrack: întreabă cum convertesc un fișier cu altă rată decât proiectul'))),
         h('label', { class: 'field' }, h('span', {}, _t('Rata de eșantionare')), rate),
         h('p', { class: 'muted' }, _t('Toate fișierele se convertesc automat la această rată. Schimbarea se aplică după repornirea programului.')),
+        h('h3', {}, _t('Actualizări')),
+        h('div', { class: 'field' }, h('span', {}, _t('Versiunea ta: {0}', VERSION)), h('button', { type: 'button', class: 'btn small', 'data-role': 'update-now', onClick: () => this.updater.check() }, _t('Caută o versiune nouă'))),
+        h('label', { class: 'check' }, updAuto, h('span', {}, _t('Caută singur, o dată pe săptămână, și întreabă-mă dacă vreau versiunea nouă'))),
+        h('p', { class: 'muted' }, _t('Programul întreabă doar pagina lui de pe GitHub care e ultima versiune; nu trimite nimic despre tine sau despre fișierele tale.')),
         h('h3', {}, _t('Bare de butoane')),
         h(
           'div',
@@ -979,7 +1003,7 @@ class App {
         ),
         h('p', { class: 'muted' }, _t("Toate cele {0} de comenzi de la tastatură se pot schimba: alegi tasta (sau o combinație cu Ctrl, Shift, Alt) pentru fiecare.", keyCount)),
         h('div', { class: 'keys' }, ...keys.map(([k, d]) => h('div', { class: 'key-row' }, h('kbd', {}, k), h('span', {}, d)))),
-        h('p', { class: 'muted small' }, _t("Studio Master {0} · MP3: {1} · Funcționează complet offline.", VERSION, mp3Available() ? 'lamejs (LGPL)' : _t('indisponibil'))),
+        h('p', { class: 'muted small' }, _t("Studio Master {0} · MP3: {1} · Funcționează offline (pe internet doar ca să afle de o versiune nouă, dacă vrei).", VERSION, mp3Available() ? 'lamejs (LGPL)' : _t('indisponibil'))),
         h('p', { class: 'muted small' }, _t('Exemplele audio: „it’s a jazz thing” de smiling cynic (Christopher Hawes), licența CC BY 3.0, fragmente scurtate.')),
       ),
       buttons: [
@@ -993,6 +1017,7 @@ class App {
       if (outSel.value !== ch.out) await chooseDevice('output', outSel.value);
       if (mic.value !== ch.in) await chooseDevice('input', mic.value);
       if (tfSel.value !== (s.timeFormat || 'dec')) setTimeFormat(tfSel.value);
+      setSettings({ update: { ...updateSettings(), auto: updAuto.checked } });
       setSettings({ menuHelp: menuHelp.checked, logoMotion: logoMotion.checked, taskbarMotion: taskbarMotion.checked, snapZero: snapZero.checked, autoCrossfade: xfade.checked, startView: start.value, autosaveMinutes: parseInt(auto.value, 10), recordLatencyMs: parseFloat(lat.value) || 0, recFormatAsk: recAsk.checked, mtConvertAsk: mtAsk.checked });
       const sr = parseInt(rate.value, 10);
       if (sr !== s.sampleRate) {
