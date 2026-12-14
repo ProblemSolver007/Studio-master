@@ -2,7 +2,9 @@
 
 **[Read in English](README.md)**
 
-Editor audio pentru Linux, făcut pentru emisiuni de radio și înregistrări vorbite. Editezi un singur fișier sau combini mai multe pe piste, în spiritul lui Cool Edit Pro. Are și unelte noi care curăță vorbirea pentru tine. Totul rulează pe calculatorul tău și merge fără internet (iese pe internet doar dacă vrei, pentru actualizări și modelul de vorbire). Interfața e în română și în engleză.
+Editor audio pentru Linux (și Windows), făcut pentru emisiuni de radio și înregistrări vorbite. Editezi un singur fișier sau combini mai multe pe piste, în spiritul lui Cool Edit Pro. Are și unelte noi care curăță vorbirea pentru tine. Totul rulează pe calculatorul tău și merge fără internet (iese pe internet doar dacă vrei, pentru actualizări și modelul de vorbire). Interfața e în română și în engleză.
+
+**⬇ Descarcă:** [Linux](#linux) · [Windows](#windows) — toate fișierele sunt în [ultima versiune](https://github.com/ProblemSolver007/Studio-master/releases/latest).
 
 ![Editorul](docs/img/ro/editor.jpg)
 
@@ -74,13 +76,26 @@ Editor audio pentru Linux, făcut pentru emisiuni de radio și înregistrări vo
 - Proiectele (`.smproj`) își găsesc fișierele și dacă muți folderul.
 - Salvare automată și copie de siguranță după o blocare.
 
-## Instalare
+## Descărcare și instalare
 
-Studio Master e făcut pentru Linux (încercat pe Bazzite, cu KDE). Fișierele sunt pe pagina [Releases](https://github.com/ProblemSolver007/Studio-master/releases), fiecare cu amprenta lui SHA-256.
+Toate fișierele sunt în pagina [ultimei versiuni](https://github.com/ProblemSolver007/Studio-master/releases/latest), fiecare cu amprenta lui SHA-256 (fișierul `.sha256` de lângă el). Alege secțiunea pentru sistemul tău.
 
-- **AppImage:** deschizi fișierul `.AppImage` cu **Gear Lever**, apeși **Unlock**, apoi **Move to the app menu**.
-- **Flatpak local:** `flatpak install --user Studio-Master-<versiune>-x86_64.flatpak`. Pachetul e doar pentru instalarea pe calculatorul tău: Studio Master nu e pe Flathub.
-- **Windows (x64):** dezarhivezi `Studio-Master-<versiune>-Windows-x64.zip` într-un folder al tău și pornești `Studio Master.exe`. Varianta de Windows e mai puțin încercată decât cea de Linux.
+### Linux
+
+Studio Master e făcut pentru Linux (încercat pe Bazzite, cu KDE). Alege **unul** dintre cele două fișiere:
+
+| Fișierul | Cum se instalează |
+|---|---|
+| `Studio-Master-<versiune>-x86_64.AppImage` **(recomandat)** | Îl deschizi cu **Gear Lever**, apeși **Unlock**, apoi **Move to the app menu**. |
+| `Studio-Master-<versiune>-x86_64.flatpak` | În terminal: `flatpak install --user Studio-Master-<versiune>-x86_64.flatpak`. Un pachet local, izolat ca aplicațiile de pe Flathub (Studio Master nu e pe Flathub). |
+
+### Windows
+
+Pentru **Windows 10 și 11, pe 64 de biți**. Varianta de Windows e mai puțin încercată decât cea de Linux.
+
+| Fișierul | Cum se instalează |
+|---|---|
+| `Studio-Master-<versiune>-Windows-x64.zip` | Îl dezarhivezi într-un folder al tău (de exemplu Documente) și pornești `Studio Master.exe`. Dacă apare „Windows a protejat computerul”, apeși **Mai multe informații**, apoi **Rulează oricum** (programul nu are semnătură digitală). Nu se instalează nimic în sistem. |
 
 ### Actualizări
 **Butonul de actualizare** din bara de sus (lângă Setări) caută o versiune nouă pe această pagină. Dacă este, îți arată ce e nou, descarcă fișierul, îi verifică amprenta SHA-256 și îl instalează: AppImage-ul și varianta de Windows se înlocuiesc singure și repornesc; pentru Flatpak pune pachetul nou în Descărcări și îți dă comanda de instalare. O dată pe săptămână programul verifică singur și te întreabă întâi; poți opri asta din **Setări → Actualizări**.

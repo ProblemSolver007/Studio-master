@@ -2,7 +2,9 @@
 
 **[Citește în română](README.ro.md)**
 
-An audio editor for Linux, made for radio shows and spoken-word recordings. Edit a single file, or mix many files on tracks, in the spirit of Cool Edit Pro. It also has modern tools that clean up speech for you. Everything runs on your computer and works offline (it goes online only if you want, for updates and the speech model). The interface is in English and Romanian.
+An audio editor for Linux (and Windows), made for radio shows and spoken-word recordings. Edit a single file, or mix many files on tracks, in the spirit of Cool Edit Pro. It also has modern tools that clean up speech for you. Everything runs on your computer and works offline (it goes online only if you want, for updates and the speech model). The interface is in English and Romanian.
+
+**⬇ Download:** [Linux](#linux) · [Windows](#windows) — all files are on the [latest release](https://github.com/ProblemSolver007/Studio-master/releases/latest).
 
 ![The Editor](docs/img/en/editor.jpg)
 
@@ -74,13 +76,26 @@ An audio editor for Linux, made for radio shows and spoken-word recordings. Edit
 - Projects (`.smproj`) find their files again even if you move the folder.
 - Autosave and a safety copy after a crash.
 
-## Install
+## Download and install
 
-Studio Master is built for Linux (tested on Bazzite, with KDE). The files are on the [Releases](https://github.com/ProblemSolver007/Studio-master/releases) page, each with its SHA-256 checksum.
+All files are on the [latest release](https://github.com/ProblemSolver007/Studio-master/releases/latest) page, each with its SHA-256 checksum (the `.sha256` file next to it). Pick the section for your system.
 
-- **AppImage:** open the `.AppImage` file with **Gear Lever**, press **Unlock**, then **Move to the app menu**.
-- **Local Flatpak:** `flatpak install --user Studio-Master-<version>-x86_64.flatpak`. This package is only for installing on your own computer: Studio Master is not on Flathub.
-- **Windows (x64):** unzip `Studio-Master-<version>-Windows-x64.zip` into a folder of yours and start `Studio Master.exe`. The Windows version is less tested than the Linux one.
+### Linux
+
+Studio Master is made for Linux (tested on Bazzite, with KDE). Choose **one** of the two files:
+
+| File | How to install |
+|---|---|
+| `Studio-Master-<version>-x86_64.AppImage` **(recommended)** | Open it with **Gear Lever**, press **Unlock**, then **Move to the app menu**. |
+| `Studio-Master-<version>-x86_64.flatpak` | In a terminal: `flatpak install --user Studio-Master-<version>-x86_64.flatpak`. A local package, isolated like the apps from Flathub (Studio Master itself is not on Flathub). |
+
+### Windows
+
+For **Windows 10 and 11, 64-bit**. The Windows version is less tested than the Linux one.
+
+| File | How to install |
+|---|---|
+| `Studio-Master-<version>-Windows-x64.zip` | Unzip it into a folder of yours (for example Documents) and start `Studio Master.exe`. If “Windows protected your PC” appears, click **More info**, then **Run anyway** (the program has no digital signature). Nothing is installed in the system. |
 
 ### Updates
 The **update button** in the top bar (next to Settings) looks for a new version on this page. If there is one, it shows what is new, downloads the file, checks its SHA-256 checksum and installs it: the AppImage and the Windows version replace themselves and restart; for the Flatpak it puts the new package in Downloads and gives you the install command. Once a week the program checks by itself and asks you first; you can turn this off in **Settings → Updates**.
