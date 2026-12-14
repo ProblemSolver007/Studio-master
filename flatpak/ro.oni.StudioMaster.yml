@@ -1,0 +1,72 @@
+# Studio Master, Flatpak local (1.41): îl construiește scripts/build-flatpak.sh (înlocuiește __PAYLOAD__ cu folderul
+# programului gata făcut, dist/linux-unpacked). Nu e pentru Flathub: e un pachet pe care îl instalezi doar tu.
+app-id: ro.oni.StudioMaster
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+base: org.electronjs.Electron2.BaseApp
+base-version: '26.08'
+command: studio-master-run
+separate-locales: false
+
+finish-args:
+  # fereastra: Wayland, iar dacă nu e, X11
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  # placa video (desenul ferestrei și recunoașterea vorbirii pe Vulkan)
+  - --device=dri
+  # sunetul: redare și microfon prin PipeWire / PulseAudio
+  - --socket=pulseaudio
+  # controlerele USB / MIDI (ALSA): fără asta pista MIDI, SYNC și controlerele n-ar vedea aparatele
+  - --device=all
+  # internet: doar pentru descărcarea modelului de limbă (574 MB), la prima Curățare
+  - --share=network
+  # fișierele mele de lucru; restul îl dau, la nevoie, din ferestrele „Deschide” și „Salvează” (portalul)
+  - --filesystem=xdg-music
+  - --filesystem=xdg-documents
+  - --filesystem=xdg-download
+  - --filesystem=xdg-videos
+  - --filesystem=/run/media
+  # pluginuri LV2 puse de mână în ~/.lv2 (doar citire)
+  - --filesystem=~/.lv2:ro
+  # progresul pe iconița din bara de jos (KDE)
+  - --talk-name=com.canonical.Unity
+
+# pluginurile LV2 din Flathub (de ex. org.freedesktop.LinuxAudio.Plugins.x42Plugins) se pun ca extensii; programul
+# le vede unite în /app/extensions/Plugins/lv2
+add-extensions:
+  org.freedesktop.LinuxAudio.Plugins:
+    directory: extensions/Plugins
+    version: '26.08'
+    add-ld-path: lib
+    merge-dirs: lv2
+    subdirectories: true
+    no-autodownload: true
+    autodelete: false
+
+cleanup-commands:
+  - mkdir -p /app/extensions/Plugins
+
+modules:
+  - name: studio-master
+    buildsystem: simple
+    # programul vine gata făcut (Electron + binarele lui): nu se taie simbolurile, ca să nu se strice nimic
+    build-options:
+      strip: false
+      no-debuginfo: true
+    build-commands:
+      - mkdir -p /app/studio-master
+      - cp -a payload/. /app/studio-master/
+      - rm -f /app/studio-master/chrome-sandbox
+      - install -Dm755 extra/studio-master-run /app/bin/studio-master-run
+      - install -Dm644 extra/ro.oni.StudioMaster.desktop /app/share/applications/ro.oni.StudioMaster.desktop
+      - install -Dm644 extra/ro.oni.StudioMaster.metainfo.xml /app/share/metainfo/ro.oni.StudioMaster.metainfo.xml
+      - for s in 16 24 32 48 64 128 256 512; do install -Dm644 extra/icons/${s}x${s}.png /app/share/icons/hicolor/${s}x${s}/apps/ro.oni.StudioMaster.png; done
+    sources:
+      - type: dir
+        path: __PAYLOAD__
+        dest: payload
+      - type: dir
+        path: __EXTRA__
+        dest: extra

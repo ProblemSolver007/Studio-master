@@ -1,0 +1,134 @@
+{
+  "name": "studio-master",
+  "productName": "Studio Master",
+  "version": "1.44.0",
+  "description": "Editor audio pentru fișiere audio: editare pe un fișier și multitrack.",
+  "author": {
+    "name": "Oni",
+    "email": "studio-master@localhost"
+  },
+  "license": "LGPL-3.0-or-later",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "build:renderer": "node scripts/build.mjs",
+    "start": "node scripts/build.mjs && electron .",
+    "dist": "node scripts/build.mjs --minify && electron-builder --linux AppImage --publish never",
+    "test": "node tests/run-unit.mjs",
+    "test:ui": "bash tests/run-ui.sh",
+    "test:electron": "bash tests/run-electron.sh",
+    "dist:win": "node scripts/build.mjs --minify && electron-builder --win dir --x64 --publish never && node scripts/win-finish.mjs",
+    "dist:mac": "node scripts/build.mjs --minify && electron-builder --mac zip --arm64 --x64 --publish never",
+    "dist:dir": "node scripts/build.mjs --minify && electron-builder --linux dir --publish never",
+    "dist:flatpak": "bash scripts/build-flatpak.sh"
+  },
+  "devDependencies": {
+    "@mediabunny/aac-encoder": "1.61.6",
+    "electron": "44.10.0",
+    "electron-builder": "26.17.0",
+    "esbuild": "^0.25.10",
+    "lamejs": "1.2.1",
+    "mediabunny": "1.61.6",
+    "resedit": "^2.0.3"
+  },
+  "build": {
+    "appId": "ro.oni.studiomaster",
+    "productName": "Studio Master",
+    "copyright": "Studio Master",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "asr.js",
+      "lv2.js",
+      "renderer/**/*",
+      "!renderer/vendor/**",
+      "package.json"
+    ],
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "AudioVideo",
+      "icon": "build/icons",
+      "artifactName": "Studio-Master-${version}-x86_64.${ext}",
+      "synopsis": "Editor audio: editare pe un fișier și multitrack",
+      "desktop": {
+        "entry": {
+          "Name": "Studio Master",
+          "Comment": "Editează fișiere audio, pe un fișier sau pe mai multe piste",
+          "Categories": "AudioVideo;Audio;AudioVideoEditing;",
+          "Keywords": "audio;editor;multitrack;wav;mp3;flac;sunet;",
+          "StartupWMClass": "studio-master"
+        }
+      },
+      "executableName": "studio-master",
+      "syncDesktopName": true,
+      "extraResources": [
+        {
+          "from": "build/whisper/linux",
+          "to": "whisper",
+          "filter": [
+            "whisper-cli*"
+          ]
+        },
+        {
+          "from": "build/lv2/linux",
+          "to": "lv2",
+          "filter": [
+            "studio-lv2",
+            "spec/**/*"
+          ]
+        }
+      ]
+    },
+    "electronLanguages": [
+      "ro",
+      "en-US"
+    ],
+    "extraResources": [
+      {
+        "from": "LICENSES.txt",
+        "to": "LICENSES.txt"
+      }
+    ],
+    "publish": null,
+    "win": {
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
+      "extraResources": [
+        {
+          "from": "build/whisper/win",
+          "to": "whisper",
+          "filter": [
+            "whisper-cli*"
+          ]
+        }
+      ]
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.music",
+      "artifactName": "Studio-Master-${version}-macOS-${arch}.${ext}",
+      "identity": null,
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Studio Master uses the microphone to record audio. / Studio Master folosește microfonul ca să înregistreze."
+      }
+    }
+  },
+  "desktopName": "studio-master.desktop"
+}

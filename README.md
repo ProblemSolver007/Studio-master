@@ -1,0 +1,121 @@
+# Studio Master
+
+**[Citește în română](README.ro.md)**
+
+An audio editor for Linux, made for radio shows and spoken-word recordings. Edit a single file, or mix many files on tracks, in the spirit of Cool Edit Pro. It also has modern tools that clean up speech for you. Everything runs on your computer and works offline. The interface is in English and Romanian.
+
+![The Editor](docs/img/en/editor.jpg)
+
+## What it does
+
+### Editor (one file)
+- Cut, copy, paste, delete, silence, Mix Paste, fades with curves, Amplify and Normalize.
+- Several files open at once.
+- Markers and named regions.
+- A spectral view.
+- Statistics, with loudness in LUFS (EBU R128).
+- **“Find problems”** finds clipping, clicks, gaps, background noise and mains hum, and tells you how to fix them.
+- **Batch processing:** the same effects on many files at once.
+
+### Multitrack (many tracks)
+- Clips on tracks, with fades, crossfades, loops, groups, punch-in and Bounce.
+- Volume and pan automation.
+- An EQ and real-time effects on every track, plus buses and sends.
+- Tempo, bars and beats, a metronome.
+- **Automatic ducking:** the music goes down by itself while someone talks.
+- **Mixdown:** the mix goes into the Editor or out as a file.
+- A video track, with export of the film together with the mix.
+- A MIDI track, a USB/MIDI controller with “learn” mode, and MTC/MMC sync.
+
+### Speech cleanup (the “Cleanup” tab)
+- **Speech recognition on your computer** (whisper.cpp). The program asks before it downloads the language model, once.
+- **Finds the spots to cut:** long and short pauses, hesitations (“umm”), repeats and stutters, coughs and thumps. You check them one by one on the waveform, with “listen” and “how it sounds after the cut”.
+- **Learns how you edit:** give it a raw recording and your finished version. It also learns from your choices.
+- **Start and end of the recording** *(new in 1.44)*:
+  - the first and last phrases, with their text: click a phrase to cut it or keep it;
+  - the silence at the edges is cut automatically;
+  - an ending where the voice stays on one note (a chanted blessing, for example) is suggested for cutting, marked with ⚠.
+- **Assemble:** puts together the intro, the speech, a song of your choice in place of a sung part found in the raw recording, the rest of the speech and the closing song. Everything lands on tracks in the Multitrack.
+
+![Cleaning up speech](docs/img/en/cleanup.jpg)
+
+![Start and end of the recording](docs/img/en/ends.jpg)
+
+### Effects
+- More than 70 effects, in the spirit of Cool Edit, each with presets and a “Listen” button:
+  - EQs with 3, 10, 20 and 30 bands, a parametric EQ and a drawn FFT filter;
+  - compressor, limiter and noise gate;
+  - noise reduction, click removal and mains-hum removal;
+  - pitch, tempo and the Pitch Bender;
+  - echo, reverb, chorus, flanger and more.
+- **Favourites:** save an effect's settings under a name.
+- **LV2 plugins** installed on your system, in their own tab.
+
+### Recording
+- From the microphone, straight to disk (24-bit WAV).
+- In the Multitrack, on an armed track, while the other tracks play.
+- Scheduled recording.
+
+### A guide that shows you
+- A guide by chapters, with screenshots of the program.
+- **“What does a button do?”** (Shift+F1), for any button or window.
+- Guided tours on the real program.
+- **Animated points** *(new in 1.44)*: for each point of the guide, the picture zooms to the right place and a cursor “clicks” it. The keys appear one by one, with what they do.
+
+![The guide](docs/img/en/guide.jpg)
+
+![The Multitrack](docs/img/en/multitrack.jpg)
+
+### Look and files
+- Modern and Classic themes, dark or light, our own jazz-club themes, colour choices and your own background picture.
+- Opens WAV, MP3, FLAC, OGG, Opus, M4A/AAC and AIFF.
+- Exports WAV and MP3.
+- Projects (`.smproj`) find their files again even if you move the folder.
+- Autosave and a safety copy after a crash.
+
+## Install
+
+Studio Master is built for Linux (tested on Bazzite, with KDE).
+
+- **AppImage:** open the `.AppImage` file with **Gear Lever**, press **Unlock**, then **Move to the app menu**.
+- **Local Flatpak:** `flatpak install --user Studio-Master-<version>-x86_64.flatpak`. This package is only for installing on your own computer: Studio Master is not on Flathub.
+
+## Build from source
+
+You need Node.js and npm.
+
+```bash
+npm ci
+npm start                 # build and run from source
+npm run dist              # AppImage in dist/
+npm run dist:flatpak      # local Flatpak (needs flatpak-builder)
+```
+
+Tests (all sounds are generated on the fly):
+
+```bash
+npm test                                   # unit tests
+bash tests/run-ui.sh                       # interface tests in Chromium (Playwright)
+bash tests/run-electron.sh <executable>    # the packaged program
+node scripts/test-flatpak.mjs              # checks for the Flatpak package
+```
+
+## Privacy
+
+Everything runs on your computer. Speech recognition runs locally, and recordings are never sent anywhere. The program uses the internet only to download the language model, and only when you say yes:
+- the model is Whisper large-v3-turbo, about 574 MB;
+- it comes from huggingface.co;
+- the program checks its SHA-256 fingerprint.
+
+## Made with AI
+
+Studio Master was written with the help of AI (Claude, by Anthropic), guided, checked and tested by its author.
+
+## License
+
+**LGPL 3.0 or later** (see [LICENSE](LICENSE)). The included components and their licenses are listed in [LICENSES.txt](LICENSES.txt), among them:
+- Electron (MIT) and whisper.cpp (MIT);
+- lamejs (LGPL) and Mediabunny (MPL 2.0);
+- lilv, serd and sord (ISC) and the Inter font (SIL OFL 1.1).
+
+The two example clips come from *“it's a jazz thing”* by smiling cynic (CC BY 3.0).

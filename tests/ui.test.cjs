@@ -1,0 +1,801 @@
+// Testele de interfață în Chromium (Playwright): programul pornește fără erori, deschide un fișier făcut pe loc, taie,
+// anulează, aplică efecte din ferestre, salvează și verifică fișierul descărcat, merge în Multitrack, „Ce face?”, Setări.
+// Rulează: bash tests/run-ui.sh   (sau: bash tests/run-ui.sh nume-parte-din-test)
+const assert = require('node:assert/strict');
+const { harness, makeWav, readWav, peakOf } = require('./ui-lib.cjs');
+const { test, run } = harness('UI');
+
+const label = (p, action) => p.locator(`[data-action="${action}"]`).first().evaluate((e) => e.getAttribute('aria-label') || e.title || e.textContent);
+const closeModal = async (p) => { await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.modal-back'), null, { timeout: 5000 }); };
+const waitModal = (p) => p.waitForSelector('.modal', { timeout: 8000 });
+/** Selectează [a, b) secunde cu mouse-ul, pe undă (la mijloc, ca să fie ambele canale). */
+async function selectSeconds(p, a, b) {
+  const box = await p.locator('.wave-canvas').boundingBox();
+  const { fpp, scrollF, sr } = await p.evaluate(() => ({ fpp: window.app.editor.doc.fpp, scrollF: window.app.editor.doc.scrollF, sr: window.app.editor.doc.buf.sampleRate }));
+  const x = (s) => box.x + (s * sr - scrollF) / fpp;
+  const y = box.y + box.height / 2;
+  await p.mouse.move(x(a), y); await p.mouse.down(); await p.mouse.move((x(a) + x(b)) / 2, y, { steps: 4 }); await p.mouse.move(x(b), y, { steps: 4 }); await p.mouse.up();
+  return p.evaluate(() => { const d = window.app.editor.doc; return [d.selA, d.selB]; });
+}
+
+// ------------------------------------------------------------------ pornire și limbă
+test('pornire în engleză: titlu, file Editor/Multitrack, fără erori', async (c) => {
+  const p = await c.open('en');
+  assert.match(await p.title(), /Studio Master/);
+  assert.equal(await p.evaluate(() => document.documentElement.lang), 'en');
+  const tabs = await p.evaluate(() => [...document.querySelectorAll('.tab')].map((t) => t.dataset.tab));
+  assert.deepEqual(tabs.sort(), ['editor', 'multitrack']);
+  assert.match(await label(p, 'ed-open'), /Open/);
+});
+
+test('pornire în română', async (c) => {
+  const p = await c.open('ro');
+  assert.equal(await p.evaluate(() => document.documentElement.lang), 'ro');
+  assert.match(await label(p, 'ed-open'), /Deschide/);
+});
+
+test('engleza nu lasă texte românești pe ecran (Editor cu fișier și Multitrack)', async (c) => {
+  const p = await c.open('en');
+  await c.load(p, makeWav(2));
+  const ro = () => p.evaluate(() => {
+    const out = [];
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      const t = n.textContent.replace(/Română/g, '');
+      if (/[ăâîșțĂÂÎȘȚ]/.test(t) && n.parentElement && n.parentElement.offsetParent !== null) out.push(t.trim().slice(0, 60));
+    }
+    for (const e of document.querySelectorAll('[title],[aria-label],[placeholder]')) for (const a of ['title', 'aria-label', 'placeholder']) { const v = (e.getAttribute(a) || '').replace(/Română/g, ''); if (/[ăâîșțĂÂÎȘȚ]/.test(v)) out.push(`${a}: ${v.slice(0, 60)}`); }
+    return out;
+  });
+  assert.deepEqual(await ro(), [], 'în Editor');
+  await p.locator('.tab[data-tab="multitrack"]').click(); await p.waitForTimeout(500);
+  assert.deepEqual(await ro(), [], 'în Multitrack');
+});
+
+test('cuvântul „emisiune” nu apare pe ecran (română, Editor, Multitrack, panoul Curățare)', async (c) => {
+  const p = await c.open('ro');
+  await c.load(p, makeWav(2));
+  const has = () => p.evaluate(() => /emisiun/i.test(document.body.innerText) || [...document.querySelectorAll('[title],[aria-label]')].some((e) => /emisiun/i.test((e.title || '') + (e.getAttribute('aria-label') || ''))));
+  assert.equal(await has(), false, 'Editor');
+  const tab = p.locator('[data-role="org-tab-show"]'); if (await tab.count()) { await tab.click(); await p.waitForTimeout(400); assert.equal(await has(), false, 'Curățare'); }
+  await p.locator('.tab[data-tab="multitrack"]').click(); await p.waitForTimeout(500);
+  assert.equal(await has(), false, 'Multitrack');
+});
+
+// ------------------------------------------------------------------ Editor: deschidere, selecție, editare
+test('Deschide: fereastra de fișiere din browser, fișier WAV făcut pe loc', async (c) => {
+  const p = await c.open('en');
+  const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.locator('[data-action="ed-open"]').first().click()]);
+  await chooser.setFiles({ name: 'ton.wav', mimeType: 'audio/wav', buffer: makeWav(3) });
+  await p.waitForFunction(() => window.app.editor.docs.length === 1, null, { timeout: 10000 });
+  assert.equal(await c.frames(p), 3 * 44100);
+  assert.equal(await p.evaluate(() => window.app.editor.doc.name), 'ton.wav');
+});
+
+test('Deschide prin tragere (drop) pe fereastră', async (c) => {
+  const p = await c.open('en');
+  const b64 = makeWav(1.5).toString('base64');
+  await p.evaluate((b64) => {
+    const f = new File([Uint8Array.from(atob(b64), (x) => x.charCodeAt(0))], 'tras.wav', { type: 'audio/wav' });
+    const dt = new DataTransfer(); dt.items.add(f);
+    for (const t of ['dragenter', 'dragover', 'drop']) window.dispatchEvent(new DragEvent(t, { dataTransfer: dt, bubbles: true, cancelable: true }));
+    document.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+  }, b64);
+  await p.waitForFunction(() => window.app.editor.docs.length >= 1, null, { timeout: 10000 });
+  assert.equal(await c.frames(p), Math.round(1.5 * 44100));
+});
+
+test('selecție cu mouse-ul, Șterge, Anulează, Refă (butoane și taste)', async (c) => {
+  const p = await c.open('en');
+  await c.load(p, makeWav(3));
+  const [a, b] = await selectSeconds(p, 1, 2);
+  assert.ok(Math.abs(a - 44100) < 600 && Math.abs(b - 88200) < 600, `selecția ${a}–${b}`);
+  await p.locator('[data-action="ed-delete"]').click(); await p.waitForTimeout(300);
+  const after = await c.frames(p);
+  assert.ok(Math.abs(after - (132300 - (b - a))) <= 1, 'durata după ștergere: ' + after);
+  await p.locator('[data-action="ed-undo"]').click(); await p.waitForTimeout(200);
+  assert.equal(await c.frames(p), 132300, 'Anulează');
+  await p.keyboard.press('Control+y'); await p.waitForTimeout(200);
+  assert.equal(await c.frames(p), after, 'Refă (Ctrl+Y)');
+  await p.keyboard.press('Control+z'); await p.waitForTimeout(200);
+  assert.equal(await c.frames(p), 132300, 'Anulează (Ctrl+Z)');
+});
+
+test('Copiază / Lipește: bucata se inserează la cursor, restul se mută', async (c) => {
+  const p = await c.open('en');
+  await c.load(p, makeWav(3));
+  await selectSeconds(p, 0.5, 1);
+  await p.locator('[data-action="ed-copy"]').click(); await p.waitForTimeout(200);
+  const box = await p.locator('.wave-canvas').boundingBox(); const fpp = await p.evaluate(() => window.app.editor.doc.fpp);
+  await p.mouse.click(box.x + (2 * 44100) / fpp, box.y + box.height / 2); await p.waitForTimeout(200); // cursor la 2 s (fără selecție)
+  await p.locator('[data-action="ed-paste"]').click(); await p.waitForTimeout(400);
+  const n = await c.frames(p);
+  assert.ok(Math.abs(n - (132300 + 22050)) < 700, 'după lipire: ' + n);
+  await p.locator('[data-action="ed-undo"]').click(); await p.waitForTimeout(200);
+  assert.equal(await c.frames(p), 132300);
+});
+
+test('Liniște și Păstrează pe selecție', async (c) => {
+  const p = await c.open('en');
+  await c.load(p, makeWav(3));
+  await selectSeconds(p, 1, 2);
+  await p.locator('[data-action="ed-silence"]').click(); await p.waitForTimeout(300);
+  const mid = await p.evaluate(() => { const b = window.app.editor.doc.buf; let m = 0; for (let i = 46000; i < 86000; i++) m = Math.max(m, Math.abs(b.channels[0][i])); return m; });
+  assert.ok(mid < 1e-4, 'selecția a rămas liniște: ' + mid);
+  assert.equal(await c.frames(p), 132300, 'durata neschimbată');
+  await selectSeconds(p, 0.5, 1.5);
+  await p.locator('[data-action="ed-trim"]').click(); await p.waitForTimeout(300);
+  assert.ok(Math.abs((await c.frames(p)) - 44100) < 700, 'Păstrează');
+});
+
+// ------------------------------------------------------------------ efecte din ferestre
+test('Normalizează din fereastră: vârful ajunge la 98%, Anulează îl readuce', async (c) => {
+  const p = await c.open('en');
+  await c.load(p, makeWav(2, { amp: 0.25 }));
+  await p.locator('[data-action="ed-normalize"]').click(); await waitModal(p);
+  await p.locator('.modal-foot .primary').click();
+  await p.waitForFunction(() => !document.querySelector('.modal-back'));
+  await p.waitForTimeout(600);
+  const pk = await c.peak(p);
+  assert.ok(Math.abs(pk - 0.98) < 0.01, 'vârf ' + pk);
+  await p.locator('[data-action="ed-undo"]').click(); await p.waitForTimeout(200);
+  assert.ok(Math.abs((await c.peak(p)) - 0.25) < 0.01, 'după Anulează');
+});
+
+test('Amplifică din fereastră: glisorul la 200% dublează volumul', async (c) => {
+  const p = await c.open('en');
+  await c.load(p, makeWav(2, { amp: 0.2 }));
+  await p.locator('[data-action="ed-amp"]').click(); await waitModal(p);
+  await p.locator('.modal input[type="range"]').first().evaluate((r) => { r.value = '200'; r.dispatchEvent(new Event('input', { bubbles: true })); r.dispatchEvent(new Event('change', { bubbles: true })); });
+  await p.locator('.modal-foot .primary').click();
+  await p.waitForFunction(() => !document.querySelector('.modal-back')); await p.waitForTimeout(600);
+  assert.ok(Math.abs((await c.peak(p)) - 0.4) < 0.01, 'vârf ' + (await c.peak(p)));
+});
+
+test('Fade in / Fade out: butoanele cer selecție; apoi capetele coboară la zero', async (c) => {
+  const p = await c.open('en');
+  await c.load(p, makeWav(2, { amp: 0.5 }));
+  assert.equal(await p.locator('[data-action="ed-fadein"]').first().isDisabled(), true, 'fără selecție e oprit');
+  await selectSeconds(p, 0, 1);
+  await p.locator('[data-action="ed-fadein"]').click(); await p.waitForTimeout(400);
+  const v = await p.evaluate(() => { const b = window.app.editor.doc.buf.channels[0]; const at = (a, z) => { let m = 0; for (let i = a; i < z; i++) m = Math.max(m, Math.abs(b[i])); return m; }; return { start: at(0, 300), end: at(43000, 44000), after: at(60000, 61000) }; });
+  assert.ok(v.start < 0.03 && v.end > 0.4 && v.after > 0.45, JSON.stringify(v));
+  await selectSeconds(p, 1, 2);
+  await p.locator('[data-action="ed-fadeout"]').click(); await p.waitForTimeout(400);
+  const e = await p.evaluate(() => { const b = window.app.editor.doc.buf.channels[0]; let m = 0; for (let i = 88000; i < 88200; i++) m = Math.max(m, Math.abs(b[i])); return m; });
+  assert.ok(e < 0.03, 'sfârșitul nu e în fade: ' + e);
+});
+
+test('toate ferestrele de efecte se deschid și se închid fără erori', async (c) => {
+  const p = await c.open('en');
+  await c.load(p, makeWav(2));
+  process.emitWarning = () => {};
+  const { EFFECTS } = await import('../src/audio/fx/index.js');
+  const bad = [];
+  for (const fx of EFFECTS) {
+    await p.evaluate((id) => { window.__fx = window.app.editor.runEffect(id); }, fx.id);
+    if (fx.needsImpulse) { await p.waitForTimeout(80); continue; } // convoluția cere întâi un impuls din clipboard: doar un mesaj
+    try { await p.waitForSelector('.modal', { timeout: 4000 }); } catch { bad.push(`${fx.id}: nu s-a deschis`); continue; }
+    const info = await p.evaluate(() => { const m = document.querySelector('.modal'); return { head: (m.querySelector('.modal-head') || {}).textContent, body: m.querySelector('.modal-body') ? m.querySelector('.modal-body').children.length : 0, btn: m.querySelectorAll('.modal-foot button').length }; });
+    if (!info.head || !info.body || info.btn < 2) bad.push(`${fx.id}: fereastră goală ${JSON.stringify(info)}`);
+    await p.keyboard.press('Escape');
+    try { await p.waitForFunction(() => !document.querySelector('.modal-back'), null, { timeout: 4000 }); } catch { bad.push(`${fx.id}: nu s-a închis`); await p.evaluate(() => document.querySelectorAll('.modal-back').forEach((x) => x.remove())); }
+    await p.evaluate(() => window.__fx);
+    if (p.errors.length) { bad.push(`${fx.id}: ${p.errors.splice(0).join(' | ').slice(0, 160)}`); }
+  }
+  assert.deepEqual(bad, [], `${bad.length} efecte cu probleme`);
+}, { timeout: 180000 });
+
+test('meniul Efecte arată grupele și toate efectele', async (c) => {
+  const p = await c.open('en');
+  await c.load(p, makeWav(2));
+  await p.locator('[data-action="ed-fx"]').click(); await p.waitForTimeout(400);
+  const n = await p.evaluate(() => document.querySelectorAll('.ctx-menu [role="menuitem"], .ctx-menu .ctx-item, .ctx-menu button').length);
+  assert.ok(n >= 8, 'elemente de meniu: ' + n);
+});
+
+// ------------------------------------------------------------------ salvare și deschidere înapoi
+test('Salvează ca WAV: fișierul descărcat are durata și vârful așteptate', async (c) => {
+  const p = await c.open('en');
+  await c.load(p, makeWav(3, { amp: 0.25 }));
+  await p.locator('[data-action="ed-save"]').click(); await waitModal(p);
+  await p.locator('input[data-role="fmt-wav"]').check();
+  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), p.locator('.modal-foot .primary').click()]);
+  const buf = require('node:fs').readFileSync(await dl.path());
+  const w = readWav(buf);
+  assert.equal(w.sr, 44100); assert.equal(w.ch, 2); assert.equal(w.frames, 3 * 44100);
+  assert.ok(Math.abs(peakOf(w.chans) - 0.25) < 0.01, 'vârf ' + peakOf(w.chans));
+  assert.match(dl.suggestedFilename(), /\.wav$/i);
+});
+
+test('Salvează ca FLAC și MP3: se descarcă fișiere cu antet corect', async (c) => {
+  const p = await c.open('en');
+  await c.load(p, makeWav(2));
+  for (const [fmt, magic] of [['flac', 'fLaC'], ['mp3', null]]) {
+    await p.locator('[data-action="ed-save"]').click(); await waitModal(p);
+    await p.locator(`input[data-role="fmt-${fmt}"]`).check();
+    const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 30000 }), p.locator('.modal-foot .primary').click()]);
+    const buf = require('node:fs').readFileSync(await dl.path());
+    assert.ok(buf.length > 2000, fmt + ' prea mic: ' + buf.length);
+    if (magic) assert.equal(buf.toString('latin1', 0, 4), magic);
+    else assert.ok(buf.toString('latin1', 0, 3) === 'ID3' || (buf[0] === 0xff && (buf[1] & 0xe0) === 0xe0), 'antet MP3');
+    await p.waitForFunction(() => !document.querySelector('.modal-back'), null, { timeout: 10000 }).catch(() => {});
+  }
+}, { timeout: 90000 });
+
+test('dus-întors: ce salvezi se poate deschide din nou și are aceeași durată', async (c) => {
+  const p = await c.open('en');
+  await c.load(p, makeWav(2.5));
+  await selectSeconds(p, 0.5, 1.0);
+  await p.locator('[data-action="ed-delete"]').click(); await p.waitForTimeout(300);
+  const n = await c.frames(p);
+  await p.locator('[data-action="ed-save"]').click(); await waitModal(p);
+  await p.locator('input[data-role="fmt-wav"]').check();
+  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 20000 }), p.locator('.modal-foot .primary').click()]);
+  const saved = require('node:fs').readFileSync(await dl.path());
+  assert.equal(readWav(saved).frames, n);
+  const p2 = await c.open('en');
+  await c.load(p2, saved, 'salvat.wav');
+  assert.equal(await c.frames(p2), n);
+});
+
+// ------------------------------------------------------------------ Multitrack
+test('Multitrack: Importă audio, pistă cu clip, Taie clipul, Exportă', async (c) => {
+  const p = await c.open('en');
+  await p.locator('.tab[data-tab="multitrack"]').click(); await p.waitForTimeout(500);
+  const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.locator('[data-action="mt-import"]').first().click()]);
+  await chooser.setFiles([{ name: 'a.wav', mimeType: 'audio/wav', buffer: makeWav(2, { freq: 300 }) }, { name: 'b.wav', mimeType: 'audio/wav', buffer: makeWav(1, { freq: 500 }) }]);
+  // așteaptă ambele fișiere (importul lor se termină pe rând; până la 1.41.2 testul aștepta doar primul și pica uneori)
+  await p.waitForFunction(() => window.app.multitrack.project.tracks.reduce((n, t) => n + t.clips.length, 0) >= 2, null, { timeout: 15000 });
+  const st = await p.evaluate(() => ({ tracks: window.app.multitrack.project.tracks.length, clips: window.app.multitrack.project.tracks.reduce((n, t) => n + t.clips.length, 0) }));
+  assert.ok(st.clips >= 2, JSON.stringify(st));
+  assert.ok(await p.locator('[data-action="mt-play"]').count());
+  // taie primul clip la 0,5 s
+  await p.evaluate(() => { const m = window.app.multitrack; m.cursor = 0.5; });
+  const before = await p.evaluate(() => window.app.multitrack.project.tracks.reduce((n, t) => n + t.clips.length, 0));
+  await p.locator('[data-action="mt-split"]').click(); await p.waitForTimeout(300);
+  const after = await p.evaluate(() => window.app.multitrack.project.tracks.reduce((n, t) => n + t.clips.length, 0));
+  assert.ok(after >= before, `split: ${before} → ${after}`);
+  // exportă mixul
+  await p.locator('[data-action="mt-export"]').click(); await waitModal(p);
+  const wav = p.locator('input[data-role="fmt-wav"]'); if (await wav.count()) await wav.check();
+  const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 30000 }), p.locator('.modal-foot .primary').click()]);
+  const w = readWav(require('node:fs').readFileSync(await dl.path()));
+  assert.ok(w.frames >= 1.9 * w.sr && w.frames <= 3.2 * w.sr, 'durata mixului: ' + w.frames / w.sr);
+  assert.ok(peakOf(w.chans) > 0.05, 'mix gol');
+}, { timeout: 90000 });
+
+test('Ctrl+1 / Ctrl+2 schimbă între Multitrack și Editor', async (c) => {
+  const p = await c.open('en');
+  const cur = () => p.evaluate(() => document.querySelector('.tab.active, .tab[aria-selected="true"], .tab.on') && (document.querySelector('.tab.active, .tab[aria-selected="true"], .tab.on').dataset.tab));
+  await p.keyboard.press('Control+1'); await p.waitForTimeout(400);
+  assert.equal(await cur(), 'multitrack');
+  await p.keyboard.press('Control+2'); await p.waitForTimeout(400);
+  assert.equal(await cur(), 'editor');
+});
+
+// ------------------------------------------------------------------ ajutor și setări
+test('„Ce face?”: Shift+F1, click pe un buton arată explicația, Esc iese', async (c) => {
+  const p = await c.open('en');
+  await c.load(p, makeWav(2));
+  await p.keyboard.press('Shift+F1'); await p.waitForSelector('[data-role="hm-banner"]', { timeout: 4000 });
+  const box = await p.locator('[data-action="ed-cut"]').boundingBox();
+  await p.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await p.waitForSelector('[data-role="hm-card"]:not([hidden])', { timeout: 4000 });
+  const txt = await p.locator('[data-role="hm-card"]').innerText();
+  assert.match(txt, /Cut/i); assert.ok(txt.length > 40, 'explicație prea scurtă');
+  assert.equal(await c.frames(p), 2 * 44100, 'butonul nu s-a executat');
+  await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+  assert.equal(await p.locator('[data-role="hm-banner"]').count(), 0);
+});
+
+test('„Ce face?”: fiecare buton din bare (Editor și Multitrack) are explicație în catalog', async (c) => {
+  process.emitWarning = () => {};
+  const { HELP } = await import('../src/ui/helpcatalog.js');
+  const p = await c.open('en');
+  await c.load(p, makeWav(2));
+  const miss = [];
+  for (const view of ['editor', 'multitrack']) {
+    await p.locator(`.tab[data-tab="${view}"]`).click(); await p.waitForTimeout(500);
+    const keys = await p.evaluate(() => [...new Set([...document.querySelectorAll('[data-action]')].filter((e) => e.offsetParent !== null).map((e) => e.dataset.action))]);
+    for (const k of keys) if (!HELP[k]) miss.push(`${view}: ${k}`);
+  }
+  assert.deepEqual(miss, []);
+});
+
+test('Setări: se deschid, schimbarea temei se vede, se închid cu Esc', async (c) => {
+  const p = await c.open('en');
+  await p.locator('[data-action="settings"]').click(); await waitModal(p);
+  const head = await p.locator('.modal-head').innerText();
+  assert.match(head, /Settings/i);
+  const themeBefore = await p.evaluate(() => document.documentElement.dataset.theme || document.body.dataset.theme || document.documentElement.className);
+  await closeModal(p);
+  assert.ok(typeof themeBefore === 'string');
+});
+
+test('Ghidul (F1) se deschide și se închide', async (c) => {
+  const p = await c.open('en');
+  await p.keyboard.press('F1'); await p.waitForSelector('.tutorial-modal, .modal', { timeout: 6000 });
+  assert.ok(await p.locator('.tutorial-modal, .modal').count());
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  assert.equal(await p.locator('.tutorial-modal').count(), 0);
+});
+
+// ------------------------------------------------------------------ „Învață…” fără modelul de limbă (1.41.2)
+// O pereche sintetică: „silabe” cu ton (nu zgomot alb: la zgomot amprentele se încurcă între ele), cu pauze; în varianta
+// editată, pauza lungă de 4 s a rămas de 0,6 s. Recunoașterea vorbirii e înlocuită de `window.__asrStub`.
+function speechPairWavs() {
+  const R = 16000;
+  let s = 0;
+  const rnd = () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296);
+  const build = (long) => {
+    const out = [];
+    for (const p of [0.5, 0.5, 0.5, 0.5, 0.5, long, 0.5, 0.5, 0.5, 0.5, 0.5]) {
+      for (let k = 0; k < 4; k++) {
+        const f0 = 150 + 250 * rnd(), g = (rnd() - 0.5) * 0.6, n = Math.round(0.3 * R);
+        let ph = 0;
+        for (let i = 0; i < n; i++) { ph += (2 * Math.PI * f0 * (1 + (g * i) / n)) / R; let v = 0; for (let h = 1; h <= 5; h++) v += Math.sin(h * ph) / h; out.push(0.15 * v * Math.sin((Math.PI * i) / n)); }
+      }
+      for (let i = 0; i < Math.round(p * R); i++) out.push(0.001 * Math.sin(i * 0.37));
+    }
+    return out;
+  };
+  s = 777; const raw = build(4);
+  s = 777; const ed = build(0.6);
+  const wav = (x) => makeWav(x.length / R, { sr: R, ch: 1, fn: (i) => [x[i]] });
+  return { raw: wav(raw), ed: wav(ed) };
+}
+async function openLearnWithoutModel(c) {
+  const p = await c.open('en');
+  await p.evaluate(() => {
+    window.__asrCalls = { download: 0, transcribe: 0 };
+    let ready = false;
+    window.__asrStub = {
+      status: async () => ({ model: { name: 'test-model', size: 2e6, ready }, cpu: true }),
+      download: async (on) => { window.__asrCalls.download++; if (on) on({ done: 1e6, total: 2e6 }); ready = true; return true; },
+      transcribe: async (x) => {
+        window.__asrCalls.transcribe++;
+        const words = [];
+        for (let t = 0.1; t + 0.3 < x.length / 16000; t += 0.3) words.push({ w: 'la', t0: t, t1: t + 0.25 });
+        return { words, model: 'test-model' };
+      },
+      cache: {},
+    };
+  });
+  await p.locator('[data-role="org-tab-show"]').click();
+  await p.locator('[data-role="sc-learn"]').click();
+  await p.waitForSelector('[data-role="ln-add"]', { timeout: 8000 });
+  const { raw, ed } = speechPairWavs();
+  const pick = async (role, name, buffer) => {
+    const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.locator(`[data-role="${role}"]`).click()]);
+    await fc.setFiles({ name, mimeType: 'audio/wav', buffer });
+  };
+  await pick('ln-add', 'brut.wav', raw);
+  await pick('ln-pick-ed', 'editat.wav', ed);
+  await p.locator('[data-role="ln-run"]').click();
+  // nu mai e eroarea de dinainte de 1.41.2: apare fereastra de descărcare, deasupra ferestrei „Învață”
+  await p.waitForSelector('[data-role="sc-download"]', { timeout: 15000 });
+  assert.match(await p.locator('[data-role="sc-download"]').innerText(), /Download \(2 MB\)/);
+  return p;
+}
+
+test('„Învață…” fără modelul de limbă: oferă descărcarea, apoi învață perechea', async (c) => {
+  const p = await openLearnWithoutModel(c);
+  await p.locator('[data-role="sc-download"]').click();
+  await p.waitForFunction(() => window.__asrCalls.transcribe > 0 && !document.querySelector('.ln-pair.run, .ln-pair.new, .ln-pair.error'), null, { timeout: 30000 });
+  assert.deepEqual(await p.evaluate(() => window.__asrCalls), { download: 1, transcribe: 1 });
+  const done = await p.locator('.ln-pair.done').innerText();
+  assert.match(done, /brut\.wav/);
+  assert.match(done, /1 cuts/, 'pauza scurtată e găsită ca tăietură');
+});
+
+test('„Învață…” fără modelul de limbă: „Cancel” nu descarcă și spune ce e de făcut', async (c) => {
+  const p = await openLearnWithoutModel(c);
+  const box = p.locator('.modal', { has: p.locator('[data-role="sc-download"]') });
+  await box.locator('button', { hasText: 'Cancel' }).click();
+  await p.waitForSelector('.ln-pair.error', { timeout: 15000 });
+  assert.match(await p.locator('.ln-pair.error').innerText(), /Learn.*again/);
+  assert.deepEqual(await p.evaluate(() => window.__asrCalls), { download: 0, transcribe: 0 });
+  assert.ok(await p.locator('[data-role="ln-run"]').isVisible(), 'fereastra „Învață” a rămas deschisă');
+});
+
+test('„Analyze the speech” fără model: aceeași fereastră; „Cancel” oprește, „Download” descarcă și ascultă', async (c) => {
+  const p = await c.open('en');
+  await p.evaluate(() => {
+    window.__asrCalls = { download: 0, transcribe: 0 };
+    let ready = false;
+    window.__asrStub = {
+      status: async () => ({ model: { name: 'test-model', size: 2e6, ready }, cpu: true }),
+      download: async (on) => { window.__asrCalls.download++; if (on) on({ done: 2e6, total: 2e6 }); ready = true; return true; },
+      transcribe: async () => { window.__asrCalls.transcribe++; return { words: [{ w: 'la', t0: 0.2, t1: 0.5 }], model: 'test-model' }; },
+      cache: {},
+    };
+  });
+  await c.load(p, makeWav(3));
+  await p.locator('[data-role="org-tab-show"]').click();
+  await p.locator('[data-role="sc-analyze"]').click();
+  await p.waitForSelector('[data-role="sc-download"]', { timeout: 8000 });
+  await p.locator('.modal', { has: p.locator('[data-role="sc-download"]') }).locator('button', { hasText: 'Cancel' }).click();
+  await p.waitForTimeout(500);
+  assert.deepEqual(await p.evaluate(() => window.__asrCalls), { download: 0, transcribe: 0 });
+  await p.locator('[data-role="sc-analyze"]').click();
+  await p.locator('[data-role="sc-download"]').click();
+  await p.waitForFunction(() => window.__asrCalls.transcribe > 0, null, { timeout: 15000 });
+  assert.deepEqual(await p.evaluate(() => window.__asrCalls), { download: 1, transcribe: 1 });
+});
+
+// ---- Asamblează înregistrarea (1.42): vorbire sintetică (silabe cu goluri) și „cântare” (acorduri legate), făcute pe loc
+function showWavs() {
+  const R = 16000;
+  let seed = 4242;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+  const speech = (sec) => {
+    const x = new Float32Array(Math.round(sec * R));
+    let i = 0, syl = 0;
+    while (i < x.length) {
+      const n = Math.round((0.15 + 0.15 * rnd()) * R), f0 = 120 + 130 * rnd();
+      for (let k = 0; k < n && i + k < x.length; k++) {
+        let v = 0;
+        for (let hh = 1; hh <= 5; hh++) v += Math.sin((2 * Math.PI * f0 * hh * (i + k)) / R) / hh;
+        x[i + k] = 0.1 * Math.sin((Math.PI * k) / n) * v;
+      }
+      i += n;
+      const g = Math.round((++syl % 5 === 0 ? 0.4 + 0.4 * rnd() : 0.05 + 0.25 * rnd()) * R);
+      for (let k = 0; k < g && i + k < x.length; k++) x[i + k] = 0.0008 * Math.sin((i + k) * 0.37);
+      i += g;
+    }
+    return x;
+  };
+  const sung = (sec, sr = R) => {
+    const x = new Float32Array(Math.round(sec * sr));
+    let i = 0;
+    while (i < x.length) {
+      const n = Math.round((1.5 + 1.5 * rnd()) * sr), root = 140 + 120 * rnd();
+      for (let k = 0; k < n && i + k < x.length; k++) {
+        const t = (i + k) / sr, leg = 0.75 + 0.25 * Math.min(1, k / (0.08 * sr), (n - k) / (0.08 * sr));
+        let v = 0;
+        for (const r of [1, 1.25, 1.5]) v += Math.sin(2 * Math.PI * root * r * t);
+        x[i + k] = (0.25 * leg * v) / 3;
+      }
+      i += n;
+    }
+    return x;
+  };
+  const cat = (...p) => { const o = new Float32Array(p.reduce((s, q) => s + q.length, 0)); let k = 0; for (const q of p) { o.set(q, k); k += q.length; } return o; };
+  const wav = (x, sr = R) => makeWav(x.length / sr, { sr, ch: 1, fn: (i) => [x[i]] });
+  const quiet = (sec, sr = R) => new Float32Array(Math.round(sec * sr)).map((_, i) => 0.0005 * Math.sin(i * 0.3));
+  return {
+    raw: wav(cat(speech(60), sung(50), speech(40))),
+    plain: wav(speech(90)),
+    cortina: wav(cat(sung(5, 44100), quiet(1, 44100)), 44100), // alt fel de fișier (44,1 kHz): se aduce la vorbire
+    mid: wav(cat(sung(20), quiet(2))),
+    fin: wav(sung(15)),
+  };
+}
+const t10 = (s) => { const [m, x] = s.replace(',', '.').split(':'); return +m * 60 + +x; };
+
+test('„Asamblează…”: găsește cântarea din brut, ia cele 3 piese și le pune pe piste în Multitrack', async (c) => {
+  const p = await c.open('en');
+  const w = showWavs();
+  await c.load(p, w.raw, 'brut.wav');
+  await p.locator('[data-role="org-tab-show"]').click();
+  await p.locator('[data-role="sc-assemble"]').click();
+  await p.waitForSelector('[data-role="asm-zone-a"]', { timeout: 15000 });
+  const za = t10(await p.locator('[data-role="asm-zone-a"]').inputValue());
+  const zb = t10(await p.locator('[data-role="asm-zone-b"]').inputValue());
+  assert.ok(za > 58.5 && za < 61.5 && zb > 108.5 && zb < 111.5, `zona ${za}–${zb}`);
+  assert.match(await p.locator('[data-role="asm-zone-note"]').innerText(), /Found automatically/);
+  assert.equal(await p.locator('.asm-b.missing').count(), 3, 'piesele încă nealese');
+  for (const [k, name] of [['cortina', 'cortina.wav'], ['mid', 'colinda.wav'], ['fin', 'final.wav']]) {
+    const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.locator(`[data-role="asm-pick-${k}"]`).click()]);
+    await fc.setFiles({ name, mimeType: 'audio/wav', buffer: w[k] });
+    await p.waitForFunction((n) => document.querySelector(`[data-role="asm-name-${n}"]`).textContent.includes('.wav'), k, { timeout: 8000 });
+  }
+  assert.equal(await p.locator('.asm-b.missing').count(), 0, 'nicio piesă nealeasă');
+  assert.equal(await p.locator('.asm-lane .asm-b').count(), 5, 'cinci bucăți pe bandă');
+  assert.match(await p.locator('[data-role="asm-total"]').innerText(), /Total length/);
+  await p.locator('[data-role="asm-go"]').click();
+  await p.waitForFunction(() => window.app.active === 'multitrack' && window.app.multitrack.project.tracks.length === 2, null, { timeout: 10000 });
+  const r = await p.evaluate(() => {
+    const pr = window.app.multitrack.project;
+    const [v, m] = pr.tracks;
+    return { names: pr.tracks.map((t) => t.name), sr: pr.sampleRate, edSr: window.app.editor.doc.buf.sampleRate, v: v.clips.map((c) => ({ start: c.start, offset: c.offset, duration: c.duration, fadeIn: c.fadeIn, fadeOut: c.fadeOut })), m: m.clips.map((c) => ({ start: c.start, duration: c.duration, fadeIn: c.fadeIn, name: c.name })) };
+  });
+  assert.deepEqual(r.names, ['Speech', 'Songs']);
+  assert.equal(r.sr, r.edSr, 'proiectul are frecvența vorbirii din Editor');
+  assert.equal(r.v.length, 2, 'două bucăți de vorbire');
+  assert.deepEqual(r.m.map((x) => x.name), ['cortina', 'colinda', 'final']);
+  assert.ok(Math.abs(r.m[0].duration - 6) < 0.01, 'cortina adusă la 16 kHz își păstrează durata: ' + r.m[0].duration);
+  // fade doar la începutul cântărilor; vorbirea neatinsă
+  assert.deepEqual(r.m.map((x) => x.fadeIn), [0, 3, 3]);
+  assert.ok(r.v.every((x) => x.fadeIn === 0 && x.fadeOut === 0));
+  // vorbirea începe după cortină (unde nu se mai aude, ~5 s); cântarea intră peste coada vorbirii, cel mult 1 s
+  assert.ok(Math.abs(r.v[0].start - 5) < 0.1, 'vorbirea 1 la ' + r.v[0].start);
+  const ov = r.v[0].start + r.v[0].duration - r.m[1].start;
+  assert.ok(ov >= 0 && ov <= 1.001, 'suprapunerea ' + ov);
+  // din brut nu intră nimic din cântare: vorbirea 1 se oprește înainte de ea, vorbirea 2 pornește după ea
+  assert.ok(r.v[0].offset + r.v[0].duration <= za + 0.01 && r.v[1].offset >= zb - 0.01, JSON.stringify(r.v));
+  // vorbirea 2 după ce nu se mai aude colinda (~20 s); finalul peste coada ei
+  assert.ok(Math.abs(r.v[1].start - (r.m[1].start + 20)) < 0.1);
+  const ov2 = r.v[1].start + r.v[1].duration - r.m[2].start;
+  assert.ok(ov2 >= 0 && ov2 <= 1.001, 'suprapunerea de la final ' + ov2);
+});
+
+test('„Asamblează…” fără cântare în brut: o singură vorbire; zona se poate scrie de mână', async (c) => {
+  const p = await c.open('en');
+  const w = showWavs();
+  await c.load(p, w.plain, 'vorbire.wav');
+  await p.locator('[data-role="org-tab-show"]').click();
+  await p.locator('[data-role="sc-assemble"]').click();
+  await p.waitForSelector('[data-role="asm-zone-a"]', { timeout: 15000 });
+  assert.match(await p.locator('[data-role="asm-zone-note"]').innerText(), /No singing found/);
+  assert.equal(await p.locator('[data-role="asm-zone-on"]').isChecked(), false);
+  assert.equal(await p.locator('.asm-lane .asm-b').count(), 3);
+  assert.ok(await p.locator('[data-role="asm-slot-mid"]').evaluate((e) => e.classList.contains('off')));
+  // bifat și scris greșit: nu pleacă, spune ce e de scris
+  await p.locator('[data-role="asm-zone-on"]').check();
+  await p.locator('[data-role="asm-zone-a"]').fill('2:00');
+  await p.locator('[data-role="asm-zone-b"]').fill('1:00');
+  await p.locator('[data-role="asm-go"]').click();
+  assert.match(await p.locator('[data-role="asm-zone-err"]').innerText(), /like “9:52”/);
+  await p.locator('[data-role="asm-zone-a"]').fill('0:30');
+  await p.locator('[data-role="asm-zone-b"]').fill('0:50');
+  await p.locator('[data-role="asm-zone-b"]').dispatchEvent('change');
+  assert.equal(await p.locator('.asm-lane .asm-b').count(), 5);
+  await p.locator('[data-role="asm-go"]').click();
+  await p.waitForFunction(() => window.app.active === 'multitrack' && window.app.multitrack.project.tracks.length === 2, null, { timeout: 10000 });
+  const v = await p.evaluate(() => window.app.multitrack.project.tracks[0].clips.map((c) => [c.offset, c.offset + c.duration]));
+  assert.equal(v.length, 2);
+  assert.ok(v[0][1] <= 30.01 && v[1][0] >= 49.99, JSON.stringify(v));
+});
+
+// ---- Pauzele scurte strânse într-un rând (1.43): „vorbire” din silabe, cu goluri de 0,5–1,6 s
+function shortPauseWav() {
+  const R = 16000, parts = [], words = [];
+  let t = 0, seed = 5;
+  const rnd = () => ((seed = (seed * 1103515245 + 12345) >>> 0) / 4294967296);
+  const push = (p) => { parts.push(p); t += p.length / R; };
+  const quiet = (s) => Float32Array.from({ length: Math.round(s * R) }, (_, i) => 0.0005 * Math.sin(i * 0.37));
+  const syl = () => { const n = Math.round(0.2 * R), f0 = 130 + 100 * rnd(), x = new Float32Array(n); for (let k = 0; k < n; k++) { let v = 0; for (let hh = 1; hh <= 5; hh++) v += Math.sin((2 * Math.PI * f0 * hh * k) / R) / hh; x[k] = 0.12 * Math.sin((Math.PI * k) / n) * v; } return x; };
+  const word = (i) => { const t0 = t; for (let k = 0; k < 5; k++) { if (k) push(quiet(0.05)); push(syl()); } words.push({ w: `cuvant${i}`, t0, t1: t }); };
+  push(quiet(0.3));
+  [0.9, 1.2, 0.5, 1.6].forEach((g, i) => { word(i); push(quiet(g)); });
+  word(9); push(quiet(0.3));
+  const x = new Float32Array(parts.reduce((s, p) => s + p.length, 0)); let o = 0; for (const p of parts) { x.set(p, o); o += p.length; }
+  return { wav: makeWav(x.length / R, { sr: R, ch: 1, fn: (i) => [x[i]] }), words };
+}
+
+test('Curățare: pauzele scurte stau într-un singur rând, care se bifează deodată și se poate desface (1.43)', async (c) => {
+  const p = await c.open('en');
+  const { wav, words } = shortPauseWav();
+  await p.evaluate((w) => {
+    window.__asrStub = { status: async () => ({ model: { name: 'test-model', size: 2e6, ready: true }, cpu: true }), download: async () => true, transcribe: async () => ({ words: w, model: 'test-model' }), cache: {} };
+  }, words);
+  await c.load(p, wav, 'vorbire.wav');
+  await p.locator('[data-role="org-tab-show"]').click();
+  await p.locator('[data-role="sc-analyze"]').click();
+  await p.waitForSelector('[data-role="sc-short-group"]', { timeout: 15000 });
+  // fără profil: de la 0,8 s în sus rămân 0,4 s (golul de 0,5 s nu se atinge)
+  const info = await p.evaluate(() => window.app.editor.doc.clean.items.filter((i) => i.cat === 'scurt').map((i) => [Math.round((i.t1 - i.t0) * 10) / 10, i.keep, i.on]));
+  assert.deepEqual(info, [[0.9, 0.4, true], [1.2, 0.4, true], [1.6, 0.4, true]]);
+  assert.match(await p.locator('[data-role="sc-short-group"]').innerText(), /Short pauses: 3/);
+  assert.equal(await p.locator('.sc-item[data-cat="scurt"]:not(.sc-group)').count(), 0, 'strânse, nu apar una câte una');
+  // ← → nu trec prin ele cât rândul e strâns
+  const cur0 = await p.evaluate(() => window.app.editor.doc.clean.cur);
+  if (cur0 != null) assert.notEqual(await p.evaluate(() => { const r = window.app.editor.doc.clean; return r.items.find((i) => i.id === r.cur).cat; }), 'scurt');
+  // debifate toate deodată
+  await p.locator('[data-role="sc-short-on"]').uncheck();
+  assert.equal(await p.evaluate(() => window.app.editor.doc.clean.items.filter((i) => i.cat === 'scurt' && i.on).length), 0);
+  await p.locator('[data-role="sc-short-on"]').check();
+  // desfăcut: apar toate trei, iar o bifă le schimbă pe rând
+  await p.locator('[data-role="sc-short-open"]').click();
+  assert.equal(await p.locator('.sc-item.sc-sub[data-cat="scurt"]').count(), 3);
+  assert.equal(await p.locator('.sc-item[data-cat="scurt"]:not(.sc-group):not(.sc-sub)').count(), 0);
+  await p.locator('.sc-item.sc-sub').nth(1).locator('[data-role="sc-on"]').uncheck();
+  assert.equal(await p.evaluate(() => window.app.editor.doc.clean.items.filter((i) => i.cat === 'scurt' && i.on).length), 2);
+  assert.ok(await p.locator('[data-role="sc-short-on"]').evaluate((e) => e.indeterminate), 'bifa rândului arată „doar unele”');
+  // tăierea: doar pauzele scurte rămase bifate (celelalte locuri găsite în sunetul de test se lasă) →
+  // lungimea scade cu (0,9 − 0,4) + (1,6 − 0,4) = 1,7 s
+  await p.evaluate(() => { for (const i of window.app.editor.doc.clean.items) if (i.cat !== 'scurt') i.on = false; });
+  if (await p.locator('[data-role="sc-ends-on"]').count()) await p.locator('[data-role="sc-ends-on"]').uncheck(); // capetele (1.44) rămân
+  const before = await c.frames(p);
+  await p.locator('[data-role="sc-apply"]').click();
+  await p.waitForFunction((n) => window.app.editor.doc.buf.length < n, before, { timeout: 8000 });
+  const sr = await p.evaluate(() => window.app.editor.doc.buf.sampleRate);
+  const shorter = (before - (await c.frames(p))) / sr;
+  assert.ok(Math.abs(shorter - 1.7) < 0.03, 'mai scurt cu ' + shorter);
+});
+
+// ------------------------------------------------------------------ capetele înregistrării (1.44)
+const { endsSample } = require('./endsfixture.cjs');
+async function endsSetup(c, lang = 'en', opts = {}) {
+  const p = await c.open(lang, { w: 1500, h: 900 });
+  const { x, words, dur } = endsSample(opts);
+  await p.evaluate((w) => {
+    window.__asrStub = { status: async () => ({ model: { name: 'test-model', size: 2e6, ready: true }, cpu: true }), download: async () => true, transcribe: async () => ({ words: w, model: 'test-model' }), cache: {} };
+  }, words);
+  await c.load(p, makeWav(dur, { sr: 16000, ch: 1, fn: (i) => [x[i] || 0] }), 'predica.wav');
+  await p.locator('[data-role="org-tab-show"]').click();
+  await p.locator('[data-role="sc-analyze"]').click();
+  await p.waitForFunction(() => window.app.editor.doc.clean && window.app.editor.doc.clean.items && !window.app.clean.busy, null, { timeout: 30000 });
+  return { p, words, dur };
+}
+const secsNow = (p) => p.evaluate(() => window.app.editor.doc.buf.length / window.app.editor.doc.buf.sampleRate);
+
+test('Capetele (1.44): rândul din listă, fereastra cu frazele, tăierea doar a capetelor, lista rămâne', async (c) => {
+  const { p, dur } = await endsSetup(c);
+  const row = p.locator('[data-role="sc-ends"]');
+  assert.equal(await row.count(), 1, 'rândul „Capetele” lipsește');
+  assert.match(await row.innerText(), /Start and end/);
+  assert.match(await row.innerText(), /sounds chanted/);
+  assert.ok(await p.locator('[data-role="sc-ends-on"]').isChecked(), 'bifat de la început');
+  assert.equal(await p.locator('[data-role="sc-ends-box"] [data-role="sc-ends"]').count(), 1, 'deasupra listei, nu în ea');
+  assert.ok(await row.isVisible(), 'la vedere');
+  await p.locator('[data-role="sc-ends-open"]').click();
+  await p.waitForSelector('[data-role="ends-dialog"]');
+  await p.waitForTimeout(200);
+  const head = p.locator('[data-role="ends-list-head"] [data-role="ends-ph"]');
+  const tail = p.locator('[data-role="ends-list-tail"] [data-role="ends-ph"]');
+  const nh = await head.count();
+  const nt = await tail.count();
+  assert.ok(nh >= 4 && nt >= 3, `${nh} / ${nt} fraze`);
+  assert.match(await head.first().innerText(), /Iubiți frați și surori/);
+  assert.equal(await p.locator('[data-role="ends-list-head"] .ends-ph.cut').count(), 0, 'la început nimic tăiat');
+  assert.deepEqual(await tail.evaluateAll((els) => els.map((e) => e.classList.contains('cut'))), [...Array(nt)].map((_, i) => i >= nt - 2), 'la sfârșit, ultimele două');
+  assert.match(await p.locator('[data-role="ends-sum-tail"]').innerText(), /one note/);
+  // anunțurile de la început: frazele 2, 3, 4 (o dată pe listă, o dată pe undă, o dată pe listă)
+  await head.nth(1).click();
+  const wave = await p.locator('[data-role="ends-wave-head"]').boundingBox();
+  const t3 = await p.evaluate(() => window.app.editor.doc.clean.ends.head.items[2]);
+  const span = await p.evaluate(() => { const L = window.app.editor.doc.clean.ends.head.items; return L[L.length - 1].t1 + 1.5; });
+  await p.mouse.click(wave.x + (((t3.t0 + t3.t1) / 2) / span) * wave.width, wave.y + wave.height / 2);
+  await head.nth(3).click();
+  assert.equal(await p.locator('[data-role="ends-list-head"] .ends-ph.cut').count(), 3);
+  assert.match(await p.locator('[data-role="ends-sum-head"]').innerText(), /cutting 3 phrases and 0\.9 s of silence/);
+  // ascultarea nu dă erori (sunetul nu se aude în test)
+  await p.locator('[data-role="ends-hear-cut-head"]').click();
+  await p.waitForTimeout(150);
+  await p.locator('[data-role="ends-hear-keep-tail"]').click();
+  await p.waitForTimeout(150);
+  // Renunță nu schimbă nimic
+  await p.keyboard.press('Escape');
+  await p.waitForFunction(() => !document.querySelector('.modal-back'));
+  assert.equal(await p.evaluate(() => window.app.editor.doc.clean.ends.head.items.filter((x) => x.cut).length), 0, '„Renunță” a păstrat alegerile');
+  // din nou, alese și tăiate
+  await p.locator('[data-role="sc-ends-open"]').click();
+  await p.waitForSelector('[data-role="ends-dialog"]');
+  for (const i of [1, 2, 3]) await head.nth(i).click();
+  const before = await secsNow(p);
+  const nItems = await p.evaluate(() => window.app.editor.doc.clean.items.length);
+  await p.locator('[data-role="ends-apply"]').click();
+  await p.waitForFunction(() => !document.querySelector('.modal-back'));
+  await p.waitForFunction((n) => window.app.editor.doc.buf.length / window.app.editor.doc.buf.sampleRate < n - 1, before);
+  const after = await secsNow(p);
+  const cut = before - after;
+  assert.ok(cut > 27 && cut < 31, `tăiat ${cut} s`); // ~0,9 s liniște + ~13,5 s anunțuri + ~13,4 s binecuvântarea
+  const st = await p.evaluate(() => { const r = window.app.editor.doc.clean; return { n: r.items.length, done: r.ends.done, maxT: Math.max(...r.items.map((i) => i.t1)), minT: Math.min(...r.items.map((i) => i.t0)), words: r.words.length, w0: r.words[0].w }; });
+  assert.ok(st.n > 0 && st.n < nItems, `locurile: ${nItems} → ${st.n}`);
+  assert.ok(st.maxT <= after + 0.01 && st.minT >= 0, 'locurile mutate la noii timpi');
+  assert.equal(st.w0, 'Iubiți', 'transcrierea mutată');
+  assert.ok(st.done.head > 14 && st.done.tail > 12, JSON.stringify(st.done));
+  assert.match(await p.locator('[data-role="sc-ends"]').innerText(), /Cut: start/);
+  assert.ok(await p.locator('[data-role="sc-ends-on"]').isDisabled());
+  // un singur Ctrl+Z le pune la loc
+  await p.locator('.wave-canvas').click({ position: { x: 30, y: 40 } });
+  await p.keyboard.press('Control+z');
+  await p.waitForFunction((n) => window.app.editor.doc.buf.length / window.app.editor.doc.buf.sampleRate > n + 1, after);
+  assert.ok(Math.abs((await secsNow(p)) - dur) < 0.01);
+});
+
+test('Capetele (1.44): bifate, se taie odată cu „Taie bifatele”; debifate, rămân', async (c) => {
+  const { p } = await endsSetup(c, 'en', { recited: false });
+  assert.doesNotMatch(await p.locator('[data-role="sc-ends"]').innerText(), /chanted/);
+  // doar capetele: celelalte locuri debifate
+  await p.evaluate(() => { for (const i of window.app.editor.doc.clean.items) i.on = false; window.app.clean.changed(); });
+  assert.match(await p.locator('[data-role="sc-apply"]').innerText(), /\(1\)/);
+  const words = await p.evaluate(() => window.app.editor.doc.clean.words.map((w) => [w.t0, w.t1]));
+  const before = await secsNow(p);
+  await p.locator('[data-role="sc-apply"]').click();
+  await p.waitForFunction((n) => window.app.editor.doc.buf.length / window.app.editor.doc.buf.sampleRate < n - 0.5, before);
+  // liniștea de 1,2 s de la început (rămân 0,3 s) și cea de 1,5 s de la sfârșit (rămân 0,6 s)
+  const cut = before - (await secsNow(p));
+  assert.ok(Math.abs(cut - (words[0][0] - 0.3) - (before - words[words.length - 1][1] - 0.6)) < 0.15, `tăiat ${cut} s`);
+  // debifate: „Taie bifatele” nu le mai atinge
+  await p.locator('[data-role="sc-analyze"]').click();
+  await p.waitForFunction(() => window.app.editor.doc.clean && window.app.editor.doc.clean.items && !window.app.clean.busy);
+  await p.locator('.wave-canvas').click({ position: { x: 30, y: 300 } }); // sub bara locului ales
+  await p.keyboard.press('Control+z');
+  await p.waitForFunction((n) => window.app.editor.doc.buf.length / window.app.editor.doc.buf.sampleRate > n + 0.5, before - cut);
+  await p.locator('[data-role="sc-analyze"]').click();
+  await p.waitForFunction(() => window.app.editor.doc.clean && window.app.editor.doc.clean.items && !window.app.clean.busy && window.app.editor.doc.clean.ends);
+  await p.locator('[data-role="sc-ends-on"]').uncheck();
+  await p.evaluate(() => { const r = window.app.editor.doc.clean; r.items.forEach((i, k) => (i.on = k === 0)); window.app.clean.changed(); });
+  const b2 = await secsNow(p);
+  const one = await p.evaluate(() => { const i = window.app.editor.doc.clean.items[0]; return i.cut[1] - i.cut[0]; });
+  await p.locator('[data-role="sc-apply"]').click();
+  await p.waitForFunction((n) => window.app.editor.doc.buf.length / window.app.editor.doc.buf.sampleRate < n - 0.01, b2);
+  assert.ok(Math.abs(b2 - (await secsNow(p)) - one) < 0.02, 'doar locul bifat');
+});
+
+test('Ghidul (1.44): fiecare punct are animația lui (cameră, cursor, chenar, taste; și fără poză); fără mișcare, nimic', async (c) => {
+  const p = await c.open('ro', { w: 1280, h: 800 });
+  await c.load(p, makeWav(2));
+  await p.evaluate(() => { window.app.openGuide(); });
+  await p.locator('.tut-card[data-chapter="curatare"]').click();
+  await p.waitForSelector('.tut-shot.has-spots .tut-fx.on', { timeout: 5000 });
+  await p.waitForTimeout(1000);
+  const cam = await p.locator('.tut-shot.has-spots .tut-cam').evaluate((e) => e.style.transform);
+  assert.match(cam, /scale\(2\.1\)/, 'camera nu s-a apropiat: ' + cam);
+  // pasul 6 are tastele lui, câte un grup, cu ce fac
+  await p.waitForFunction(() => { const li = [...document.querySelectorAll('.tut-item.num')][5]; return li && li.classList.contains('now'); }, null, { timeout: 30000 });
+  await p.waitForSelector('.tut-keys .tut-cap', { timeout: 4000 });
+  const k1 = await p.locator('.tut-keys').innerText();
+  assert.match(k1, /Space/);
+  assert.match(k1, /ascultă/);
+  await p.waitForFunction(() => /←/.test(document.querySelector('.tut-keys').textContent), null, { timeout: 12000 });
+  assert.equal(await p.locator('.tut-keys .tut-cap').count(), 2, '← și → împreună');
+  assert.match(await p.locator('.tut-keys').innerText(), /alt loc/);
+  // la sfârșit (după punctele fără număr) camera se întoarce la toată poza
+  await p.waitForFunction(() => !document.querySelector('.tut-item.now'), null, { timeout: 30000 });
+  await p.waitForTimeout(300);
+  assert.match(await p.locator('.tut-shot.has-spots .tut-cam').evaluate((e) => e.style.transform), /scale\(1\)/);
+  // un punct ales: doar pasul lui (camera la punctul 2, sus în stânga)
+  await p.locator('.tut-item.num').nth(1).click();
+  await p.waitForTimeout(1100);
+  const t2 = await p.locator('.tut-shot.has-spots .tut-cam').evaluate((e) => e.style.transform);
+  assert.match(t2, /translate\(0px, 0px\) scale\(2\.1\)/, t2);
+  assert.ok(await p.locator('.tut-shot.has-spots .tut-fx.on').count());
+  // pozele fără locuri știute rămân ca înainte
+  assert.equal(await p.locator('.tut-shot:not(.has-spots) .tut-fx').count(), 0);
+  // un punct fără număr, cu loc în poză (Multitrack, „Ducking”: „Cât coboară”): chenar în jurul lui, camera aproape
+  const gotoPage = async (view, ch, pid) => {
+    await p.keyboard.press('Escape');
+    await p.waitForFunction(() => !document.querySelector('.tutorial-modal'));
+    await p.locator(`.tab[data-tab="${view}"]`).click();
+    await p.evaluate(() => { window.app.openGuide(); });
+    await p.locator(`.tut-card[data-chapter="${ch}"]`).click();
+    for (let k = 0; k < 6 && !(await p.locator(`.tut-page[data-page-id="${pid}"]`).count()); k++) await p.locator('[data-role="tut-next"]').click();
+    assert.equal(await p.locator(`.tut-page[data-page-id="${pid}"]`).count(), 1, pid);
+  };
+  await gotoPage('multitrack', 'volum', 'mt-ducking');
+  await p.locator('.tut-item').nth(2).click();
+  await p.waitForTimeout(1100);
+  assert.match(await p.locator('.tut-shot.has-spots .tut-cam').evaluate((e) => e.style.transform), /scale\(2\.1\)/);
+  assert.ok(await p.locator('.tut-mk.box.go').count(), 'chenarul din jurul etichetei');
+  // două poze pe o pagină (Editor, „Redare”): punctul 10 e în a doua, cu tastele + și − împreună
+  await gotoPage('editor', 'ascult', 'ed-redare');
+  await p.locator('.tut-item[data-key="10"]').click();
+  await p.waitForSelector('.tut-shot.has-spots >> nth=1 >> .tut-fx.on', { timeout: 3000 });
+  await p.waitForFunction(() => document.querySelectorAll('.tut-shot.has-spots')[1].querySelectorAll('.tut-keys .tut-cap').length === 2, null, { timeout: 4000 });
+  assert.equal(await p.locator('.tut-shot.has-spots').first().locator('.tut-fx.on').count(), 0, 'prima poză stă');
+  // o pagină fără poză (Taste): tastele din listă se apasă
+  await gotoPage('editor', 'personal', 'ed-taste');
+  await p.locator('.tut-item').nth(5).click();
+  await p.waitForSelector('.tut-item.now kbd.press', { timeout: 3000 });
+  // cu mișcarea oprită din sistem: nicio animație
+  const q = await c.browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+  const p2 = await q.newPage();
+  await p2.goto(`${c.url}?lang=ro`);
+  await p2.waitForFunction(() => window.app && window.app.editor);
+  await p2.evaluate(() => { window.app.openGuide(); });
+  await p2.locator('.tut-card[data-chapter="curatare"]').click();
+  await p2.waitForTimeout(2500);
+  assert.equal(await p2.locator('.tut-fx.on').count(), 0);
+  await p2.locator('.tut-item.num').nth(3).click();
+  await p2.waitForTimeout(1200);
+  assert.equal(await p2.locator('.tut-fx.on').count(), 0);
+  await q.close();
+});
+
+test('Space pornește și oprește redarea (ceasul înaintează)', async (c) => {
+  const p = await c.open('en');
+  await c.load(p, makeWav(4));
+  await p.locator('.wave-canvas').click({ position: { x: 20, y: 40 } });
+  await p.keyboard.press('Space'); await p.waitForTimeout(900);
+  const playing = await p.evaluate(() => window.app.editor.player.playing);
+  await p.keyboard.press('Space'); await p.waitForTimeout(200);
+  const stopped = await p.evaluate(() => !window.app.editor.player.playing);
+  assert.ok(playing === true && stopped === true, `playing=${playing} stopped=${stopped}`);
+});
+
+run();

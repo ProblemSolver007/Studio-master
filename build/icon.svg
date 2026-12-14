@@ -1,0 +1,123 @@
+<!-- Studio Master: unda cu ochelari de soare și căști; gura e un indicator de nivel (verde, galben, roșu) cu o lumină ușoară. Desen original (1.14.1). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0.9" y2="1">
+<stop offset="0" stop-color="#1f2b22"/>
+<stop offset="1" stop-color="#0a0e0b"/>
+</linearGradient>
+<linearGradient id="wv" x1="0" y1="0" x2="1" y2="0">
+<stop offset="0" stop-color="#9dffb4"/>
+<stop offset="0.55" stop-color="#3ddc68"/>
+<stop offset="1" stop-color="#22b84c"/>
+</linearGradient>
+<linearGradient id="lens" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#9dffb4"/>
+<stop offset="1" stop-color="#22b84c"/>
+</linearGradient>
+<radialGradient id="glow" cx="0.5" cy="0.45" r="0.6">
+<stop offset="0" stop-color="#3ddc68" stop-opacity="0.22"/>
+<stop offset="1" stop-color="#3ddc68" stop-opacity="0"/>
+</radialGradient>
+<clipPath id="lenses">
+<path d="M146 200H246Q252 200 250 210L243 252Q239 272 217 272H175Q153 272 149 252L141 214Q139 200 146 200Z"/>
+<path d="M366 200H266Q260 200 262 210L269 252Q273 272 295 272H337Q359 272 363 252L371 214Q373 200 366 200Z"/>
+</clipPath>
+<filter id="gl" x="-40%" y="-40%" width="180%" height="180%">
+<feGaussianBlur stdDeviation="7" result="b"/>
+<feMerge>
+<feMergeNode in="b"/>
+<feMergeNode in="SourceGraphic"/>
+</feMerge>
+</filter>
+<linearGradient id="m0" gradientUnits="userSpaceOnUse" x1="0" y1="338.265306122449" x2="0" y2="282.265306122449">
+<stop offset="0" stop-color="#2fd35a"/>
+<stop offset="0.3" stop-color="#a8f03a"/>
+<stop offset="0.52" stop-color="#ffd21f"/>
+<stop offset="0.72" stop-color="#ff8a1f"/>
+<stop offset="0.9" stop-color="#ff3b3b"/>
+</linearGradient>
+<linearGradient id="m1" gradientUnits="userSpaceOnUse" x1="0" y1="360.89923469387753" x2="0" y2="304.89923469387753">
+<stop offset="0" stop-color="#2fd35a"/>
+<stop offset="0.3" stop-color="#a8f03a"/>
+<stop offset="0.52" stop-color="#ffd21f"/>
+<stop offset="0.72" stop-color="#ff8a1f"/>
+<stop offset="0.9" stop-color="#ff3b3b"/>
+</linearGradient>
+<linearGradient id="m2" gradientUnits="userSpaceOnUse" x1="0" y1="377.06632653061223" x2="0" y2="321.06632653061223">
+<stop offset="0" stop-color="#2fd35a"/>
+<stop offset="0.3" stop-color="#a8f03a"/>
+<stop offset="0.52" stop-color="#ffd21f"/>
+<stop offset="0.72" stop-color="#ff8a1f"/>
+<stop offset="0.9" stop-color="#ff3b3b"/>
+</linearGradient>
+<linearGradient id="m3" gradientUnits="userSpaceOnUse" x1="0" y1="386.7665816326531" x2="0" y2="330.7665816326531">
+<stop offset="0" stop-color="#2fd35a"/>
+<stop offset="0.3" stop-color="#a8f03a"/>
+<stop offset="0.52" stop-color="#ffd21f"/>
+<stop offset="0.72" stop-color="#ff8a1f"/>
+<stop offset="0.9" stop-color="#ff3b3b"/>
+</linearGradient>
+<linearGradient id="m4" gradientUnits="userSpaceOnUse" x1="0" y1="390" x2="0" y2="334">
+<stop offset="0" stop-color="#2fd35a"/>
+<stop offset="0.3" stop-color="#a8f03a"/>
+<stop offset="0.52" stop-color="#ffd21f"/>
+<stop offset="0.72" stop-color="#ff8a1f"/>
+<stop offset="0.9" stop-color="#ff3b3b"/>
+</linearGradient>
+<linearGradient id="m5" gradientUnits="userSpaceOnUse" x1="0" y1="386.7665816326531" x2="0" y2="330.7665816326531">
+<stop offset="0" stop-color="#2fd35a"/>
+<stop offset="0.3" stop-color="#a8f03a"/>
+<stop offset="0.52" stop-color="#ffd21f"/>
+<stop offset="0.72" stop-color="#ff8a1f"/>
+<stop offset="0.9" stop-color="#ff3b3b"/>
+</linearGradient>
+<linearGradient id="m6" gradientUnits="userSpaceOnUse" x1="0" y1="377.06632653061223" x2="0" y2="321.06632653061223">
+<stop offset="0" stop-color="#2fd35a"/>
+<stop offset="0.3" stop-color="#a8f03a"/>
+<stop offset="0.52" stop-color="#ffd21f"/>
+<stop offset="0.72" stop-color="#ff8a1f"/>
+<stop offset="0.9" stop-color="#ff3b3b"/>
+</linearGradient>
+<linearGradient id="m7" gradientUnits="userSpaceOnUse" x1="0" y1="360.89923469387753" x2="0" y2="304.89923469387753">
+<stop offset="0" stop-color="#2fd35a"/>
+<stop offset="0.3" stop-color="#a8f03a"/>
+<stop offset="0.52" stop-color="#ffd21f"/>
+<stop offset="0.72" stop-color="#ff8a1f"/>
+<stop offset="0.9" stop-color="#ff3b3b"/>
+</linearGradient>
+<linearGradient id="m8" gradientUnits="userSpaceOnUse" x1="0" y1="338.265306122449" x2="0" y2="282.265306122449">
+<stop offset="0" stop-color="#2fd35a"/>
+<stop offset="0.3" stop-color="#a8f03a"/>
+<stop offset="0.52" stop-color="#ffd21f"/>
+<stop offset="0.72" stop-color="#ff8a1f"/>
+<stop offset="0.9" stop-color="#ff3b3b"/>
+</linearGradient>
+</defs>
+<rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bg)"/>
+<rect x="24" y="24" width="464" height="464" rx="112" fill="url(#glow)"/>
+<rect x="25.5" y="25.5" width="461" height="461" rx="110.5" fill="none" stroke="#9dffb4" stroke-opacity="0.16" stroke-width="3"/>
+<path d="M96 296A160 210 0 0 1 416 296" fill="none" stroke="url(#wv)" stroke-width="26" stroke-linecap="round"/>
+<rect x="62" y="232" width="58" height="128" rx="26" fill="url(#wv)"/>
+<rect x="392" y="232" width="58" height="128" rx="26" fill="url(#wv)"/>
+<rect x="80" y="262" width="22" height="68" rx="11" fill="#0a0e0b" fill-opacity=".5"/>
+<rect x="410" y="262" width="22" height="68" rx="11" fill="#0a0e0b" fill-opacity=".5"/>
+<path d="M146 200H246Q252 200 250 210L243 252Q239 272 217 272H175Q153 272 149 252L141 214Q139 200 146 200Z" fill="url(#lens)"/>
+<path d="M366 200H266Q260 200 262 210L269 252Q273 272 295 272H337Q359 272 363 252L371 214Q373 200 366 200Z" fill="url(#lens)"/>
+<rect x="132" y="190" width="248" height="20" rx="10" fill="#9dffb4"/>
+<path d="M244 216Q256 206 268 216" fill="none" stroke="#9dffb4" stroke-width="11" stroke-linecap="round"/>
+<g clip-path="url(#lenses)" fill="#0a0e0b" fill-opacity=".45">
+<path d="M168 210H192L168 280H144Z"/>
+<path d="M292 210H308L286 280H270Z"/>
+</g>
+<g filter="url(#gl)">
+<rect x="141.5" y="305.7" width="21" height="32.6" rx="10.5" fill="url(#m0)"/>
+<rect x="167.5" y="310.2" width="21" height="50.7" rx="10.5" fill="url(#m1)"/>
+<rect x="193.5" y="313.4" width="21" height="63.7" rx="10.5" fill="url(#m2)"/>
+<rect x="219.5" y="315.4" width="21" height="71.4" rx="10.5" fill="url(#m3)"/>
+<rect x="245.5" y="316.0" width="21" height="74.0" rx="10.5" fill="url(#m4)"/>
+<rect x="271.5" y="315.4" width="21" height="71.4" rx="10.5" fill="url(#m5)"/>
+<rect x="297.5" y="313.4" width="21" height="63.7" rx="10.5" fill="url(#m6)"/>
+<rect x="323.5" y="310.2" width="21" height="50.7" rx="10.5" fill="url(#m7)"/>
+<rect x="349.5" y="305.7" width="21" height="32.6" rx="10.5" fill="url(#m8)"/>
+</g>
+</svg>

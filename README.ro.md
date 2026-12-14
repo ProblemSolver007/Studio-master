@@ -1,0 +1,121 @@
+# Studio Master
+
+**[Read in English](README.md)**
+
+Editor audio pentru Linux, făcut pentru emisiuni de radio și înregistrări vorbite. Editezi un singur fișier sau combini mai multe pe piste, în spiritul lui Cool Edit Pro. Are și unelte noi care curăță vorbirea pentru tine. Totul rulează pe calculatorul tău și merge fără internet. Interfața e în română și în engleză.
+
+![Editorul](docs/img/ro/editor.jpg)
+
+## Ce face
+
+### Editor (un fișier)
+- Tai, copiezi, lipești, ștergi, pui liniște, Mix Paste, fade-uri cu curbe, Amplifică și Normalizează.
+- Mai multe fișiere deschise deodată.
+- Markere și zone cu nume.
+- Vedere spectrală.
+- Statistici, cu loudness în LUFS (EBU R128).
+- **„Caută probleme”** găsește zonele tăiate (clipping), clicurile, găurile, zgomotul de fond și bâzâitul de rețea, și îți spune cum le repari.
+- **Procesare în serie:** aceleași efecte pe mai multe fișiere deodată.
+
+### Multitrack (mai multe piste)
+- Clipuri pe piste, cu fade-uri, crossfade, buclă, grupuri, punch-in și Bounce.
+- Automatizarea volumului și a panoramării.
+- Egalizator și efecte în timp real pe fiecare pistă, plus bus-uri și trimiteri.
+- Tempo, bare și bătăi, metronom.
+- **Ducking automat:** muzica coboară singură cât vorbește cineva.
+- **Mixdown:** mixul ajunge în Editor sau într-un fișier.
+- Pistă video, cu exportul filmului împreună cu mixul.
+- Pistă MIDI, controler USB/MIDI cu modul „Învață” și sincronizare MTC/MMC.
+
+### Curățarea vorbirii (fila „Curățare”)
+- **Recunoașterea vorbirii pe calculatorul tău** (whisper.cpp). Programul te întreabă înainte să descarce modelul de limbă, o singură dată.
+- **Găsește locurile de tăiat:** pauze lungi și scurte, ezitări („ăăă”), repetări și bâlbe, tuse și bufnituri. Le verifici una câte una pe undă, cu „ascultă” și „cum sună după tăiere”.
+- **Învață cum editezi tu:** îi dai înregistrarea brută și varianta ta finală. Învață și din alegerile tale.
+- **Capetele înregistrării** *(nou în 1.44)*:
+  - primele și ultimele fraze, cu textul lor: clic pe o frază = o tai sau o lași;
+  - liniștea de la margini se taie singură;
+  - un sfârșit în care vocea stă pe o notă (de exemplu o binecuvântare spusă pe ton) e propus pentru tăiere, cu semnul ⚠.
+- **Asamblează:** pune cap la cap cortina, vorbirea, o cântare aleasă de tine în locul unei părți cântate găsite în brut, restul vorbirii și cântarea de final. Totul ajunge pe piste, în Multitrack.
+
+![Curățarea vorbirii](docs/img/ro/cleanup.jpg)
+
+![Capetele înregistrării](docs/img/ro/ends.jpg)
+
+### Efecte
+- Peste 70 de efecte, în spiritul lui Cool Edit, fiecare cu presetări și buton „Ascultă”:
+  - egalizatoare cu 3, 10, 20 și 30 de benzi, egalizator parametric și filtru FFT desenat;
+  - compresor, limitator și poartă de zgomot;
+  - reducere de zgomot, eliminarea clicurilor și a bâzâitului de rețea;
+  - pitch, tempo și Pitch Bender;
+  - ecou, reverb, chorus, flanger și altele.
+- **Favorite:** salvezi setările unui efect cu un nume.
+- **Pluginuri LV2** instalate în sistem, într-o filă a lor.
+
+### Înregistrare
+- De la microfon, direct pe disc (WAV pe 24 de biți).
+- În Multitrack, pe pista pregătită, în timp ce celelalte piste se aud.
+- Înregistrare programată.
+
+### Un ghid care îți arată
+- Ghid pe capitole, cu poze din program.
+- **„Ce face butonul?”** (Shift+F1), pentru orice buton sau fereastră.
+- Tururi „Arată-mi pe program”.
+- **Puncte animate** *(nou în 1.44)*: pentru fiecare punct din ghid, poza se apropie de locul lui și un cursor „apasă” acolo. Tastele apar pe rând, cu ce fac.
+
+![Ghidul](docs/img/ro/guide.jpg)
+
+![Multitrack](docs/img/ro/multitrack.jpg)
+
+### Aspect și fișiere
+- Teme Modern și Clasic, închise sau deschise, teme de club de jazz făcute de noi, culori la alegere și poza ta de fundal.
+- Deschide WAV, MP3, FLAC, OGG, Opus, M4A/AAC și AIFF.
+- Salvează WAV și MP3.
+- Proiectele (`.smproj`) își găsesc fișierele și dacă muți folderul.
+- Salvare automată și copie de siguranță după o blocare.
+
+## Instalare
+
+Studio Master e făcut pentru Linux (încercat pe Bazzite, cu KDE).
+
+- **AppImage:** deschizi fișierul `.AppImage` cu **Gear Lever**, apeși **Unlock**, apoi **Move to the app menu**.
+- **Flatpak local:** `flatpak install --user Studio-Master-<versiune>-x86_64.flatpak`. Pachetul e doar pentru instalarea pe calculatorul tău: Studio Master nu e pe Flathub.
+
+## Construire din sursă
+
+Ai nevoie de Node.js și npm.
+
+```bash
+npm ci
+npm start                 # construiește și pornește programul din sursă
+npm run dist              # AppImage în dist/
+npm run dist:flatpak      # Flatpak local (cere flatpak-builder)
+```
+
+Teste (toate sunetele se fac pe loc):
+
+```bash
+npm test                                   # testele unitare
+bash tests/run-ui.sh                       # testele interfeței, în Chromium (Playwright)
+bash tests/run-electron.sh <executabil>    # programul împachetat
+node scripts/test-flatpak.mjs              # verificările pachetului Flatpak
+```
+
+## Confidențialitate
+
+Totul rulează pe calculatorul tău. Recunoașterea vorbirii se face local, iar înregistrările nu pleacă nicăieri. Programul folosește internetul doar ca să descarce modelul de limbă, și doar când spui da:
+- modelul este Whisper large-v3-turbo, de aproximativ 574 MB;
+- vine de pe huggingface.co;
+- programul îi verifică amprenta SHA-256.
+
+## Făcut cu ajutorul AI
+
+Studio Master a fost scris cu ajutorul AI (Claude, de la Anthropic), condus, verificat și încercat de autorul lui.
+
+## Licență
+
+**LGPL 3.0 sau ulterioară** (vezi [LICENSE](LICENSE)). Componentele incluse și licențele lor sunt în [LICENSES.txt](LICENSES.txt), printre ele:
+- Electron (MIT) și whisper.cpp (MIT);
+- lamejs (LGPL) și Mediabunny (MPL 2.0);
+- lilv, serd și sord (ISC) și fontul Inter (SIL OFL 1.1).
+
+Cele două exemple audio sunt din *„it's a jazz thing”* de smiling cynic (CC BY 3.0).

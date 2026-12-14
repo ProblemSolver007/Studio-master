@@ -1,0 +1,5 @@
+#!/bin/sh
+# Pornește Studio Master în Flatpak, prin zypak (sandbox-ul Chromium din Electron BaseApp).
+export TMPDIR="${XDG_RUNTIME_DIR}/app/${FLATPAK_ID}"
+mkdir -p "$TMPDIR"
+exec zypak-wrapper /app/studio-master/studio-master "$@"

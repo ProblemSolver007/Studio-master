@@ -1,0 +1,42 @@
+Studio Master 1.0.0
+Licență: GNU LGPL 3.0 sau ulterioară.
+
+Componente incluse:
+- Electron (MIT) — https://www.electronjs.org/
+  Include Chromium și FFmpeg; licențele lor se află în fișierele LICENSE și
+  LICENSES.chromium.html din pachetul programului.
+- lamejs 1.2.1 (LGPL 3.0) — encoder MP3 scris în JavaScript, port al proiectului LAME.
+  Sursa: https://github.com/zhuker/lamejs
+- Mediabunny 1.61.6 (MPL 2.0) — citirea și scrierea filmelor MP4 / MOV / WebM / MKV
+  (versiunea 1.30: pista video și „Exportă filmul cu mixul”), folosită nemodificată.
+  Sursa: https://github.com/Vanilagy/mediabunny
+- @mediabunny/aac-encoder 1.61.6 (MPL 2.0) — codorul AAC pentru sunetul filmelor MP4,
+  construit din codorul AAC al FFmpeg (LGPL 2.1 sau ulterioară), compilat în WebAssembly.
+  Sursa: https://github.com/Vanilagy/mediabunny/tree/main/packages/aac-encoder
+  și https://ffmpeg.org/
+- whisper.cpp (MIT) — recunoașterea vorbirii din fila „Curățare” (versiunea 1.34), rulată ca program
+  separat (whisper-cli, pe procesor și pe placa video prin Vulkan), compilat din sursa nemodificată
+  (commit aba02de). Include biblioteca ggml (MIT). Sursa: https://github.com/ggml-org/whisper.cpp
+  Copyright (c) 2023-2026 The ggml authors.
+- Vulkan-Loader (Apache 2.0) — folosit doar la compilare; la rulare se folosește biblioteca Vulkan
+  a sistemului. Sursa: https://github.com/KhronosGroup/Vulkan-Loader
+- lilv, serd, sord, sratom, zix (licența ISC, Copyright 2011-2026 David Robillard) — gazda pluginurilor LV2
+  (versiunea 1.36), compilate din sursa nemodificată ca biblioteci statice în programul separat studio-lv2
+  (scris pentru Studio Master, MIT). Commit-uri: lilv 4b8f300, serd b621b0b, sord 4b5232b, sratom 9e8ee84,
+  zix 17d6323. Surse: https://github.com/lv2/lilv, https://github.com/drobilla/serd,
+  https://github.com/drobilla/sord, https://github.com/lv2/sratom, https://github.com/drobilla/zix
+- LV2 (licența ISC; Copyright 2006-2012 Steve Harris, David Robillard; 2000-2002 Richard W.E. Furse,
+  Paul Barton-Davis, Stefan Westerfeld) — antetele și descrierile standardului (folderul lv2/spec din
+  pachet), nemodificate (commit 3c57dae). Sursa: https://github.com/lv2/lv2
+  Pluginurile LV2 nu sunt incluse: Studio Master le folosește pe cele instalate pe calculator.
+- Modelul de limbă Whisper large-v3-turbo (OpenAI, licența MIT), în formatul ggml (q5_0) al proiectului
+  whisper.cpp. NU e inclus în pachet: se descarcă o singură dată, la cererea omului, de pe
+  https://huggingface.co/ggerganov/whisper.cpp și se verifică după amprenta SHA-256.
+- Exemplele audio din program (renderer/examples/exemplu-*.ogg, 1.37.1): două fragmente din înregistrarea
+  „it’s a jazz thing” de smiling cynic (Christopher Hawes), 2013.
+  Licența: Creative Commons Atribuire 3.0 (CC BY 3.0), https://creativecommons.org/licenses/by/3.0/
+  Sursa: https://archive.org/details/ItsAJazzThing_201312 (încărcată de autor; site-ul lui: www.smilingcynic.com).
+  Schimbări făcute de Studio Master: fragmentele sunt scurtate (secundele 80–120, respectiv primul minut), cu intrări
+  și ieșiri line de câteva milisecunde, nivelul coborât cu 3 dB și recodate în Ogg Vorbis.
+  Condiția licenței: credit pentru autor (îl arată fiecare exemplu și fereastra Setări) și mențiunea schimbărilor.
+  Fragmentele NU sunt domeniu public: licența CC BY se aplică doar acestor fișiere, nu programului.

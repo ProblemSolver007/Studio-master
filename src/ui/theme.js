@@ -1,0 +1,658 @@
+// Aspectul programului: temă închisă sau deschisă, culoarea de accent (și a undelor) și fundalul.
+// Toate culorile sunt variabile CSS (calculate aici), citite și de desenele pe canvas (unde, piste, riglă).
+
+import { getSettings } from '../settings.js';
+import { _t } from '../i18n.js';
+
+export const ACCENTS = {
+  green: { name: _t('Verde (clasic)'), dark: '#3ddc68', wave: '#2ee860', light: '#127d40' },
+  blue: { name: _t('Albastru'), dark: '#4cb8ff', wave: '#4fbcff', light: '#1c6fce' },
+  violet: { name: _t('Mov'), dark: '#a98bff', wave: '#b7a0ff', light: '#6a46d8' },
+  teal: { name: _t('Turcoaz'), dark: '#2dd4bf', wave: '#3ae3cc', light: '#0b7a6d' },
+  amber: { name: _t('Chihlimbar'), dark: '#ffb547', wave: '#ffc25e', light: '#a35a08' },
+  rose: { name: _t('Roz'), dark: '#ff7aa8', wave: '#ff8ab2', light: '#c7356b' },
+  // 1.17: culori des folosite la editoarele audio (gri + portocaliu, galben pe cărbune, verde aprins, indigo, argintiu)
+  orange: { name: _t('Portocaliu'), dark: '#ff8f3f', wave: '#ff9a52', light: '#b5500f' },
+  yellow: { name: _t('Galben'), dark: '#ffd84d', wave: '#ffe066', light: '#7d6300' },
+  lime: { name: _t('Verde aprins'), dark: '#b6e34a', wave: '#c2ef55', light: '#4b7a0c' },
+  indigo: { name: _t('Indigo'), dark: '#8b97ff', wave: '#98a3ff', light: '#3f4fd0' },
+  silver: { name: _t('Argintiu'), dark: '#d3dae1', wave: '#dfe5eb', light: '#46525e' },
+};
+
+export const BACKGROUNDS = {
+  aurora: _t('Aurora (lumini colorate, discrete)'),
+  lights: _t('Lumini de studio (estompate)'),
+  waves: _t('Unde (model fin)'),
+  photo: _t('Poza mea'),
+  plain: _t('Simplu (fără fundal)'),
+};
+
+// ---------------------------------------------------------------- culori
+const hex2rgb = (hex) => {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+const rgb2hex = (r, g, b) => `#${[r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('')}`;
+export const rgba = (hex, a) => {
+  const [r, g, b] = hex2rgb(hex);
+  return `rgba(${r}, ${g}, ${b}, ${a})`;
+};
+const mix = (a, b, t) => {
+  const x = hex2rgb(a);
+  const y = hex2rgb(b);
+  return rgb2hex(x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t);
+};
+/** Rotește nuanța (pentru culorile vecine din aurora). */
+function hueShift(hex, deg) {
+  let [r, g, b] = hex2rgb(hex).map((v) => v / 255);
+  const mx = Math.max(r, g, b);
+  const mn = Math.min(r, g, b);
+  let h = 0;
+  const l = (mx + mn) / 2;
+  const d = mx - mn;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  if (d) {
+    if (mx === r) h = ((g - b) / d) % 6;
+    else if (mx === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+  }
+  h = (h * 60 + deg + 360) % 360;
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
+  [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return rgb2hex((r + m) * 255, (g + m) * 255, (b + m) * 255);
+}
+
+// Tema „Clasică” (1.14): ca editoarele audio de pe vremea Windows 98/2000 — panouri opace cu margini în relief,
+// unda verde pe negru, ceas negru cu cifre verzi. Doar stilul general: nicio grafică, iconiță sau nume
+// luate din alte programe. `classic` = varianta. Din 1.17 sunt mai multe variante de culori (nume și culori alese de noi):
+// face = panourile, hi / shade / darkest = marginile în relief, acc = selecția, titleA → titleB = bara de titlu a ferestrelor.
+export const CLASSIC_VARIANTS = {
+  gray: { name: _t('Gri (Windows clasic)'), face: '#d4d0c8', hi: '#ffffff', shade: '#808080', darkest: '#404040', acc: '#0a246a', panel3: '#e4e1da', menu: '#f2f0eb', titleA: '#808080', titleB: '#b5b5b5' },
+  navy: { name: _t('Gri cu bare albastre'), face: '#d4d0c8', hi: '#ffffff', shade: '#808080', darkest: '#404040', acc: '#0a246a', panel3: '#e4e1da', menu: '#f2f0eb', titleA: '#0a246a', titleB: '#a6caf0' },
+  sand: { name: _t('Nisip'), face: '#d9cdb4', hi: '#f7f1e3', shade: '#9a8a69', darkest: '#463b26', acc: '#6b3f0c', titleA: '#6b3f0c', titleB: '#c9a46a' },
+  steel: { name: _t('Oțel'), face: '#b3bdc5', hi: '#e6ecf0', shade: '#6c7883', darkest: '#2c343b', acc: '#24476b', titleA: '#24476b', titleB: '#87a3bb' },
+  sage: { name: _t('Salvie'), face: '#b4c4ae', hi: '#e6efe2', shade: '#667a5f', darkest: '#283425', acc: '#24502d', titleA: '#24502d', titleB: '#86aa80' },
+  lagoon: { name: _t('Lagună'), face: '#a9cac7', hi: '#e2f1ef', shade: '#5e8783', darkest: '#203f3c', acc: '#0b5552', titleA: '#0b5552', titleB: '#77b3ad' },
+  amethyst: { name: _t('Ametist'), face: '#c6bfd6', hi: '#f0ecf7', shade: '#7d7497', darkest: '#373050', acc: '#46327f', titleA: '#46327f', titleB: '#a593d1' },
+  terracotta: { name: _t('Teracotă'), face: '#d3bcb0', hi: '#f5ebe5', shade: '#906f60', darkest: '#45291e', acc: '#7c2512', titleA: '#7c2512', titleB: '#cf8b6c' },
+  silverc: { name: _t('Argint'), face: '#dedede', hi: '#ffffff', shade: '#9a9a9a', darkest: '#505050', acc: '#34348f', panel3: '#ececec', menu: '#f4f4f4', titleA: '#c4c4c4', titleB: '#ececec', titleText: '#000000' },
+  dark: { name: _t('Gri închis'), dark: true, face: '#3a3a3a', hi: '#5a5a5a', shade: '#1c1c1c', darkest: '#0c0c0c', acc: '#5b9bd5', accInk: '#0b1622', accText: '#9cc4ee', panel3: '#474747', field: '#1e1e1e', menu: '#333333', titleA: '#4a4a4a', titleB: '#5e5e5e', titleText: '#f0f0f0' },
+  night: { name: _t('Noapte albastră'), dark: true, face: '#2c3341', hi: '#4b5568', shade: '#151a23', darkest: '#090c11', acc: '#6aa5ff', accInk: '#0a1222', accText: '#a9cbff', panel3: '#38404f', field: '#141820', menu: '#262d3a', muted: '#bcc4d0', dim: '#8d96a5', text: '#e9eef6', titleA: '#1b3a78', titleB: '#4a78c4' },
+  rack: { name: _t('Rack metalic'), dark: true, face: '#474a4f', hi: '#6c7076', shade: '#26282b', darkest: '#111214', acc: '#ff9a3c', accInk: '#1a0d00', accText: '#ffb877', panel3: '#4c5055', field: '#1c1d20', menu: '#3c3f43', text: '#f2f2f2', muted: '#c9cbce', dim: '#9fa3a8', titleA: '#2b2d31', titleB: '#5a5e64' },
+  phosphor: { name: _t('Fosfor'), dark: true, face: '#0f1a11', hi: '#2b4a2f', shade: '#060b07', darkest: '#000000', acc: '#3ddc68', accInk: '#03140a', accText: '#7ff09b', panel3: '#16261a', field: '#050a06', menu: '#0c160e', text: '#c9f7cf', muted: '#93d39d', dim: '#6aa575', titleA: '#123d1d', titleB: '#2a6b38' },
+  // teme jazz (1.36.1; culori și nume alese de noi)
+  jazzbrass: { name: _t('Alamă de saxofon'), face: '#cdbd8a', hi: '#f2e9c8', shade: '#8b7a45', darkest: '#3d3318', acc: '#5c4108', titleA: '#5c4108', titleB: '#d1b565' },
+  jazzwine: { name: _t('Vin de club'), face: '#cdb0b3', hi: '#f2e3e4', shade: '#8c6469', darkest: '#3d1d22', acc: '#6e1a2a', titleA: '#6e1a2a', titleB: '#c98a93' },
+  jazzclub: { name: _t('Club de jazz'), dark: true, face: '#2b1c1e', hi: '#4d3639', shade: '#150c0d', darkest: '#080405', acc: '#e0a43a', accInk: '#1a1000', accText: '#f0c26e', panel3: '#372528', field: '#150d0e', menu: '#261819', text: '#f3e6d6', muted: '#cbb7a3', dim: '#9a8573', titleA: '#4a1f27', titleB: '#8a4a3e' },
+  jazzbass: { name: _t('Contrabas'), dark: true, face: '#33261c', hi: '#57442f', shade: '#1a120c', darkest: '#0a0705', acc: '#d98b3a', accInk: '#1c0f02', accText: '#f0b672', panel3: '#3f3023', field: '#1a110b', menu: '#2c2017', text: '#f4e8d8', muted: '#cdb9a2', dim: '#9d8a74', titleA: '#4e3523', titleB: '#8f6842' },
+  contrast: { name: _t('Contrast mare'), dark: true, face: '#000000', hi: '#ffffff', shade: '#8a8a8a', darkest: '#ffffff', acc: '#19e6ff', accInk: '#000000', accText: '#19e6ff', panel3: '#161616', field: '#000000', menu: '#000000', text: '#ffffff', muted: '#f0f0f0', dim: '#cfcfcf', titleA: '#0039a6', titleB: '#0039a6' },
+};
+
+function classicVars(v, A) {
+  const dark = !!v.dark;
+  const wave = A.wave;
+  const { face, hi, shade, darkest, acc } = v;
+  const text = v.text || (dark ? '#e8e8e8' : '#000000');
+  return {
+    '--base': face,
+    '--bg': face,
+    '--glass': face,
+    '--glass-strong': face,
+    '--glass-border': shade,
+    '--glass-blur': '0px',
+    '--panel': face,
+    '--panel-2': face,
+    '--panel-3': v.panel3 || (dark ? mix(face, '#ffffff', 0.08) : mix(face, '#ffffff', 0.35)),
+    '--field': v.field || (dark ? mix(face, '#000000', 0.5) : '#ffffff'),
+    '--menu-bg': v.menu || (dark ? mix(face, '#000000', 0.12) : mix(face, '#ffffff', 0.65)),
+    '--modal-bg': face,
+    '--backdrop': 'rgba(0, 0, 0, 0.25)',
+    '--line': dark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.22)',
+    '--line-strong': shade,
+    '--text': text,
+    '--text-muted': v.muted || (dark ? '#b8b8b8' : '#333333'),
+    '--text-dim': v.dim || (dark ? '#8a8a8a' : '#5f5f5f'),
+    '--accent': acc,
+    '--accent-hover': mix(acc, '#ffffff', 0.15),
+    '--accent-ink': v.accInk || '#ffffff',
+    '--accent-soft': rgba(acc, dark ? 0.3 : 0.16),
+    '--accent-soft-2': rgba(acc, dark ? 0.42 : 0.26),
+    '--accent-line': rgba(acc, 0.7),
+    '--accent-text': v.accText || acc,
+    '--accent-glow': rgba(acc, 0.3),
+    '--sage': acc,
+    '--danger': dark ? '#ff6b5e' : '#b00000',
+    '--ok': dark ? '#5fd35f' : '#006400',
+    '--warn': dark ? '#ffd60a' : '#8a6d00',
+    '--playhead': '#ffff00',
+    '--overview-box': '#ffff00',
+    '--env': '#ffb020',
+    '--duck': '#ff8a65',
+    '--clip-mark': '#ff2020',
+    '--marker': '#ff66cc',
+    '--lane-a': '#000000',
+    '--lane-b': '#060806',
+    '--wave-bg': '#000000',
+    '--wave': wave,
+    '--wave-sel': mix(wave, '#ffffff', 0.85),
+    '--wave-dim': rgba(wave, 0.4),
+    '--grid': rgba(wave, 0.2),
+    '--grid-soft': rgba(wave, 0.09),
+    '--sel': 'rgba(255, 255, 255, 0.24)',
+    '--sel-mt': 'rgba(255, 255, 255, 0.12)',
+    '--sel-strong': 'rgba(255, 255, 255, 0.32)',
+    '--sel-edge': 'rgba(255, 255, 255, 0.7)',
+    '--clip-bg': rgba(mix(wave, '#000000', 0.86), 0.9),
+    '--clip-bg-sel': rgba(mix(wave, '#000000', 0.72), 0.95),
+    '--fade-shade': 'rgba(0, 0, 0, 0.5)',
+    '--fade-line': 'rgba(255, 255, 255, 0.8)',
+    '--beyond': 'rgba(60, 60, 60, 0.45)',
+    '--ov-dim': 'rgba(0, 0, 0, 0.5)',
+    '--meter-bg': '#000000',
+    '--seg-on': wave,
+    '--seg-off': rgba(wave, 0.12),
+    '--clock-bg': '#000000',
+    '--clock-border': shade,
+    '--time-text': wave,
+    '--shadow': '2px 2px 0 rgba(0, 0, 0, 0.35)',
+    '--card-shadow': 'none',
+    // margini în relief (folosite de stilurile din `:root[data-mode='classic']`)
+    '--bevel-hi': hi,
+    '--bevel-shade': shade,
+    '--bevel-dark': darkest,
+    '--title-a': v.titleA,
+    '--title-b': v.titleB,
+    '--title-text': v.titleText || '#ffffff',
+  };
+}
+
+// Temele moderne (1.17): „tonul” panourilor și al fundalului; culoarea (accentul) și fundalul se aleg separat.
+// Fără `base` = culorile de până acum (Închisă / Deschisă). grad = degradeul de sub fundaluri (aurora, unde, lumini).
+export const MODERN_THEMES = {
+  dark: { name: _t('Închisă'), mode: 'dark' },
+  midnight: { name: _t('Miezul nopții'), mode: 'dark', base: '#070b16', panel: '#121b2e', text: '#e8eef9', muted: '#9fadc8', dim: '#6c7a97', grad: ['#050913', '#0c1630', '#060a15'] },
+  graphite: { name: _t('Grafit'), mode: 'dark', base: '#121212', panel: '#1f1f1f', text: '#ededed', muted: '#ababab', dim: '#7a7a7a', grad: ['#0c0c0c', '#1b1b1b', '#0f0f0f'] },
+  oled: { name: _t('Negru total (OLED)'), mode: 'dark', base: '#000000', panel: '#0b0b0b', text: '#f2f2f2', muted: '#a8a8a8', dim: '#767676', grad: ['#000000', '#000000', '#000000'] },
+  espresso: { name: _t('Espresso'), mode: 'dark', base: '#120d0a', panel: '#231b16', text: '#f3eae3', muted: '#bcab9e', dim: '#89796d', grad: ['#0c0806', '#1d150f', '#100b08'] },
+  // după stilurile cele mai apreciate la editoarele audio (culori și nume alese de noi): gri mediu-închis, gri-albastru rece,
+  // neon pe mov-negru, retro cald, ocean adânc
+  charcoal: { name: _t('Cărbune'), mode: 'dark', base: '#25272a', panel: '#33363a', text: '#eff1f3', muted: '#b6bbc1', dim: '#8a9097', grad: ['#202225', '#2c2f33', '#222427'] },
+  polar: { name: _t('Polar'), mode: 'dark', base: '#1f242d', panel: '#2b323e', text: '#eceff4', muted: '#b4bccb', dim: '#87909f', grad: ['#1a1f27', '#273040', '#1c2129'] },
+  neon: { name: _t('Neon'), mode: 'dark', base: '#0d0716', panel: '#1b112a', text: '#f3ecff', muted: '#bcabd9', dim: '#8a77ad', grad: ['#090412', '#1d0f33', '#0b0614'] },
+  retro: { name: _t('Retro cald'), mode: 'dark', base: '#1d1b15', panel: '#2c2920', text: '#f3e9cf', muted: '#c5b99b', dim: '#958b72', grad: ['#181610', '#29251a', '#1a1812'] },
+  ocean: { name: _t('Ocean adânc'), mode: 'dark', base: '#04212a', panel: '#0b2f3a', text: '#e7f0f1', muted: '#a0babf', dim: '#718f95', grad: ['#021a21', '#0a3240', '#031c24'] },
+  // teme jazz (1.36.1; culori și nume alese de noi): vin roșu și lemn de club, alamă de saxofon, fum albastru-verzui
+  jazzclub: { name: _t('Club de jazz'), mode: 'dark', base: '#170c0f', panel: '#2a171b', text: '#f6e9df', muted: '#c9aca3', dim: '#977d76', grad: ['#10070a', '#2c1519', '#130a0c'] },
+  jazzbrass: { name: _t('Saxofon'), mode: 'dark', base: '#17130a', panel: '#292210', text: '#f7edc9', muted: '#c8b98a', dim: '#968a63', grad: ['#100d06', '#2b2310', '#130f07'] },
+  jazzsmoke: { name: _t('Fum de club'), mode: 'dark', base: '#0d1819', panel: '#17292b', text: '#e6f0ec', muted: '#a3bdb7', dim: '#729089', grad: ['#091213', '#14292b', '#0a1516'] },
+  light: { name: _t('Deschisă'), mode: 'light' },
+  paper: { name: _t('Hârtie'), mode: 'light', base: '#eee8dc', panel: '#fbf8f1', text: '#28221a', muted: '#625849', dim: '#928778', grad: ['#f6f1e7', '#e9e1d0', '#f1ebdf'] },
+  lavender: { name: _t('Lavandă'), mode: 'light', base: '#eae6f3', panel: '#f8f6fc', text: '#211b32', muted: '#5b5372', dim: '#8d86a2', grad: ['#f3f0f9', '#e3dcf0', '#efebf7'] },
+  mint: { name: _t('Mentă'), mode: 'light', base: '#e2efe9', panel: '#f4faf7', text: '#12251d', muted: '#476155', dim: '#7d948a', grad: ['#eef7f3', '#dbebe3', '#eaf4ef'] },
+  silver: { name: _t('Gri deschis'), mode: 'light', base: '#e3e3e3', panel: '#f6f6f6', text: '#1b1b1b', muted: '#595959', dim: '#8a8a8a', grad: ['#efefef', '#dedede', '#ebebeb'] },
+  midgray: { name: _t('Gri mediu'), mode: 'light', base: '#bfc2c6', panel: '#d3d6d9', text: '#0f1114', muted: '#30343a', dim: '#4d5259', grad: ['#c8cbcf', '#b3b7bc', '#c4c7cb'] },
+  peach: { name: _t('Piersică'), mode: 'light', base: '#f5e6de', panel: '#fdf6f2', text: '#2c1c16', muted: '#694f45', dim: '#9a8176', grad: ['#faeee8', '#efd9cd', '#f6e8e1'] },
+  sky: { name: _t('Cer senin'), mode: 'light', base: '#dfeaf5', panel: '#f3f8fc', text: '#0e1d2d', muted: '#435669', dim: '#7b8ea2', grad: ['#ebf3fa', '#d3e2f1', '#e6eff8'] },
+  jazzrose: { name: _t('Trandafir de seară'), mode: 'light', base: '#f0dfe0', panel: '#fbf3f3', text: '#2d1a1e', muted: '#6b4a50', dim: '#9b7f84', grad: ['#f7e9ea', '#e8cfd2', '#f3e2e4'] },
+  jazzgold: { name: _t('Alamă lustruită'), mode: 'light', base: '#efe5c6', panel: '#faf5e3', text: '#2a2410', muted: '#62572f', dim: '#938759', grad: ['#f6eed2', '#e8dbb0', '#f1e7c6'] },
+};
+/** Tonul modern pentru o alegere (cel implicit al modului, dacă alegerea lipsește sau e din celălalt mod). */
+export function modernTone(mode, tone) {
+  const t = MODERN_THEMES[tone];
+  return t && t.mode === mode ? tone : mode === 'light' ? 'light' : 'dark';
+}
+
+/** Culorile unui ton modern peste cele de bază (doar pentru tonurile noi). */
+function toneVars(T, dark, glassy) {
+  const { base, panel } = T;
+  const common = {
+    '--base': base,
+    '--text': T.text,
+    '--text-muted': T.muted,
+    '--text-dim': T.dim,
+  };
+  if (dark) {
+    return {
+      ...common,
+      '--bg': glassy ? rgba(base, 0.4) : mix(base, panel, 0.3),
+      '--glass': glassy ? rgba(mix(base, panel, 0.55), 0.62) : mix(panel, base, 0.25),
+      '--glass-strong': glassy ? rgba(mix(base, panel, 0.45), 0.82) : mix(panel, base, 0.25),
+      '--panel': glassy ? rgba(mix(base, panel, 0.7), 0.7) : panel,
+      '--panel-2': glassy ? 'rgba(255, 255, 255, 0.05)' : mix(panel, '#ffffff', 0.035),
+      '--panel-3': glassy ? 'rgba(255, 255, 255, 0.1)' : mix(panel, '#ffffff', 0.08),
+      '--field': rgba(mix(base, '#000000', 0.5), 0.6),
+      '--menu-bg': rgba(mix(panel, base, 0.2), 0.96),
+      '--modal-bg': rgba(mix(panel, base, 0.2), 0.97),
+      '--backdrop': rgba(mix(base, '#000000', 0.5), 0.55),
+      '--lane-a': glassy ? rgba(mix(base, '#000000', 0.45), 0.6) : mix(base, '#000000', 0.35),
+      '--lane-b': glassy ? rgba(mix(base, '#000000', 0.2), 0.6) : base,
+      '--wave-bg': glassy ? rgba(mix(base, '#000000', 0.6), 0.7) : mix(base, '#000000', 0.6),
+      '--meter-bg': glassy ? rgba(mix(base, '#000000', 0.6), 0.85) : mix(base, '#000000', 0.5),
+      '--clock-bg': mix(base, '#000000', 0.7),
+    };
+  }
+  return {
+    ...common,
+    '--bg': glassy ? rgba(mix(base, '#ffffff', 0.4), 0.55) : mix(base, '#ffffff', 0.3),
+    '--glass': glassy ? rgba(panel, 0.66) : panel,
+    '--glass-strong': glassy ? rgba(panel, 0.85) : panel,
+    '--glass-border': rgba(T.text, 0.1),
+    '--panel': glassy ? rgba(panel, 0.72) : mix(panel, base, 0.3),
+    '--panel-2': glassy ? rgba(panel, 0.7) : panel,
+    '--panel-3': glassy ? rgba(mix(base, panel, 0.4), 0.95) : mix(base, panel, 0.4),
+    '--field': rgba(mix(panel, '#ffffff', 0.5), 0.9),
+    '--menu-bg': rgba(panel, 0.97),
+    '--modal-bg': rgba(mix(panel, '#ffffff', 0.3), 0.98),
+    '--line': rgba(T.text, 0.1),
+    '--line-strong': rgba(T.text, 0.2),
+    '--lane-a': glassy ? rgba(mix(panel, '#ffffff', 0.5), 0.78) : mix(panel, '#ffffff', 0.5),
+    '--lane-b': glassy ? rgba(panel, 0.78) : panel,
+    '--wave-bg': glassy ? rgba(mix(panel, '#ffffff', 0.6), 0.86) : mix(panel, '#ffffff', 0.6),
+    '--clip-bg': rgba(mix(panel, '#ffffff', 0.6), 0.82),
+  };
+}
+
+/** Variabilele CSS pentru o combinație: mod ('dark' | 'light' | 'classic'), ton modern, accent, fundal. Funcție pură (testabilă). */
+export function themeVars({ mode = 'dark', tone = null, accent = 'violet', bg = 'waves', classic = 'gray' } = {}) {
+  const A = ACCENTS[accent] || ACCENTS.green;
+  if (mode === 'classic') return classicVars(CLASSIC_VARIANTS[classic] || CLASSIC_VARIANTS.gray, A);
+  const T = MODERN_THEMES[modernTone(mode, tone)];
+  const vars = baseVars(mode, accent, bg, A);
+  return T.base ? Object.assign(vars, toneVars(T, mode !== 'light', bg !== 'plain')) : vars;
+}
+
+function baseVars(mode, accent, bg, A) {
+  const dark = mode !== 'light';
+  const acc = dark ? A.dark : A.light;
+  const wave = dark ? A.wave : A.light;
+  const glassy = bg !== 'plain';
+  const playhead = dark ? '#ffd84a' : '#d97706';
+  const env = accent === 'amber' || accent === 'orange' || accent === 'yellow' ? (dark ? '#5ad1ff' : '#0b7bc2') : dark ? '#ffb020' : '#c2410c';
+  // ducking-ul automat: altă culoare decât automatizarea și decât accentul
+  const duck = accent === 'rose' || accent === 'amber' || accent === 'orange' ? (dark ? '#8ee36b' : '#2f7d12') : dark ? '#ff8a65' : '#c2361b';
+  if (dark) {
+    return {
+      '--base': '#0a0d0f',
+      '--bg': glassy ? 'rgba(10, 13, 16, 0.4)' : '#0e1113',
+      '--glass': glassy ? 'rgba(16, 20, 24, 0.62)' : '#14181b',
+      '--glass-strong': glassy ? 'rgba(14, 18, 22, 0.82)' : '#14181b',
+      '--glass-border': 'rgba(255, 255, 255, 0.08)',
+      '--glass-blur': glassy ? '18px' : '0px',
+      '--panel': glassy ? 'rgba(18, 22, 26, 0.7)' : '#161a1d',
+      '--panel-2': glassy ? 'rgba(255, 255, 255, 0.05)' : '#1c2125',
+      '--panel-3': glassy ? 'rgba(255, 255, 255, 0.1)' : '#252b30',
+      '--field': 'rgba(4, 6, 8, 0.6)',
+      '--menu-bg': 'rgba(20, 24, 29, 0.96)',
+      '--modal-bg': 'rgba(20, 24, 29, 0.97)',
+      '--backdrop': 'rgba(4, 6, 8, 0.55)',
+      '--line': 'rgba(255, 255, 255, 0.08)',
+      '--line-strong': 'rgba(255, 255, 255, 0.15)',
+      '--text': '#e9eef1',
+      '--text-muted': '#9ca8b0',
+      '--text-dim': '#6d7880',
+      '--accent': acc,
+      '--accent-hover': mix(acc, '#ffffff', 0.18),
+      '--accent-ink': mix(acc, '#000000', 0.82),
+      '--accent-soft': rgba(acc, 0.14),
+      '--accent-soft-2': rgba(acc, 0.24),
+      '--accent-line': rgba(acc, 0.5),
+      '--accent-text': mix(acc, '#ffffff', 0.45),
+      '--accent-glow': rgba(acc, 0.35),
+      '--sage': mix(acc, '#ffffff', 0.2),
+      '--danger': '#f05d4f',
+      '--ok': acc,
+      '--warn': '#ffd60a',
+      '--playhead': playhead,
+      '--overview-box': playhead,
+      '--env': env,
+      '--duck': duck,
+      '--clip-mark': '#ff3b3b',
+      '--marker': '#ff7eb6',
+      '--lane-a': glassy ? 'rgba(3, 6, 8, 0.6)' : '#070a0c',
+      '--lane-b': glassy ? 'rgba(6, 9, 11, 0.6)' : '#0a0d0f',
+      '--wave-bg': glassy ? 'rgba(2, 4, 5, 0.7)' : '#030506',
+      '--wave': wave,
+      '--wave-sel': mix(wave, '#ffffff', 0.82),
+      '--wave-dim': rgba(wave, 0.35),
+      '--grid': rgba(wave, 0.13),
+      '--grid-soft': rgba(wave, 0.06),
+      '--sel': rgba(mix(wave, '#ffffff', 0.4), 0.2),
+      '--sel-mt': rgba(mix(wave, '#ffffff', 0.6), 0.1),
+      '--sel-strong': rgba(mix(wave, '#ffffff', 0.4), 0.28),
+      '--sel-edge': rgba(mix(wave, '#ffffff', 0.6), 0.55),
+      '--clip-bg': rgba(mix(wave, '#000000', 0.8), 0.72),
+      '--clip-bg-sel': rgba(mix(wave, '#000000', 0.68), 0.88),
+      '--fade-shade': 'rgba(0, 0, 0, 0.5)',
+      '--fade-line': 'rgba(255, 255, 255, 0.75)',
+      '--beyond': 'rgba(0, 0, 0, 0.35)',
+      '--ov-dim': 'rgba(0, 0, 0, 0.45)',
+      '--meter-bg': glassy ? 'rgba(3, 5, 6, 0.85)' : '#050706',
+      '--seg-on': mix(wave, '#ffffff', 0.15),
+      '--seg-off': rgba(wave, 0.09),
+      '--clock-bg': '#020403',
+      '--clock-border': rgba(wave, 0.25),
+      '--time-text': mix(wave, '#ffffff', 0.2),
+      '--shadow': '0 10px 30px rgba(0, 0, 0, 0.55)',
+      '--card-shadow': glassy ? '0 8px 28px rgba(0, 0, 0, 0.35)' : 'none',
+    };
+  }
+  return {
+    '--base': '#e9eef2',
+    '--bg': glassy ? 'rgba(246, 248, 250, 0.55)' : '#eef2f5',
+    '--glass': glassy ? 'rgba(255, 255, 255, 0.66)' : '#ffffff',
+    '--glass-strong': glassy ? 'rgba(255, 255, 255, 0.85)' : '#ffffff',
+    '--glass-border': 'rgba(20, 30, 40, 0.1)',
+    '--glass-blur': glassy ? '18px' : '0px',
+    '--panel': glassy ? 'rgba(255, 255, 255, 0.72)' : '#f7f9fb',
+    '--panel-2': glassy ? 'rgba(255, 255, 255, 0.7)' : '#ffffff',
+    '--panel-3': glassy ? 'rgba(235, 240, 245, 0.95)' : '#eaeff3',
+    '--field': 'rgba(255, 255, 255, 0.9)',
+    '--menu-bg': 'rgba(255, 255, 255, 0.97)',
+    '--modal-bg': 'rgba(250, 252, 253, 0.98)',
+    '--backdrop': 'rgba(30, 40, 50, 0.32)',
+    '--line': 'rgba(20, 30, 40, 0.1)',
+    '--line-strong': 'rgba(20, 30, 40, 0.2)',
+    '--text': '#16212b',
+    '--text-muted': '#56636e',
+    '--text-dim': '#86919a',
+    '--accent': acc,
+    '--accent-hover': mix(acc, '#000000', 0.12),
+    '--accent-ink': '#ffffff',
+    '--accent-soft': rgba(acc, 0.12),
+    '--accent-soft-2': rgba(acc, 0.2),
+    '--accent-line': rgba(acc, 0.45),
+    '--accent-text': mix(acc, '#000000', 0.15),
+    '--accent-glow': rgba(acc, 0.25),
+    '--sage': acc,
+    '--danger': '#d93a2b',
+    '--ok': acc,
+    '--warn': '#b98900',
+    '--playhead': playhead,
+    '--overview-box': playhead,
+    '--env': env,
+    '--duck': duck,
+    '--clip-mark': '#d4161b',
+    '--marker': '#d6337a',
+    '--lane-a': glassy ? 'rgba(255, 255, 255, 0.78)' : '#fbfcfd',
+    '--lane-b': glassy ? 'rgba(246, 249, 251, 0.78)' : '#f5f8fa',
+    '--wave-bg': glassy ? 'rgba(255, 255, 255, 0.86)' : '#ffffff',
+    '--wave': wave,
+    '--wave-sel': mix(wave, '#000000', 0.45),
+    '--wave-dim': rgba(wave, 0.3),
+    '--grid': rgba(wave, 0.14),
+    '--grid-soft': rgba(wave, 0.07),
+    '--sel': rgba(wave, 0.16),
+    '--sel-mt': rgba(wave, 0.08),
+    '--sel-strong': rgba(wave, 0.24),
+    '--sel-edge': rgba(wave, 0.55),
+    '--clip-bg': 'rgba(255, 255, 255, 0.82)',
+    '--clip-bg-sel': rgba(mix(wave, '#ffffff', 0.82), 0.95),
+    '--fade-shade': 'rgba(20, 30, 40, 0.14)',
+    '--fade-line': 'rgba(20, 30, 40, 0.6)',
+    '--beyond': 'rgba(20, 30, 40, 0.07)',
+    '--ov-dim': 'rgba(255, 255, 255, 0.55)',
+    '--meter-bg': '#0b0f12',
+    '--seg-on': mix(A.wave, '#ffffff', 0.1),
+    '--seg-off': rgba(A.wave, 0.1),
+    '--clock-bg': '#0b0f12',
+    '--clock-border': 'rgba(20, 30, 40, 0.35)',
+    '--time-text': wave,
+    '--shadow': '0 14px 34px rgba(20, 30, 40, 0.22)',
+    '--card-shadow': glassy ? '0 8px 26px rgba(20, 30, 40, 0.12)' : 'none',
+  };
+}
+
+// ---------------------------------------------------------------- previzualizarea din Setări (1.17)
+/** O mică imagine a temei (SVG): bara de sus, bara din stânga, o pistă cu undă și un buton în culoarea temei. */
+export function themeThumb(kind, key, accent = 'violet') {
+  const classic = kind === 'classic';
+  const T = MODERN_THEMES[key];
+  const v = classic ? themeVars({ mode: 'classic', classic: key, accent }) : themeVars({ mode: T ? T.mode : 'dark', tone: key, accent, bg: 'plain' });
+  const solid = (c) => (/^#/.test(c) ? c : null);
+  const base = v['--base'];
+  const panel = solid(v['--panel']) || base;
+  const p3 = solid(v['--panel-3']) || panel;
+  const text = v['--text'];
+  const wbg = solid(v['--wave-bg']) || '#000000';
+  let d = '';
+  for (let x = 0; x <= 76; x += 2) {
+    const env = Math.sin((Math.PI * x) / 76);
+    const y = 38 + 11 * env * Math.sin(x * 0.55) * (0.6 + 0.4 * Math.sin(x * 0.13));
+    d += `${x ? 'L' : 'M'}${(38 + x).toFixed(0)} ${y.toFixed(1)}`;
+  }
+  const top = classic
+    ? `<defs><linearGradient id="g${key}" x1="0" x2="1"><stop offset="0" stop-color="${v['--title-a']}"/><stop offset="1" stop-color="${v['--title-b']}"/></linearGradient></defs><rect x="0" y="0" width="120" height="11" fill="url(#g${key})"/><rect x="5" y="4" width="26" height="3" fill="${v['--title-text']}" opacity=".9"/>`
+    : `<rect x="0" y="0" width="120" height="11" fill="${panel}"/><rect x="5" y="4" width="22" height="3" rx="1.5" fill="${text}" opacity=".75"/><rect x="96" y="3" width="18" height="5" rx="2.5" fill="${v['--accent']}"/>`;
+  const bevel = classic ? `<path d="M36 57V18h79" fill="none" stroke="${v['--bevel-shade']}"/><path d="M36 57h79V18" fill="none" stroke="${v['--bevel-hi']}"/>` : '';
+  const btn = classic
+    ? `<rect x="5" y="48" width="26" height="9" fill="${base}" stroke="${v['--bevel-dark']}"/><path d="M5 57V48h26" fill="none" stroke="${v['--bevel-hi']}"/>`
+    : `<rect x="5" y="48" width="26" height="9" rx="4.5" fill="${v['--accent']}"/>`;
+  return `<svg viewBox="0 0 120 62" width="120" height="62" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="62" fill="${base}"/>${top}<rect x="5" y="17" width="26" height="27" ${classic ? '' : 'rx="3"'} fill="${p3}"/><rect x="8" y="21" width="18" height="2.5" fill="${text}" opacity=".55"/><rect x="8" y="27" width="14" height="2.5" fill="${text}" opacity=".4"/><rect x="36" y="18" width="79" height="39" ${classic ? '' : 'rx="3"'} fill="${wbg}"/>${bevel}<path d="${d}" fill="none" stroke="${v['--wave']}" stroke-width="1.3"/>${btn}</svg>`;
+}
+
+// ---------------------------------------------------------------- fundaluri
+/** Aurora: câteva pete de lumină în culoarea temei și în nuanțele vecine. */
+function auroraCss(mode, accent, grad = null) {
+  const A = ACCENTS[accent] || ACCENTS.green;
+  const c1 = A.dark;
+  const c2 = hueShift(c1, -45);
+  const c3 = hueShift(c1, 55);
+  if (mode === 'light') {
+    return [
+      `radial-gradient(ellipse 55% 60% at 8% 12%, ${rgba(c1, 0.32)}, transparent 70%)`,
+      `radial-gradient(ellipse 50% 55% at 92% 8%, ${rgba(c2, 0.28)}, transparent 70%)`,
+      `radial-gradient(ellipse 60% 55% at 75% 95%, ${rgba(c3, 0.24)}, transparent 70%)`,
+      `radial-gradient(ellipse 45% 45% at 20% 90%, ${rgba(c2, 0.16)}, transparent 70%)`,
+      grad ? `linear-gradient(160deg, ${grad[0]}, ${grad[1]} 55%, ${grad[2]})` : 'linear-gradient(160deg, #f4f7f9, #e7edf1 55%, #eef1f5)',
+    ].join(', ');
+  }
+  return [
+    `radial-gradient(ellipse 55% 60% at 8% 12%, ${rgba(c1, 0.4)}, transparent 70%)`,
+    `radial-gradient(ellipse 50% 55% at 92% 6%, ${rgba(c2, 0.34)}, transparent 70%)`,
+    `radial-gradient(ellipse 60% 55% at 78% 96%, ${rgba(c3, 0.3)}, transparent 70%)`,
+    `radial-gradient(ellipse 45% 45% at 18% 92%, ${rgba(c2, 0.2)}, transparent 70%)`,
+    grad ? `linear-gradient(160deg, ${grad[0]}, ${grad[1]} 55%, ${grad[2]})` : 'linear-gradient(160deg, #05080a, #0b1116 55%, #06090b)',
+  ].join(', ');
+}
+
+/** Unde: un desen SVG cu linii sinusoidale fine, în culoarea temei. */
+function wavesCss(mode, accent, grad = null) {
+  const A = ACCENTS[accent] || ACCENTS.green;
+  const col = mode === 'light' ? A.light : A.dark;
+  const W = 1600;
+  const H = 900;
+  let paths = '';
+  for (let k = 0; k < 14; k++) {
+    const y0 = 120 + k * 50;
+    const amp = 30 + 50 * Math.sin(k * 0.7 + 0.4) ** 2;
+    const f = 1.6 + (k % 4) * 0.35;
+    const ph = k * 0.9;
+    let d = '';
+    for (let x = 0; x <= W; x += 16) {
+      const env = Math.sin((Math.PI * x) / W);
+      const y = y0 + amp * env * Math.sin((2 * Math.PI * f * x) / W + ph);
+      d += `${x === 0 ? 'M' : 'L'}${x} ${y.toFixed(1)}`;
+    }
+    const op = (0.12 + 0.2 * Math.sin(k * 0.45) ** 2).toFixed(3);
+    paths += `<path d='${d}' fill='none' stroke='${col}' stroke-opacity='${op}' stroke-width='${k % 3 === 0 ? 2.6 : 1.5}'/>`;
+  }
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${W}' height='${H}' viewBox='0 0 ${W} ${H}' preserveAspectRatio='none'>${paths}</svg>`;
+  const url = `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  const g = grad || (mode === 'light' ? ['#f5f8fa', '#e6ecf0', '#e6ecf0'] : ['#070a0d', '#0c1218', '#06080a']);
+  const base = mode === 'light' ? `linear-gradient(170deg, ${g[0]}, ${g[1]})` : `radial-gradient(ellipse 70% 60% at 50% 45%, ${rgba(col, 0.1)}, transparent 70%), linear-gradient(170deg, ${g[0]}, ${g[1]} 60%, ${g[2]})`;
+  return `${url} center / 100% 100% no-repeat, ${base}`;
+}
+
+const lightsCache = new Map();
+/** Lumini de studio: ca o fotografie neclară (bokeh), desenată de program în culorile temei. */
+function lightsImage(mode, accent, grad = null) {
+  const key = `${mode}|${accent}|${grad ? grad.join() : ''}`;
+  if (lightsCache.has(key)) return lightsCache.get(key);
+  const A = ACCENTS[accent] || ACCENTS.green;
+  const W = 1280;
+  const H = 800;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d');
+  const bgGrad = g.createLinearGradient(0, 0, W, H);
+  if (grad) {
+    bgGrad.addColorStop(0, grad[0]);
+    bgGrad.addColorStop(1, grad[1]);
+  } else if (mode === 'light') {
+    bgGrad.addColorStop(0, '#f3f1ee');
+    bgGrad.addColorStop(1, '#e3e8ec');
+  } else {
+    bgGrad.addColorStop(0, '#0b0d12');
+    bgGrad.addColorStop(1, '#141019');
+  }
+  g.fillStyle = bgGrad;
+  g.fillRect(0, 0, W, H);
+  // lumini: calde (ca becurile dintr-un studio) și în culoarea temei
+  let seed = 12345;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const warm = ['#ffb35c', '#ffd28a', '#ff8f6b'];
+  const cool = [A.dark, hueShift(A.dark, -35), hueShift(A.dark, 30)];
+  for (let i = 0; i < 70; i++) {
+    const x = rnd() * W;
+    const y = H * (0.15 + 0.75 * rnd());
+    const r = 18 + rnd() * 70;
+    const col = rnd() < 0.55 ? warm[Math.floor(rnd() * 3)] : cool[Math.floor(rnd() * 3)];
+    const a = mode === 'light' ? 0.18 + 0.25 * rnd() : 0.12 + 0.35 * rnd();
+    const rg = g.createRadialGradient(x, y, 0, x, y, r);
+    rg.addColorStop(0, rgba(col, a));
+    rg.addColorStop(0.7, rgba(col, a * 0.6));
+    rg.addColorStop(1, rgba(col, 0));
+    g.fillStyle = rg;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+  }
+  const url = c.toDataURL('image/jpeg', 0.85);
+  lightsCache.set(key, url);
+  return url;
+}
+
+// ---------------------------------------------------------------- fundalul simplu, în culoarea aleasă (1.15)
+/** Culorile gata făcute pentru fundalul simplu: negru și griuri (ca în Cool Edit Pro), apoi culori închise și câteva deschise. */
+export const PLAIN_COLORS = [
+  '#000000', '#141414', '#1f1f1f', '#2b2b2b', '#3a3a3a', '#4a4a4a', '#5f5f5f', '#787878', '#909090', '#a8a8a8', '#c0c0c0', '#d4d0c8', '#e4e4e4', '#f4f4f4',
+  '#0a246a', '#14365e', '#24384a', '#3a5a7c', '#4682b4', '#7ea6c8', '#0f3d3e', '#1d5c5a', '#0f2a17', '#1e5631', '#3f6b2a', '#3d3d1f',
+  '#6b5b2a', '#c8b98a', '#3b2a1a', '#5a3a22', '#4a1515', '#7a2626', '#2d1b4e', '#4b3474', '#4a2545', '#c9a0a8',
+];
+const HEX = /^#[0-9a-f]{6}$/i;
+/** Luminanța relativă (0 = negru, 1 = alb), ca la WCAG. */
+export function luminance(hex) {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+/** Ce culoare de text se citește pe fundalul ales: 'dark' (text închis) sau 'light' (text deschis). */
+export const inkFor = (hex) => (luminance(hex) > 0.18 ? 'dark' : 'light');
+
+/**
+ * Culoarea aleasă se pune și sub unde (Editor, pistele din Multitrack, banda de sus), ca în Cool Edit Pro.
+ * Pe un fundal deschis unda, grila și selecția se închid la culoare, ca să se vadă.
+ */
+export function plainVars(hex, accent = 'violet') {
+  const A = ACCENTS[accent] || ACCENTS.violet;
+  const light = inkFor(hex) === 'dark';
+  const out = {
+    '--wave-bg': hex,
+    '--lane-a': hex,
+    '--lane-b': mix(hex, light ? '#000000' : '#ffffff', 0.04),
+    '--mt-empty': hex, // spațiul de sub piste
+    '--clip-bg': mix(hex, light ? '#000000' : '#ffffff', 0.07), // corpul clipurilor, puțin mai închis / deschis decât fundalul
+    '--clip-bg-sel': mix(hex, light ? '#000000' : '#ffffff', 0.14),
+  };
+  if (light) {
+    const wave = mix(A.light, '#000000', 0.18);
+    Object.assign(out, { '--wave': wave, '--grid': 'rgba(0, 0, 0, 0.16)', '--sel': rgba(wave, 0.2), '--beyond': 'rgba(0, 0, 0, 0.12)' });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- aplicare
+let bgEl = null;
+
+/** Aplică aspectul din setări (sau `override`, pentru previzualizare în Setări). */
+export function applyTheme(override = null) {
+  const s = { ...(getSettings().appearance || {}), ...(override || {}) };
+  const mode = s.mode === 'light' || s.mode === 'classic' ? s.mode : 'dark';
+  const tone = mode === 'classic' ? '' : modernTone(mode, s.tone);
+  const T = MODERN_THEMES[tone] || {};
+  const accent = ACCENTS[s.accent] ? s.accent : 'violet';
+  let bg = BACKGROUNDS[s.bg] ? s.bg : 'waves';
+  if (bg === 'photo' && !s.photo) bg = 'waves';
+  if (mode === 'classic') bg = 'plain'; // tema clasică nu are fundal (panourile sunt opace)
+  const classic = CLASSIC_VARIANTS[s.classic] ? s.classic : 'gray';
+  const strength = Math.max(0, Math.min(100, s.strength == null ? 85 : s.strength)) / 100;
+  const root = document.documentElement;
+  const plainColor = bg === 'plain' && HEX.test(s.plainColor || '') ? s.plainColor.toLowerCase() : null;
+  const vars = themeVars({ mode, tone, accent, bg, classic });
+  if (plainColor) Object.assign(vars, plainVars(plainColor, accent));
+  else vars['--mt-empty'] = 'transparent';
+  for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
+  root.dataset.mode = mode;
+  root.dataset.classic = mode === 'classic' ? classic : '';
+  root.dataset.tone = tone;
+  root.dataset.clips = s.clipColors === 'accent' ? 'accent' : 'track'; // undele din Multitrack: în culoarea pistei (implicit din 1.8) sau a temei
+  root.dataset.bg = bg;
+  root.dataset.accent = accent;
+  if (!bgEl) {
+    bgEl = document.createElement('div');
+    bgEl.className = 'app-bg';
+    bgEl.setAttribute('aria-hidden', 'true');
+    bgEl.innerHTML = '<div class="app-bg-img"></div><div class="app-bg-tint"></div>';
+    document.body.prepend(bgEl);
+  }
+  const img = bgEl.firstChild;
+  const tint = bgEl.lastChild;
+  img.style.filter = '';
+  img.style.inset = '0';
+  if (bg === 'aurora') img.style.background = auroraCss(mode, accent, T.grad);
+  else if (bg === 'waves') img.style.background = wavesCss(mode, accent, T.grad);
+  else if (bg === 'lights' || bg === 'photo') {
+    const url = bg === 'photo' ? s.photo : lightsImage(mode, accent, T.grad);
+    img.style.background = `url("${url}") center / cover no-repeat`;
+    // o poză se estompează, ca textul de deasupra să rămână ușor de citit
+    img.style.filter = `blur(${bg === 'photo' ? 14 : 10}px) saturate(1.1)`;
+    img.style.inset = '-40px';
+  } else img.style.background = plainColor || 'var(--base)';
+  // pe fundalul ales, textele care stau direct pe el (antetul, bara de jos) devin închise sau deschise, ca să se citească
+  root.dataset.ink = plainColor ? inkFor(plainColor) : '';
+  // cât de vizibil e fundalul: un strat de culoarea temei deasupra lui
+  const veil = T.base ? hex2rgb(T.base).join(', ') : mode === 'light' ? '238, 242, 245' : '6, 8, 10';
+  if (mode === 'classic') {
+    tint.style.background = 'transparent';
+    window.dispatchEvent(new CustomEvent('themechange', { detail: { mode, tone, classic, accent, bg } }));
+    return;
+  }
+  const minVeil = bg === 'photo' ? 0.35 : 0.0;
+  if (plainColor) tint.style.background = 'transparent';
+  else tint.style.background = `rgba(${veil}, ${(minVeil + (1 - minVeil) * (1 - strength) * 0.9).toFixed(3)})`;
+  window.dispatchEvent(new CustomEvent('themechange', { detail: { mode, tone, classic, accent, bg } }));
+}
+
+/** Micșorează o poză aleasă (max. 1920 px, JPEG) ca să încapă în setări. */
+export function shrinkPhoto(file, max = 1920) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => {
+      const k = Math.min(1, max / Math.max(im.width, im.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(im.width * k);
+      c.height = Math.round(im.height * k);
+      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      resolve(c.toDataURL('image/jpeg', 0.82));
+    };
+    im.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error(_t('Imaginea nu poate fi citită.')));
+    };
+    im.src = url;
+  });
+}

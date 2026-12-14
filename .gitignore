@@ -1,0 +1,11 @@
+node_modules/
+dist/
+renderer/bundle.js
+renderer/bundle.js.map
+.out/
+.flatpak-*/
+.*-tmp.md
+
+# notițele personale stau în afara depozitului
+DEZVOLTARE.md
+REGULI.md

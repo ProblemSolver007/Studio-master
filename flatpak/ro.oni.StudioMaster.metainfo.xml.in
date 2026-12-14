@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>ro.oni.StudioMaster</id>
+  <name>Studio Master</name>
+  <summary>Audio editor: single file and multitrack</summary>
+  <summary xml:lang="ro">Editor audio: pe un fișier și multitrack</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LGPL-3.0-or-later</project_license>
+  <description>
+    <p>Studio Master is an audio editor with an Editor for one file and a Multitrack for many tracks. It works fully offline.</p>
+  </description>
+  <description xml:lang="ro">
+    <p>Studio Master este un editor audio, cu Editor pentru un fișier și Multitrack pentru mai multe piste. Merge complet fără internet.</p>
+  </description>
+  <launchable type="desktop-id">ro.oni.StudioMaster.desktop</launchable>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Studio Master
+Name[ro]=Studio Master
+Comment=Audio editor: single file and multitrack
+Comment[ro]=Editor audio: pe un fișier și multitrack
+Exec=studio-master-run %F
+Icon=ro.oni.StudioMaster
+Terminal=false
+Categories=AudioVideo;Audio;AudioVideoEditing;
+Keywords=audio;editor;multitrack;wav;mp3;flac;sunet;
+StartupWMClass=studio-master

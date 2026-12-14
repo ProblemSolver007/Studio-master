@@ -1,0 +1,55 @@
+﻿STUDIO MASTER PENTRU WINDOWS
+============================
+
+Editor audio: un fișier (Editor) sau mai multe piste (Multitrack), salvare în WAV, FLAC,
+AIFF, MP3 și Opus. Programul pornește în engleză; româna se alege din Setări
+(rotița din dreapta sus) → „Language / Limba”.
+Merge pe Windows 10 și 11, pe 64 de biți. Nu se instalează nimic.
+
+Prima pornire
+-------------
+1. Pune folderul „Studio Master” într-un loc unde rămâne, de exemplu în Documente
+   (nu porni programul direct din arhiva .zip).
+2. Dublu clic pe „Studio Master.exe”.
+3. Dacă apare „Windows a protejat computerul”: clic pe „Mai multe informații”,
+   apoi pe „Rulează oricum”. Mesajul apare pentru că programul nu are semnătură
+   digitală; apare doar prima dată.
+
+Scurtătură pe Desktop
+---------------------
+Clic dreapta pe „Studio Master.exe” → „Afișați mai multe opțiuni” → „Trimitere către”
+→ „Desktop (creare comandă rapidă)”.
+
+Microfonul (pentru înregistrări)
+--------------------------------
+Setări Windows → Confidențialitate și securitate → Microfon → pornește
+„Permite aplicațiilor desktop să acceseze microfonul”.
+
+Curățarea vorbirii (fila „Curățare” din Editor)
+-----------------------------------------------
+Programul găsește pauzele lungi, „ăăă”-urile, repetările, tusea și bufniturile,
+cu ajutorul recunoașterii vorbirii (whisper.cpp). Prima dată îți cere voie să
+descarce modelul de limbă (574 MB, de pe huggingface.co); după aceea merge fără
+internet. Recunoașterea merge pe placa video, dacă driverul ei are Vulkan (driverele
+obișnuite NVIDIA, AMD și Intel îl au): câteva minute pentru o oră de vorbire. Altfel
+merge pe procesor: o oră poate dura 15–40 de minute, o singură dată.
+Dacă Windows Defender întreabă de „whisper-cli.exe” sau „whisper-cli-vulkan.exe”
+(din folderul resources\whisper), e programul de recunoaștere: îl lași să ruleze.
+
+Unde stau lucrurile
+-------------------
+• Înregistrările: în folderul proiectului (subfolderul „Recordings”, în română
+  „Inregistrari”) sau, dacă proiectul nu e salvat, în Muzică\Studio Master\…
+• Setările și copiile de siguranță: %APPDATA%\Studio Master
+  (se scrie așa în bara de adrese a lui Explorer). Tot acolo: modelul de limbă
+  („modele”) și transcrierile păstrate („transcrieri”).
+
+Versiune nouă
+-------------
+Ștergi folderul vechi „Studio Master” și pui în locul lui folderul nou.
+Setările rămân.
+
+Proiectele (.smproj) se pot muta între Linux și Windows împreună cu fișierele
+audio: căile se scriu față de folderul proiectului.
+
+Apasă F1 (sau butonul ? din dreapta sus) pentru ghidul cu poze.
