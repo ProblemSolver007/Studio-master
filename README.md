@@ -89,7 +89,9 @@ Studio Master is made for Linux (tested on Bazzite, with KDE). Choose **one** of
 | File | How to install |
 |---|---|
 | `Studio-Master-<version>-x86_64.AppImage` **(recommended)** | Open it with **Gear Lever**, press **Unlock**, then **Move to the app menu**. |
-| `Studio-Master-<version>-x86_64.flatpak` | In a terminal: `flatpak install --user Studio-Master-<version>-x86_64.flatpak`. A local package, isolated like the apps from Flathub (Studio Master itself is not on Flathub). |
+| `Studio-Master-<version>-x86_64.flatpak` | In a terminal: `flatpak install --user Studio-Master-<version>-x86_64.flatpak`. Isolated like the apps from Flathub (Studio Master itself is not on Flathub); it updates by itself from the signed Studio Master Flatpak repository. |
+
+Flatpak without downloading anything first (the same signed repository): `flatpak install --user -y https://problemsolver007.github.io/Studio-master/studio-master.flatpakref`
 
 ### Windows
 
@@ -100,7 +102,11 @@ For **Windows 10 and 11, 64-bit**. The Windows version is less tested than the L
 | `Studio-Master-<version>-Windows-x64.zip` | Unzip it into a folder of yours (for example Documents) and start `Studio Master.exe`. If “Windows protected your PC” appears, click **More info**, then **Run anyway** (the program has no digital signature). Nothing is installed in the system. |
 
 ### Updates
-The **update button** in the top bar (next to Settings) looks for a new version on this page. If there is one, it shows what is new, downloads the file, checks its SHA-256 checksum and installs it: the AppImage and the Windows version replace themselves and restart; for the Flatpak it puts the new package in Downloads and gives you the install command. Once a week the program checks by itself and asks you first; you can turn this off in **Settings → Updates**.
+The **update button** in the top bar (next to Settings) looks for a new version on this page. If there is one, it shows what is new, downloads the file, checks its SHA-256 checksum and installs it: the AppImage and the Windows version replace themselves and restart; the Flatpak asks Flatpak to bring the new version from the signed repository and restarts in it (the first time, the system asks once whether the program may update itself). Every time it starts, the program checks by itself and tells you when there is a new version; you can turn this off in **Settings → Updates**. On Bazzite, Flatpak programs are also updated in the background by the system.
+
+**Going back:** if a new version has a problem, **Settings → Updates → Go back to <previous version>** puts back the version published before yours (your settings and files stay). For the Flatpak it gives you a command to paste into a terminal, because Flatpak does not let a program go back by itself.
+
+Installed the Flatpak from a file before version 1.47? Updating to 1.47 with the update button already moves it to the repository; to also have the signature of every update checked, run this once (your settings and files stay): `flatpak remote-add --user --if-not-exists --from studiomaster https://problemsolver007.github.io/Studio-master/studio-master.flatpakrepo && flatpak install --user -y --reinstall studiomaster ro.oni.StudioMaster`
 
 ## Build from source
 
@@ -126,7 +132,7 @@ node scripts/test-flatpak.mjs              # checks for the Flatpak package
 
 Everything runs on your computer. Speech recognition runs locally, and recordings are never sent anywhere. The program uses the internet only for two things:
 - **the language model**, only when you say yes: Whisper large-v3-turbo, about 574 MB, from huggingface.co, with its SHA-256 fingerprint checked;
-- **updates:** it asks this GitHub page which version is the latest (once a week, or when you press the button; you can turn the weekly check off). Nothing about you or your files is sent.
+- **updates:** it asks this GitHub page which version is the latest (at every start, or when you press the button; you can turn the check at start off); the Flatpak takes the new version from the Studio Master repository on GitHub Pages. Nothing about you or your files is sent.
 
 ## Made with AI
 

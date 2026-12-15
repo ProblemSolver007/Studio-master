@@ -34,6 +34,8 @@ const MAIN_EN = {
   'Salvează proiectul': 'Save project',
   'Temă Studio Master': 'Studio Master theme',
   'Exportă tema': 'Export theme',
+  'depozitul Flatpak nu are încă versiunea nouă': 'the Flatpak repository does not have the new version yet',
+  'depozitul Flatpak a dat versiunea {0}': 'the Flatpak repository gave version {0}',
   'Exportă WAV': 'Export WAV',
   'Exportă MP3': 'Export MP3',
   'Exportă FLAC': 'Export FLAC',

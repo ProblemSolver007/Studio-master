@@ -89,7 +89,9 @@ Studio Master e făcut pentru Linux (încercat pe Bazzite, cu KDE). Alege **unul
 | Fișierul | Cum se instalează |
 |---|---|
 | `Studio-Master-<versiune>-x86_64.AppImage` **(recomandat)** | Îl deschizi cu **Gear Lever**, apeși **Unlock**, apoi **Move to the app menu**. |
-| `Studio-Master-<versiune>-x86_64.flatpak` | În terminal: `flatpak install --user Studio-Master-<versiune>-x86_64.flatpak`. Un pachet local, izolat ca aplicațiile de pe Flathub (Studio Master nu e pe Flathub). |
+| `Studio-Master-<versiune>-x86_64.flatpak` | În terminal: `flatpak install --user Studio-Master-<versiune>-x86_64.flatpak`. Izolat ca aplicațiile de pe Flathub (Studio Master nu e pe Flathub); se actualizează singur din depozitul Flatpak semnat al programului. |
+
+Flatpak fără să descarci nimic înainte (același depozit semnat): `flatpak install --user -y https://problemsolver007.github.io/Studio-master/studio-master.flatpakref`
 
 ### Windows
 
@@ -100,7 +102,11 @@ Pentru **Windows 10 și 11, pe 64 de biți**. Varianta de Windows e mai puțin �
 | `Studio-Master-<versiune>-Windows-x64.zip` | Îl dezarhivezi într-un folder al tău (de exemplu Documente) și pornești `Studio Master.exe`. Dacă apare „Windows a protejat computerul”, apeși **Mai multe informații**, apoi **Rulează oricum** (programul nu are semnătură digitală). Nu se instalează nimic în sistem. |
 
 ### Actualizări
-**Butonul de actualizare** din bara de sus (lângă Setări) caută o versiune nouă pe această pagină. Dacă este, îți arată ce e nou, descarcă fișierul, îi verifică amprenta SHA-256 și îl instalează: AppImage-ul și varianta de Windows se înlocuiesc singure și repornesc; pentru Flatpak pune pachetul nou în Descărcări și îți dă comanda de instalare. O dată pe săptămână programul verifică singur și te întreabă întâi; poți opri asta din **Setări → Actualizări**.
+**Butonul de actualizare** din bara de sus (lângă Setări) caută o versiune nouă pe această pagină. Dacă este, îți arată ce e nou, descarcă fișierul, îi verifică amprenta SHA-256 și îl instalează: AppImage-ul și varianta de Windows se înlocuiesc singure și repornesc; Flatpak-ul îi cere lui Flatpak să aducă versiunea nouă din depozitul semnat și repornește în ea (prima dată sistemul întreabă o singură dată dacă programul are voie să se actualizeze singur). La fiecare pornire programul verifică singur și te anunță când e o versiune nouă; poți opri asta din **Setări → Actualizări**. Pe Bazzite, programele Flatpak sunt actualizate și de sistem, în fundal.
+
+**Înapoi:** dacă o versiune nouă are o problemă, **Setări → Actualizări → Întoarce-te la <versiunea de dinainte>** pune la loc versiunea publicată înaintea ta (setările și fișierele rămân). La Flatpak îți dă o comandă de lipit în Konsole, pentru că Flatpak nu lasă un program să coboare singur.
+
+Ai instalat Flatpak-ul dintr-un fișier, înainte de versiunea 1.47? Actualizarea la 1.47 cu butonul îl mută deja pe depozit; ca să fie verificată și semnătura fiecărei actualizări, rulează o singură dată (setările și fișierele rămân): `flatpak remote-add --user --if-not-exists --from studiomaster https://problemsolver007.github.io/Studio-master/studio-master.flatpakrepo && flatpak install --user -y --reinstall studiomaster ro.oni.StudioMaster`
 
 ## Construire din sursă
 
@@ -126,7 +132,7 @@ node scripts/test-flatpak.mjs              # verificările pachetului Flatpak
 
 Totul rulează pe calculatorul tău. Recunoașterea vorbirii se face local, iar înregistrările nu pleacă nicăieri. Programul folosește internetul doar pentru două lucruri:
 - **modelul de limbă**, doar când spui da: Whisper large-v3-turbo, de aproximativ 574 MB, de pe huggingface.co, cu amprenta SHA-256 verificată;
-- **actualizări:** întreabă această pagină de GitHub care e ultima versiune (o dată pe săptămână sau când apeși butonul; verificarea săptămânală se poate opri). Nu trimite nimic despre tine sau despre fișierele tale.
+- **actualizări:** întreabă această pagină de GitHub care e ultima versiune (la fiecare pornire sau când apeși butonul; verificarea de la pornire se poate opri); Flatpak-ul ia versiunea nouă din depozitul programului de pe GitHub Pages. Nu trimite nimic despre tine sau despre fișierele tale.
 
 ## Făcut cu ajutorul AI
 

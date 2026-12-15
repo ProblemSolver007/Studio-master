@@ -48,8 +48,11 @@ New version
 The update button in the top bar (the down arrow in a circle, next to the gear)
 looks for a new version on the program's GitHub page. If there is one, it shows
 what is new, downloads it, checks its checksum and puts it over the old one; the
-program closes and starts again by itself. Once a week it checks by itself and
-asks you first (you can turn this off in Settings → "Updates").
+program closes and starts again by itself. Every time it starts, it checks by
+itself and tells you when there is a new version (you can turn this off in
+Settings → "Updates").
+If a new version has a problem: Settings → "Updates" → "Go back to <version>"
+puts back the version published before yours (your settings stay).
 If the folder is somewhere it cannot be written to (for example Program Files),
 move it to Documents. Otherwise: delete the old "Studio Master" folder and put
 the new one in its place. Your settings stay.

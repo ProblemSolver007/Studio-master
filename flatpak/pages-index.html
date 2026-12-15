@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio Master · Flatpak</title>
+<style>
+  body { font: 16px/1.55 system-ui, sans-serif; max-width: 46rem; margin: 2.5rem auto; padding: 0 1.2rem; color: #1d2126; background: #f6f7f9; }
+  h1 { font-size: 1.6rem; margin-bottom: .2rem; }
+  h2 { font-size: 1.1rem; margin-top: 2rem; }
+  code { display: block; background: #fff; border: 1px solid #d5d9e0; border-radius: 6px; padding: .6rem .8rem; overflow-x: auto; white-space: pre; }
+  .muted { color: #5b6470; }
+  a { color: #1f5fbf; }
+</style>
+</head>
+<body>
+<h1>Studio Master</h1>
+<p class="muted">Flatpak repository · version @VERSION@</p>
+
+<h2>Install (Linux)</h2>
+<p>Paste this into a terminal (Konsole). After that, Flatpak keeps the program up to date by itself.</p>
+<code>flatpak install --user -y @BASE@studio-master.flatpakref</code>
+<p>Installed from a downloaded <i>.flatpak</i> file before 1.47? Run this once so every update is taken from here with its signature checked (your settings and files stay):</p>
+<code>flatpak remote-add --user --if-not-exists --from studiomaster @BASE@studio-master.flatpakrepo &amp;&amp; flatpak install --user -y --reinstall studiomaster ro.oni.StudioMaster</code>
+
+<h2>Instalare (Linux, în română)</h2>
+<p>Lipește în Konsole. După asta, Flatpak ține singur programul la zi.</p>
+<code>flatpak install --user -y @BASE@studio-master.flatpakref</code>
+<p>L-ai instalat dintr-un fișier <i>.flatpak</i> descărcat, înainte de 1.47? Rulează o singură dată, ca fiecare actualizare să vină de aici, cu semnătura verificată (setările și fișierele rămân):</p>
+<code>flatpak remote-add --user --if-not-exists --from studiomaster @BASE@studio-master.flatpakrepo &amp;&amp; flatpak install --user -y --reinstall studiomaster ro.oni.StudioMaster</code>
+
+<p class="muted" style="margin-top:2.5rem">All versions, Windows and AppImage: <a href="https://github.com/ProblemSolver007/Studio-master/releases">github.com/ProblemSolver007/Studio-master/releases</a></p>
+</body>
+</html>

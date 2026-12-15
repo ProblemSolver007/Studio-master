@@ -114,3 +114,59 @@ test('fiecare stil are toate culorile de bază, iar textul se citește pe panour
     if (solid(v['--accent']) && solid(v['--accent-ink'])) ok(contrast(v['--accent'], v['--accent-ink']) >= 3, `${k}: textul de pe butonul principal`);
   }
 });
+
+group('întoarcerea la versiunea de dinainte (1.47)');
+const rel = (v, { draft = false, prerelease = false, files = ['AppImage', 'flatpak', 'zip'], sha = true } = {}) => {
+  const names = { AppImage: `Studio-Master-${v}-x86_64.AppImage`, flatpak: `Studio-Master-${v}-x86_64.flatpak`, zip: `Studio-Master-${v}-Windows-x64.zip` };
+  const assets = [];
+  for (const f of files) {
+    assets.push(A(names[f]).name ? { ...A(names[f]) } : null);
+    if (sha) assets.push({ ...A(names[f] + '.sha256') });
+  }
+  return { tag_name: 'v' + v, draft, prerelease, html_url: `https://github.com/ProblemSolver007/Studio-master/releases/tag/v${v}`, published_at: '2026-12-14T10:00:00Z', assets };
+};
+test('versiunea de dinainte: cea mai nouă dintre cele mai vechi decât a ta, publicată, cu fișierul potrivit, de la 1.45 încolo', () => {
+  const list = [rel('1.48.0'), rel('1.47.0'), rel('1.46.9', { draft: true }), rel('1.46.5', { prerelease: true }), rel('1.45.0'), rel('1.46.1'), rel('1.44.0')];
+  let p = core.readPrevious(list, '1.47.0', 'appimage');
+  eq([p.ok, p.version, p.current, p.kind], [true, '1.46.1', '1.47.0', 'appimage']);
+  eq(p.asset.file.name, 'Studio-Master-1.46.1-x86_64.AppImage');
+  eq(p.asset.sha.name, 'Studio-Master-1.46.1-x86_64.AppImage.sha256');
+  eq(core.readPrevious(list, '1.48.0', 'windows').version, '1.47.0');
+  eq(core.readPrevious(list, '1.46.1', 'appimage').version, '1.45.0');
+  eq(core.readPrevious(list, '1.45.0', 'appimage').ok, false, 'sub 1.45 nu (fără butonul de actualizare nu te-ai mai putea întoarce)');
+  // fără fișierul potrivit (sau fără amprentă) se sare la cea de dinainte
+  const l2 = [rel('1.46.1', { files: ['flatpak'] }), rel('1.46.0', { sha: false }), rel('1.45.0')];
+  eq(core.readPrevious(l2, '1.47.0', 'appimage').version, '1.45.0');
+  // Flatpak: ajunge și fără fișier (poate fi în depozit)
+  eq(core.readPrevious([rel('1.46.1', { files: [] })], '1.47.0', 'flatpak').version, '1.46.1');
+  eq(core.readPrevious([rel('1.46.1')], '1.47.0', 'none').ok, false, 'pornit din sursă: nimic');
+  eq(core.readPrevious(null, '1.47.0', 'appimage').ok, false);
+});
+test('versions.json din depozitul Flatpak: doar versiuni și commit-uri curate', () => {
+  const c = 'f'.repeat(64);
+  eq(core.readVersions({ '1.47.0': c, 'v1.46.1': c, '1.46': c, '1.45.0': 'abc', '1.44.0': c.toUpperCase(), x: c }), { '1.47.0': c, '1.46.1': c });
+  eq(core.readVersions(null), {});
+  eq(core.readVersions('text'), {});
+});
+test('comenzile Flatpak: înapoi la commit (și oprirea actualizărilor), înapoi la pachetul vechi, pornirea lor din nou', () => {
+  const c = '0123456789abcdef'.repeat(4);
+  eq(core.flatpakCommands.back(c), `flatpak update --user -y --commit=${c} ro.oni.StudioMaster && flatpak mask --user ro.oni.StudioMaster`);
+  eq(core.flatpakCommands.backBundle('/home/u/Descărcări/Studio-Master-1.46.1-x86_64.flatpak'), 'flatpak uninstall --user -y ro.oni.StudioMaster && flatpak install --user -y "/home/u/Descărcări/Studio-Master-1.46.1-x86_64.flatpak"');
+  eq(core.flatpakCommands.resume(), 'flatpak mask --user --remove ro.oni.StudioMaster && flatpak update --user -y ro.oni.StudioMaster');
+  for (const bad of ['abc', 'g'.repeat(64), c + ';rm -rf ~']) {
+    let threw = false;
+    try { core.flatpakCommands.back(bad); } catch { threw = true; }
+    ok(threw, bad);
+  }
+  for (const bad of ['/tmp/a"; rm -rf ~; echo "', '/tmp/$(rau)', '/tmp/`rau`', '/tmp/a\\b', '/tmp/a\nb']) {
+    let threw = false;
+    try { core.flatpakCommands.backBundle(bad); } catch { threw = true; }
+    ok(threw, bad);
+  }
+});
+test('adresele: depozitul Flatpak de pe GitHub Pages e permis, alte site-uri github.io nu', () => {
+  ok(core.allowedUrl('https://problemsolver007.github.io/Studio-master/versions.json'));
+  ok(core.allowedUrl(core.VERSIONS_URL));
+  ok(!core.allowedUrl('https://altcineva.github.io/Studio-master/versions.json'));
+  ok(!core.allowedUrl('http://problemsolver007.github.io/Studio-master/versions.json'), 'doar HTTPS');
+});

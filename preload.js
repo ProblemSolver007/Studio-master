@@ -69,6 +69,8 @@ contextBridge.exposeInMainWorld('studio', {
   updateDownload: (asset) => ipcRenderer.invoke('update:download', asset),
   updateCancel: () => ipcRenderer.invoke('update:cancel'),
   updateInstall: () => ipcRenderer.invoke('update:install'),
+  updateFlatpak: (version) => ipcRenderer.invoke('update:flatpak', String(version || '')),
+  updatePrevious: () => ipcRenderer.invoke('update:previous'),
   updateOpenPage: (url) => ipcRenderer.invoke('update:openPage', url ? String(url) : null),
   updateShowFile: (p) => ipcRenderer.invoke('update:showFile', String(p)),
   onUpdateProgress: (cb) => ipcRenderer.on('update:progress', (_e, m) => cb(m)),

@@ -3,9 +3,10 @@
 //  - AppImage: înlocuiește fișierul programului (același loc, deci și scurtătura din meniu rămâne) și repornește;
 //  - Windows (arhiva zip): un mic script PowerShell așteaptă să se închidă programul, pune fișierele noi peste cele vechi
 //    și îl pornește din nou;
-//  - Flatpak: pune pachetul în Descărcări și spune comanda de instalare (un Flatpak nu se poate înlocui din interior);
+//  - Flatpak (1.47): cere portalului Flatpak să aducă versiunea nouă din depozitul semnat (flatpakupdate.js) și repornește
+//    în ea; dacă nu se poate (instalat altfel, refuzat, fără depozit), pune pachetul în Descărcări și spune comanda;
 //  - altfel (pornit din sursă): deschide pagina versiunii.
-// Programul iese pe internet doar când e întrebat (butonul de actualizare, sau o dată pe săptămână, dacă e lăsat așa).
+// Programul iese pe internet doar când e întrebat (butonul de actualizare, sau la pornire, dacă e lăsat așa).
 // Pentru teste: STUDIO_MASTER_UPDATE_API (adresa răspunsului „ultima versiune”, poate fi http://127.0.0.1),
 // STUDIO_MASTER_UPDATE_NO_RELAUNCH=1 (nu repornește după instalare).
 
@@ -20,6 +21,7 @@ const core = require('./updatecore.js');
 
 const REPO = 'ProblemSolver007/Studio-master';
 const API = `https://api.github.com/repos/${REPO}/releases/latest`;
+const API_LIST = `https://api.github.com/repos/${REPO}/releases?per_page=30`;
 
 function setupUpdate({ getWindow, tm, onBeforeExit }) {
   const testApi = process.env.STUDIO_MASTER_UPDATE_API || '';
@@ -60,6 +62,32 @@ function setupUpdate({ getWindow, tm, onBeforeExit }) {
     if (!res.ok) throw new Error(tm('Descărcarea nu a mers (răspunsul serverului: {0}).').replace('{0}', String(res.status)));
     return res.text();
   }
+
+  /**
+   * Versiunea de dinainte (1.47): cea publicată imediat înaintea ta pe GitHub. La Flatpak caută și commit-ul ei în
+   * depozitul semnat (versions.json); dacă e acolo, întoarcerea e o comandă `flatpak update --commit`.
+   */
+  ipcMain.handle('update:previous', async () => {
+    const url = testApi ? testApi.replace(/\/latest$/, '/releases') : API_LIST;
+    if (!core.allowedUrl(url, { local })) throw new Error(tm('Adresa actualizării nu e permisă.'));
+    const res = await net.fetch(url, { headers: { Accept: 'application/vnd.github+json', 'User-Agent': `Studio-Master/${app.getVersion()}` } });
+    if (!res.ok) throw new Error(tm('GitHub nu a răspuns (răspunsul serverului: {0}).').replace('{0}', String(res.status)));
+    const kind = kindOf();
+    const info = core.readPrevious(await res.json(), app.getVersion(), kind);
+    if (!info.ok) return info;
+    if (info.asset) info.asset = { name: info.asset.file.name, size: info.asset.file.size, url: info.asset.file.browser_download_url, sha: info.asset.sha.browser_download_url, rollback: true };
+    if (kind === 'flatpak') {
+      try {
+        const vurl = testApi ? testApi.replace(/\/latest$/, '/versions.json') : core.VERSIONS_URL;
+        const commit = core.readVersions(JSON.parse(await fetchText(vurl)))[info.version];
+        if (commit) info.command = core.flatpakCommands.back(commit);
+      } catch {
+        /* fără depozit: rămâne pachetul vechi */
+      }
+      if (!info.command && !info.asset) return { ok: false, error: 'none', current: info.current };
+    }
+    return info;
+  });
 
   /** Descarcă fișierul versiunii noi și îi verifică amprenta. */
   ipcMain.handle('update:download', async (_e, asset) => {
@@ -103,7 +131,7 @@ function setupUpdate({ getWindow, tm, onBeforeExit }) {
       if (hash.digest('hex') !== want) throw new Error(tm('Fișierul descărcat nu e cel bun (amprenta nu se potrivește). Încearcă din nou.'));
       await fsp.rename(part, final);
       send({ done, total, finished: true });
-      ready = { path: final, name, version: asset.version || null };
+      ready = { path: final, name, version: asset.version || null, rollback: !!asset.rollback };
       return { path: final, size: done };
     } catch (e) {
       if (fh) await fh.close().catch(() => {});
@@ -112,6 +140,40 @@ function setupUpdate({ getWindow, tm, onBeforeExit }) {
       throw e;
     } finally {
       job = null;
+    }
+  });
+
+  /**
+   * Flatpak (1.47): actualizarea prin portal, fără comenzi. Întoarce {done:'restart'|'installed', version} sau
+   * {fallback: motivul} (atunci interfața merge pe drumul vechi: pachetul în Descărcări și comanda).
+   */
+  ipcMain.handle('update:flatpak', async (_e, version) => {
+    if (kindOf() !== 'flatpak') return { fallback: 'nu e Flatpak' };
+    const fu = require('./flatpakupdate.js');
+    const want = String(version || '');
+    const enough = (v) => !!v && !core.isNewer(want, v); // instalată ≥ cea cerută
+    const noRelaunch = process.env.STUDIO_MASTER_UPDATE_NO_RELAUNCH === '1';
+    try {
+      let latest = await fu.latestVersion();
+      if (!enough(latest)) {
+        send({ flatpak: true, percent: 0 });
+        const st = await fu.portalUpdate({ onProgress: (percent) => send({ flatpak: true, percent }) });
+        latest = await fu.latestVersion();
+        if (st === 'empty' && !enough(latest)) return { fallback: tm('depozitul Flatpak nu are încă versiunea nouă') };
+        if (latest && !enough(latest)) return { fallback: tm('depozitul Flatpak a dat versiunea {0}').replace('{0}', latest) };
+      }
+      send({ flatpak: true, percent: 100, finished: true });
+      if (noRelaunch) return { done: 'restart', version: latest || want };
+      try {
+        if (onBeforeExit) onBeforeExit();
+        await fu.relaunchLatest();
+      } catch {
+        return { done: 'installed', version: latest || want };
+      }
+      setTimeout(() => app.exit(0), 300);
+      return { done: 'restart', version: latest || want };
+    } catch (e) {
+      return { fallback: (e && e.message) || String(e) };
     }
   });
 
@@ -181,8 +243,10 @@ function setupUpdate({ getWindow, tm, onBeforeExit }) {
       const out = path.join(dir, ready.name);
       await fsp.copyFile(ready.path, out);
       await fsp.rm(ready.path, { force: true }).catch(() => {});
+      const back = ready.rollback;
       ready = null;
-      return { done: 'flatpak', path: out, command: `flatpak install --user -y "${out}"` };
+      // înapoi la un pachet din afara depozitului semnat: întâi dezinstalarea (setările și fișierele rămân)
+      return { done: 'flatpak', path: out, rollback: back, command: back ? core.flatpakCommands.backBundle(out) : `flatpak install --user -y "${out}"` };
     }
     return { done: 'page' };
   });

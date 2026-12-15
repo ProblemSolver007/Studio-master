@@ -895,6 +895,7 @@ async function openWithUpdate(c, opts = {}) {
       },
       async updateInstall() {
         log.push('install');
+        if (o.prev && o.prev.kind === 'flatpak') return { done: 'flatpak', rollback: true, path: '/home/u/Downloads/Studio-Master-1.46.1-x86_64.flatpak', command: 'flatpak uninstall --user -y ro.oni.StudioMaster && flatpak install --user -y "/home/u/Downloads/Studio-Master-1.46.1-x86_64.flatpak"' };
         if (o.kind === 'flatpak') return { done: 'flatpak', path: '/home/u/Downloads/Studio-Master-9.0.0-x86_64.flatpak', command: 'flatpak install --user -y "/home/u/Downloads/Studio-Master-9.0.0-x86_64.flatpak"' };
         if (o.badSha) throw new Error('amprenta nu se potrivește');
         return { done: 'restart' };
@@ -902,7 +903,30 @@ async function openWithUpdate(c, opts = {}) {
       updateCancel() { log.push('cancel'); },
       updateOpenPage(u) { log.push('page:' + u); },
       updateShowFile(f) { log.push('show:' + f); },
+      onUpdateProgress(cb) { window.__updProg = cb; },
+      // versiunea de dinainte (1.47): o.prev = 'none' | 'fail' | {kind, command, bundle}
+      async updatePrevious() {
+        log.push('previous');
+        if (o.prev === 'fail') throw new Error('fără internet');
+        if (o.prev === 'none') return { ok: false, error: 'none', current: '1.47.0' };
+        const pv = o.prev || {};
+        const kind = pv.kind || 'appimage';
+        const name = kind === 'flatpak' ? 'Studio-Master-1.46.1-x86_64.flatpak' : 'Studio-Master-1.46.1-x86_64.AppImage';
+        return { ok: true, version: '1.46.1', current: '1.47.0', kind, page: 'https://github.com/ProblemSolver007/Studio-master/releases/tag/v1.46.1', asset: pv.command ? null : { name, size: 5 * 1048576, rollback: true }, command: pv.command };
+      },
     };
+    // Flatpak (1.47): actualizarea prin portal; o.portal = {done:'restart'} sau {fallback:'motiv'}
+    if (o.portal) {
+      window.__updateStub.updateFlatpak = async (v) => {
+        log.push('flatpak:' + v);
+        for (const percent of [0, 40, 80]) {
+          window.__updProg({ flatpak: true, percent });
+          await new Promise((r) => setTimeout(r, 120));
+        }
+        if (o.portal.done) window.__updProg({ flatpak: true, percent: 100, finished: true });
+        return o.portal;
+      };
+    }
   }, opts);
   const p = await ctx.newPage();
   p.errors = [];
@@ -941,29 +965,36 @@ test('Actualizarea (1.45): butonul din bară, punctul, fereastra cu ce e nou, de
   await p.ctx.close();
 });
 
-test('Actualizarea (1.45): singură o dată pe săptămână, „Sari peste” ține minte; oprită din Setări nu mai întreabă', async (c) => {
+test('Actualizarea (1.47): caută la fiecare pornire și anunță; „Sari peste” ține minte; oprită din Setări nu mai întreabă', async (c) => {
   // nu s-a mai verificat niciodată: la pornire întreabă singur (fereastra are „Sari peste versiunea asta”)
   let p = await openWithUpdate(c, {});
   await p.evaluate(() => window.app.updater.startup(0));
   await p.locator('[data-role="upd-skip"]').waitFor({ timeout: 3000 });
+  await p.locator('[data-role="upd-later"]').click();
+  await p.ctx.close();
+  // verificat acum un minut și apăsat „Mai târziu”: la pornirea următoare anunță din nou (1.47: la fiecare pornire)
+  p = await openWithUpdate(c, { settings: { update: { auto: true, last: Date.now() - 60000 } } });
+  await p.evaluate(() => window.app.updater.startup(0));
+  await p.locator('[data-role="upd-dialog"]').waitFor({ timeout: 3000 });
+  assert.match(await p.locator('[data-role="upd-dialog"]').textContent(), /Versiunea 9\.0\.0 e gata de instalat/);
   await p.locator('[data-role="upd-skip"]').click();
   const s = await p.evaluate(() => JSON.parse(localStorage.getItem('studio-master.settings.v1')).update);
   assert.equal(s.skip, '9.0.0');
   assert.ok(Date.now() - s.last < 60000);
   await p.ctx.close();
-  // verificat acum 8 zile, dar versiunea a fost sărită: întreabă GitHub, nu deschide fereastra
+  // versiunea a fost sărită: întreabă GitHub, nu deschide fereastra, dar punctul de pe buton se vede
   const old = Date.now() - 8 * 86400000;
-  p = await openWithUpdate(c, { settings: { update: { auto: true, last: old, skip: '9.0.0' } } });
+  p = await openWithUpdate(c, { settings: { update: { auto: true, last: Date.now() - 60000, skip: '9.0.0' } } });
   await p.evaluate(() => window.app.updater.startup(0));
   await p.waitForFunction(() => window.__updLog.includes('check'));
   await p.waitForTimeout(300);
   assert.equal(await p.locator('[data-role="upd-dialog"]').count(), 0);
+  assert.equal(await p.locator('.upd-dot').isVisible(), true, 'punctul pentru versiunea sărită');
   await p.ctx.close();
-  // verificat acum 2 zile: nu întreabă deloc
-  p = await openWithUpdate(c, { settings: { update: { auto: true, last: Date.now() - 2 * 86400000 } } });
+  // o versiune și mai nouă decât cea sărită: anunță din nou
+  p = await openWithUpdate(c, { version: '9.1.0', settings: { update: { auto: true, last: Date.now() - 60000, skip: '9.0.0' } } });
   await p.evaluate(() => window.app.updater.startup(0));
-  await p.waitForTimeout(400);
-  assert.deepEqual(await p.evaluate(() => window.__updLog), []);
+  await p.locator('[data-role="upd-dialog"]').waitFor({ timeout: 3000 });
   await p.ctx.close();
   // oprită din Setări: nici după o lună
   p = await openWithUpdate(c, { settings: { update: { auto: true, last: old } } });
@@ -976,7 +1007,7 @@ test('Actualizarea (1.45): singură o dată pe săptămână, „Sari peste” �
   assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('studio-master.settings.v1')).update.auto), false);
   await p.evaluate(() => window.app.updater.startup(0));
   await p.waitForTimeout(400);
-  assert.deepEqual(await p.evaluate(() => window.__updLog), []);
+  assert.deepEqual(await p.evaluate(() => window.__updLog), ['previous'], 'Setările întreabă doar de versiunea de dinainte; pornirea nu mai întreabă');
   // butonul din Setări: întreabă oricum; cu ultima versiune spune asta
   await p.ctx.close();
   p = await openWithUpdate(c, { newer: false, version: '1.45.0', settings: { update: { auto: false } } });
@@ -986,7 +1017,7 @@ test('Actualizarea (1.45): singură o dată pe săptămână, „Sari peste” �
   await p.ctx.close();
 });
 
-test('Actualizarea (1.45): cu modificări nesalvate cere salvarea; amprenta greșită oprește; Flatpak dă comanda; fără fișier deschide pagina', async (c) => {
+test('Actualizarea (1.45, 1.47): cu modificări nesalvate cere salvarea; amprenta greșită oprește; Flatpak prin portal sau cu comanda; fără fișier deschide pagina', async (c) => {
   let p = await openWithUpdate(c, { settings: { update: { auto: false } } });
   await c.load(p, makeWav(2));
   await p.evaluate(() => window.app.editor.normalize && window.app.editor.normalize());
@@ -1013,6 +1044,26 @@ test('Actualizarea (1.45): cu modificări nesalvate cere salvarea; amprenta gre�
   assert.ok((await p.evaluate(() => window.__updLog)).includes('show:/home/u/Downloads/Studio-Master-9.0.0-x86_64.flatpak'));
   await p.ctx.close();
 
+  // Flatpak din depozitul semnat (1.47): portalul aduce versiunea, fără descărcarea pachetului și fără comenzi
+  p = await openWithUpdate(c, { kind: 'flatpak', portal: { done: 'restart', version: '9.0.0' }, settings: { update: { auto: false } } });
+  await p.locator('[data-action="update"]').click();
+  assert.match(await p.locator('[data-role="upd-msg"]').textContent(), /depozitul Flatpak/);
+  await p.locator('[data-role="upd-go"]').click();
+  await p.waitForFunction(() => /Flatpak aduce versiunea nouă: 40%/.test(document.querySelector('[data-role="upd-progress"]').textContent));
+  await p.waitForFunction(() => /se repornește cu versiunea 9\.0\.0/.test(document.querySelector('[data-role="upd-progress"]').textContent));
+  assert.equal(await p.evaluate(() => document.querySelector('[data-role="upd-fill"]').style.width), '100%');
+  assert.deepEqual(await p.evaluate(() => window.__updLog), ['check', 'flatpak:9.0.0'], 'fără descărcare');
+  assert.equal(await p.locator('[data-role="upd-cmd"]').count(), 0);
+  await p.ctx.close();
+  // portalul nu merge (de ex. refuzat): drumul vechi, cu motivul spus
+  p = await openWithUpdate(c, { kind: 'flatpak', portal: { fallback: 'refuzat de sistem' }, settings: { update: { auto: false } } });
+  await p.locator('[data-action="update"]').click();
+  await p.locator('[data-role="upd-go"]').click();
+  await p.locator('[data-role="upd-cmd"]').waitFor({ timeout: 5000 });
+  assert.match(await p.locator('[data-role="upd-why"]').textContent(), /prin Flatpak nu a mers \(refuzat de sistem\)/);
+  assert.deepEqual(await p.evaluate(() => window.__updLog), ['check', 'flatpak:9.0.0', 'download:Studio-Master-9.0.0-x86_64.AppImage:9.0.0', 'install', 'show:/home/u/Downloads/Studio-Master-9.0.0-x86_64.flatpak']);
+  await p.ctx.close();
+
   p = await openWithUpdate(c, { noAsset: true, settings: { update: { auto: false } } });
   await p.locator('[data-action="update"]').click();
   assert.equal(await p.locator('[data-role="upd-go"]').textContent(), 'Deschide pagina');
@@ -1020,6 +1071,92 @@ test('Actualizarea (1.45): cu modificări nesalvate cere salvarea; amprenta gre�
   await p.waitForFunction(() => window.__updLog.some((x) => x.startsWith('page:https://github.com/ProblemSolver007/')));
   assert.equal(await p.locator('[data-role="upd-dialog"]').count(), 0);
   assert.deepEqual(p.errors, []);
+  await p.ctx.close();
+});
+
+const updSettings = (p) => p.evaluate(() => JSON.parse(localStorage.getItem('studio-master.settings.v1')).update);
+async function openBack(p) {
+  await p.locator('[data-action="settings"]').click();
+  const row = p.locator('[data-role="update-prev"]');
+  await row.scrollIntoViewIfNeeded();
+  await p.waitForFunction(() => !/se caută/.test(document.querySelector('[data-role="update-prev"]').textContent));
+  return row;
+}
+
+test('Înapoi la versiunea de dinainte (1.47): AppImage / Windows — un clic, descarcă versiunea veche și nu mai anunță versiunea lăsată', async (c) => {
+  const p = await openWithUpdate(c, { settings: { update: { auto: false } } });
+  const row = await openBack(p);
+  assert.equal(await row.textContent(), 'Versiunea de dinainte: 1.46.1');
+  const back = p.locator('[data-role="update-back"]');
+  assert.equal(await back.textContent(), 'Întoarce-te la 1.46.1');
+  await back.click();
+  const d = p.locator('[data-role="upd-dialog"]');
+  await d.waitFor({ timeout: 3000 });
+  assert.match(await d.textContent(), /Te întorci la 1\.46\.1\? Tu ai 1\.47\.0\./);
+  assert.match(await p.locator('[data-role="upd-msg"]').textContent(), /descarcă 1\.46\.1 de pe GitHub și se repornește\. Setările și fișierele tale rămân\. Nu te mai anunță de 1\.47\.0/);
+  assert.equal(await p.locator('.upd-modal .modal-head').textContent(), 'Întoarcerea la versiunea de dinainte');
+  assert.equal(await p.locator('[data-role="upd-notes"]').count(), 0);
+  assert.equal(await p.locator('[data-role="upd-skip"]').count(), 0);
+  assert.equal(await p.locator('[data-role="upd-later"]').textContent(), 'Renunță');
+  await p.locator('[data-role="upd-go"]').click();
+  await p.waitForFunction(() => /se repornește cu versiunea 1\.46\.1/.test(document.querySelector('[data-role="upd-progress"]').textContent));
+  assert.deepEqual(await p.evaluate(() => window.__updLog), ['previous', 'download:Studio-Master-1.46.1-x86_64.AppImage:1.46.1', 'install']);
+  assert.equal((await updSettings(p)).skip, '1.47.0', 'versiunea lăsată nu mai e anunțată la pornire');
+  assert.deepEqual(p.errors, []);
+  await p.ctx.close();
+});
+
+test('Înapoi la versiunea de dinainte (1.47): Flatpak — comanda din depozit (și actualizările oprite), pachetul vechi, sau nimic', async (c) => {
+  const CMD = 'flatpak update --user -y --commit=' + 'a'.repeat(64) + ' ro.oni.StudioMaster && flatpak mask --user ro.oni.StudioMaster';
+  let p = await openWithUpdate(c, { kind: 'flatpak', portal: { done: 'restart' }, prev: { kind: 'flatpak', command: CMD }, settings: { update: { auto: false } } });
+  await openBack(p);
+  await p.locator('[data-role="update-back"]').click();
+  assert.match(await p.locator('[data-role="upd-msg"]').textContent(), /Flatpak nu lasă un program să coboare singur/);
+  await p.locator('[data-role="upd-go"]').click();
+  await p.locator('[data-role="upd-cmd"]').waitFor({ timeout: 3000 });
+  assert.equal(await p.locator('[data-role="upd-cmd"]').textContent(), CMD);
+  assert.match(await p.locator('[data-role="upd-msg"]').textContent(), /programul poate rămâne deschis/);
+  assert.deepEqual(await p.evaluate(() => window.__updLog), ['previous'], 'fără descărcare și fără portal');
+  const st = await updSettings(p);
+  assert.equal(st.skip, '1.47.0');
+  assert.equal(st.masked, '1.46.1');
+  await p.ctx.close();
+  // versiunea de dinainte nu e în depozit: pachetul vechi, cu dezinstalarea întâi
+  p = await openWithUpdate(c, { kind: 'flatpak', portal: { done: 'restart' }, prev: { kind: 'flatpak' }, settings: { update: { auto: false } } });
+  await openBack(p);
+  await p.locator('[data-role="update-back"]').click();
+  await p.locator('[data-role="upd-go"]').click();
+  await p.locator('[data-role="upd-cmd"]').waitFor({ timeout: 5000 });
+  assert.match(await p.locator('[data-role="upd-cmd"]').textContent(), /^flatpak uninstall --user -y ro\.oni\.StudioMaster && flatpak install --user -y "/);
+  assert.match(await p.locator('[data-role="upd-msg"]').textContent(), /Pachetul 1\.46\.1 e în Descărcări\. Închide programul/);
+  assert.deepEqual(await p.evaluate(() => window.__updLog), ['previous', 'download:Studio-Master-1.46.1-x86_64.flatpak:1.46.1', 'install', 'show:/home/u/Downloads/Studio-Master-1.46.1-x86_64.flatpak']);
+  await p.ctx.close();
+  // nimic înainte, sau fără internet: butonul nu apare
+  for (const [prev, re] of [['none', /nu e pe GitHub/], ['fail', /nu pot întreba GitHub acum/]]) {
+    p = await openWithUpdate(c, { prev, settings: { update: { auto: false } } });
+    const row = await openBack(p);
+    assert.match(await row.textContent(), re);
+    assert.equal(await p.locator('[data-role="update-back"]').isHidden(), true);
+    await p.ctx.close();
+  }
+});
+
+test('Înapoi la versiunea de dinainte (1.47): după întoarcerea Flatpak, actualizarea dă comanda care pornește iar actualizările', async (c) => {
+  // masked = versiunea la care te-ai întors (1.45.0, cât rulează acum): actualizările Flatpak sunt oprite
+  let p = await openWithUpdate(c, { kind: 'flatpak', portal: { done: 'restart' }, settings: { update: { auto: false, masked: '1.45.0' } } });
+  await p.locator('[data-action="update"]').click();
+  await p.locator('[data-role="upd-go"]').click();
+  await p.locator('[data-role="upd-cmd"]').waitFor({ timeout: 3000 });
+  assert.equal(await p.locator('[data-role="upd-cmd"]').textContent(), 'flatpak mask --user --remove ro.oni.StudioMaster && flatpak update --user -y ro.oni.StudioMaster');
+  assert.match(await p.locator('[data-role="upd-msg"]').textContent(), /actualizările Flatpak au fost oprite\. Ca să le pornești din nou și să iei versiunea 9\.0\.0/);
+  assert.deepEqual(await p.evaluate(() => window.__updLog), ['check'], 'nu încearcă portalul (ar spune „nimic nou”)');
+  await p.ctx.close();
+  // rulează deja o versiune mai nouă decât cea la care te-ai întors: actualizările merg iar, prin portal
+  p = await openWithUpdate(c, { kind: 'flatpak', portal: { done: 'restart' }, settings: { update: { auto: false, masked: '1.44.0' } } });
+  await p.locator('[data-action="update"]').click();
+  await p.locator('[data-role="upd-go"]').click();
+  await p.waitForFunction(() => window.__updLog.includes('flatpak:9.0.0'));
+  assert.equal((await updSettings(p)).masked, null);
   await p.ctx.close();
 });
 

@@ -1,7 +1,7 @@
 {
   "name": "studio-master",
   "productName": "Studio Master",
-  "version": "1.46.1",
+  "version": "1.47.0",
   "description": "Editor audio pentru fișiere audio: editare pe un fișier și multitrack.",
   "author": {
     "name": "Oni",
@@ -46,6 +46,7 @@
       "lv2.js",
       "update.js",
       "updatecore.js",
+      "flatpakupdate.js",
       "renderer/**/*",
       "!renderer/vendor/**",
       "package.json"

@@ -29,6 +29,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
   const crypto = require('node:crypto');
   const NEW = Buffer.concat([Buffer.from('#!/bin/sh\necho programul nou\n'), crypto.randomBytes(3 * 1048576)]);
   const OLD = Buffer.from('#!/bin/sh\necho programul vechi\n');
+  const BACK = Buffer.concat([Buffer.from('#!/bin/sh\necho versiunea de dinainte\n'), crypto.randomBytes(1048576)]); // 1.47: întoarcerea
   const fakeApp = path.join(work, 'Studio-Master.AppImage');
   fs.writeFileSync(fakeApp, OLD, { mode: 0o755 });
   const gh = { mode: 'none', hits: [] };
@@ -42,6 +43,16 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
       r.writeHead(200, { 'Content-Type': 'application/json' });
       return r.end(JSON.stringify({ tag_name: 'v99.0.0', html_url: 'https://github.com/ProblemSolver007/Studio-master/releases/tag/v99.0.0', body: '## Ce e nou\n- **teste**', assets: [asset(name, NEW.length), asset(name + '.sha256', 90), asset('Studio-Master-99.0.0-Windows-x64.zip', 10)] }));
     }
+    // 1.47: lista versiunilor (pentru „versiunea de dinainte”)
+    const bname = 'Studio-Master-1.46.9-x86_64.AppImage';
+    if (q.url === '/releases') {
+      const asset = (n, size) => ({ name: n, size, browser_download_url: `${base}/dl/${n}` });
+      const rel = (v, assets, extra = {}) => ({ tag_name: 'v' + v, html_url: `https://github.com/ProblemSolver007/Studio-master/releases/tag/v${v}`, assets, ...extra });
+      r.writeHead(200, { 'Content-Type': 'application/json' });
+      return r.end(JSON.stringify([rel('99.0.0', [asset(name, NEW.length), asset(name + '.sha256', 90)]), rel(pkg.version, []), rel('1.46.95', [asset('Studio-Master-1.46.95-x86_64.AppImage', 5), asset('Studio-Master-1.46.95-x86_64.AppImage.sha256', 5)], { draft: true }), rel('1.46.9', [asset(bname, BACK.length), asset(bname + '.sha256', 90)]), rel('1.44.0', [asset('Studio-Master-1.44.0-x86_64.AppImage', 5), asset('Studio-Master-1.44.0-x86_64.AppImage.sha256', 5)])]));
+    }
+    if (q.url === `/dl/${bname}.sha256`) { r.writeHead(200); return r.end(`${crypto.createHash('sha256').update(BACK).digest('hex')}  ${bname}\n`); }
+    if (q.url === `/dl/${bname}`) { r.writeHead(200, { 'Content-Length': BACK.length }); return r.end(BACK); }
     if (q.url === `/dl/${name}.sha256`) {
       const h = crypto.createHash('sha256').update(gh.mode === 'bad' ? OLD : NEW).digest('hex');
       r.writeHead(200); return r.end(`${h}  ${name}\n`);
@@ -211,6 +222,27 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
     assert.ok(fs.statSync(fakeApp).mode & 0o100, 'și se poate porni (executabil)');
     assert.deepEqual(fs.readdirSync(work).filter((f) => f.startsWith('.')), [], 'fără fișiere temporare lângă program');
     assert.deepEqual(fs.readdirSync(path.join(profile, 'actualizari')), [], 'descărcarea a fost ștearsă după instalare');
+    await win.keyboard.press('Escape');
+  });
+
+  await test('întoarcerea (1.47): Setări → „Go back to 1.46.9” — descarcă versiunea de dinainte, o verifică și înlocuiește programul', async () => {
+    const prev = await win.evaluate(() => window.studio.updatePrevious());
+    assert.equal(prev.ok, true); assert.equal(prev.version, '1.46.9'); assert.equal(prev.kind, 'appimage'); assert.equal(prev.asset.rollback, true);
+    await win.locator('[data-action="settings"]').click();
+    const back = win.locator('[data-role="update-back"]');
+    await back.scrollIntoViewIfNeeded();
+    await win.waitForFunction(() => document.querySelector('[data-role="update-back"]') && !document.querySelector('[data-role="update-back"]').disabled, null, { timeout: 10000 });
+    assert.equal(await win.locator('[data-role="update-prev"]').textContent(), 'Previous version: 1.46.9');
+    assert.equal(await back.textContent(), 'Go back to 1.46.9');
+    await back.click();
+    await win.locator('[data-role="upd-dialog"]').waitFor({ timeout: 10000 });
+    assert.match(await win.locator('[data-role="upd-dialog"]').textContent(), /Go back to 1\.46\.9\? You have /);
+    await win.locator('[data-role="upd-go"]').click();
+    await win.waitForFunction(() => /restarts with version 1\.46\.9/.test(document.querySelector('[data-role="upd-progress"]').textContent), null, { timeout: 20000 });
+    assert.ok(fs.readFileSync(fakeApp).equals(BACK), 'programul a fost înlocuit cu versiunea de dinainte');
+    const s = await win.evaluate(() => JSON.parse(localStorage.getItem('studio-master.settings.v1') || '{}').update || {});
+    assert.equal(s.skip, pkg.version, 'versiunea lăsată nu mai e anunțată');
+    await win.keyboard.press('Escape');
     await win.keyboard.press('Escape');
   });
 

@@ -38,11 +38,11 @@ import { HelpMode } from './ui/helpmode.js';
 import { exampleById, readExample } from './ui/examples.js';
 import { Organizer } from './ui/organizer.js';
 import { Lv2Plugins } from './ui/lv2fx.js';
-import { Updater, updateSettings } from './ui/updater.js';
+import { Updater, updateSettings, updateAvailable } from './ui/updater.js';
 import { themeWorkshop } from './ui/themeworkshop.js';
 import { _t, lang, LANGS } from './i18n.js';
 
-const VERSION = '1.46.1';
+const VERSION = '1.47.0';
 
 class App {
   constructor() {
@@ -123,7 +123,7 @@ class App {
     this.updateTitle();
     this.startAutosave();
     this.checkRecovery();
-    this.updater.startup(); // o dată pe săptămână: e o versiune nouă? (se oprește din Setări)
+    this.updater.startup(); // la fiecare pornire: e o versiune nouă? (se oprește din Setări)
     // aparatele audio (1.17): le recunoaște, trece singur pe cele conectate acum, anunță schimbările
     onDevicesChange((r) => this.onDevices(r));
     startDevices();
@@ -705,6 +705,26 @@ class App {
   }
 
   /** Secțiunea „Aspect” din Setări: se vede pe loc; `draft` se salvează doar la „Salvează”. */
+  /** Setări → Actualizări: „Versiunea de dinainte: X” și „Întoarce-te la X” (1.47, varianta A aleasă de proprietar). */
+  previousRow() {
+    if (!updateAvailable()) return null;
+    let prev = null;
+    const text = h('span', { 'data-role': 'update-prev' }, _t('Versiunea de dinainte: se caută…'));
+    const btn = h('button', { type: 'button', class: 'btn small primary', 'data-role': 'update-back', disabled: true, onClick: () => this.updater.rollback(prev) }, _t('Întoarce-te la versiunea de dinainte'));
+    this.updater.previous().then((p) => {
+      if (p && p.ok) {
+        prev = p;
+        text.textContent = _t('Versiunea de dinainte: {0}', p.version);
+        btn.textContent = _t('Întoarce-te la {0}', p.version);
+        btn.disabled = false;
+      } else {
+        text.textContent = p ? _t('Versiunea de dinainte: nu e pe GitHub') : _t('Versiunea de dinainte: nu pot întreba GitHub acum');
+        btn.hidden = true;
+      }
+    });
+    return h('div', { class: 'field' }, text, btn);
+  }
+
   appearanceSection(draft) {
     const preview = () => applyTheme(draft);
     // temele (1.17): două secțiuni, Modern și Clasic, cu câte o carte pentru fiecare temă (o mică previzualizare)
@@ -1111,8 +1131,9 @@ class App {
         h('p', { class: 'muted' }, _t('Toate fișierele se convertesc automat la această rată. Schimbarea se aplică după repornirea programului.')),
         h('h3', {}, _t('Actualizări')),
         h('div', { class: 'field' }, h('span', {}, _t('Versiunea ta: {0}', VERSION)), h('button', { type: 'button', class: 'btn small', 'data-role': 'update-now', onClick: () => this.updater.check() }, _t('Caută o versiune nouă'))),
-        h('label', { class: 'check' }, updAuto, h('span', {}, _t('Caută singur, o dată pe săptămână, și întreabă-mă dacă vreau versiunea nouă'))),
-        h('p', { class: 'muted' }, _t('Programul întreabă doar pagina lui de pe GitHub care e ultima versiune; nu trimite nimic despre tine sau despre fișierele tale.')),
+        this.previousRow(),
+        h('label', { class: 'check' }, updAuto, h('span', {}, _t('Caută singur la fiecare pornire și anunță-mă când e o versiune nouă'))),
+        h('p', { class: 'muted' }, _t('Programul întreabă doar pagina lui de pe GitHub care sunt versiunile; nu trimite nimic despre tine sau despre fișierele tale.')),
         h('h3', {}, _t('Bare de butoane')),
         h(
           'div',
