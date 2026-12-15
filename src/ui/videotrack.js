@@ -648,21 +648,29 @@ export class VideoTrack {
     const link = this.linkedClip();
     const clip0 = link ? link.clip.start : 0;
     const x0 = e.clientX;
+    const sx0 = mt.scrollX;
+    const r0 = this.canvas.getBoundingClientRect();
     let moved = false;
+    let last = null;
+    // derularea lină la margini (1.45.1): clipul merge cu vederea
+    const edge = mt.edgeScroller ? mt.edgeScroller(() => last && move(last)) : null;
     this.canvas.setPointerCapture(e.pointerId);
     this.canvas.style.cursor = 'grabbing';
     const snapPts = [0, mt.cursor, ...(mt.project.markers || []).map((m) => m.pos)];
     const move = (ev) => {
-      let s = Math.max(0, start0 + (ev.clientX - x0) / mt.pps);
+      let s = Math.max(0, start0 + (ev.clientX - x0) / mt.pps + (mt.scrollX - sx0));
       // lipire de cursor, de început și de markere (la 8 px)
       for (const p of snapPts) if (Math.abs((s - p) * mt.pps) < 8) s = p;
       if (!moved && Math.abs(ev.clientX - x0) < 3) return;
       moved = true;
+      last = ev;
+      if (edge) edge.update(ev.clientX - r0.left);
       v.start = s;
       if (link) link.clip.start = Math.max(0, clip0 + (s - start0));
       mt.draw();
     };
     const up = () => {
+      if (edge) edge.stop();
       this.canvas.removeEventListener('pointermove', move);
       this.canvas.removeEventListener('pointerup', up);
       this.canvas.removeEventListener('pointercancel', up);

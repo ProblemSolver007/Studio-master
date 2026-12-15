@@ -787,16 +787,18 @@ test('Ghidul (1.44): fiecare punct are animația lui (cameră, cursor, chenar, t
   await q.close();
 });
 
-test('Stilurile (1.45): 20 de teme, cu numele nostru și „în stilul …” dedesubt; alese, se văd și rămân după repornire', async (c) => {
+test('Stilurile (1.45, 1.46): 56 de stiluri, cu numele nostru și „în stilul …” dedesubt; alese, se văd și rămân după repornire', async (c) => {
   const p = await c.open('ro');
   await p.locator('[data-action="settings"]').click();
-  const grid = p.locator('[data-role="themes-style"]');
+  assert.equal(await p.locator('[data-theme^="style:"]').count(), 56);
+  await p.locator('[data-role="theme-group-os"]').click();
+  const grid = p.locator('[data-role="themes-os"]');
   await grid.scrollIntoViewIfNeeded();
-  assert.equal(await grid.locator('.theme-card').count(), 20);
+  assert.equal(await grid.locator('.theme-card').count(), 18);
   const xp = grid.locator('[data-theme="style:sxp"]');
   assert.equal(await xp.locator('.tc-name').textContent(), 'Câmpie albastră');
   assert.equal(await xp.locator('.tc-like').textContent(), 'Windows XP');
-  assert.equal(await grid.locator('[data-theme="style:sspot"] .tc-like').textContent(), 'Spotify');
+  assert.equal(await p.locator('[data-theme="style:sspot"] .tc-like').textContent(), 'Spotify');
   // ales: se vede pe loc (fundalul și culoarea lui; rândurile de culoare și fundal se ascund)
   await xp.click();
   assert.equal(await p.evaluate(() => document.documentElement.dataset.style), 'sxp');
@@ -807,8 +809,9 @@ test('Stilurile (1.45): 20 de teme, cu numele nostru și „în stilul …” de
   // un stil clasic (98): pe baza ferestrelor clasice
   await grid.locator('[data-theme="style:s98"]').click();
   assert.equal(await p.evaluate(() => document.documentElement.dataset.mode), 'classic');
-  // altul, salvat; după repornire rămâne
-  await grid.locator('[data-theme="style:sfl"]').click();
+  // altul (din grupa „Programe audio”), salvat; după repornire rămâne
+  await p.locator('[data-role="theme-group-audio"]').click();
+  await p.locator('[data-theme="style:sfl"]').click();
   await p.locator('.modal-foot .primary').click();
   await p.reload();
   await p.waitForFunction(() => window.app && window.app.editor);
@@ -816,10 +819,58 @@ test('Stilurile (1.45): 20 de teme, cu numele nostru și „în stilul …” de
   assert.equal(await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()), '#ff9a2e');
   // înapoi la o temă obișnuită: stilul dispare
   await p.locator('[data-action="settings"]').click();
+  await p.locator('[data-role="theme-group-mdark"]').click();
   await p.locator('[data-role="mode-dark"]').click();
   assert.equal(await p.evaluate(() => document.documentElement.dataset.style || ''), '');
   assert.equal(await p.locator('[data-role="accent-row"]').isHidden(), false);
   assert.deepEqual(p.errors, []);
+});
+
+test('Temele în grupe (1.46, varianta A): 9 grupe care se strâng (prima, „Temele mele”); se deschide doar una, la început cea cu tema ta', async (c) => {
+  const p = await c.open('ro');
+  await p.locator('[data-action="settings"]').click();
+  const heads = p.locator('.tg-head');
+  assert.equal(await heads.count(), 9);
+  const names = await p.locator('.tg-name').allTextContents();
+  assert.deepEqual(names, ['Temele mele', 'Moderne închise', 'Moderne deschise', 'Clasice', 'Sisteme de operare', 'Programe audio', 'Programe video', 'Alte aplicații', 'Alte stiluri']);
+  const counts = (await p.locator('.tg-count').allTextContents()).map(Number);
+  assert.deepEqual(counts, [0, 13, 10, 18, 18, 12, 10, 8, 8]);
+  const open = () => p.evaluate(() => [...document.querySelectorAll('.theme-group.open')].map((g) => g.dataset.group));
+  // tema implicită e „Închisă” → e deschisă grupa „Moderne închise”; restul arată doar câteva miniaturi
+  assert.deepEqual(await open(), ['mdark']);
+  assert.equal(await p.locator('[data-role="mode-dark"]').isVisible(), true);
+  assert.equal(await p.locator('[data-theme="style:sxp"]').isVisible(), false);
+  assert.equal(await p.locator('.theme-group[data-group="video"] .tg-mini').count(), 5);
+  assert.ok((await p.locator('.theme-group[data-group="video"] .tg-mini svg').count()) === 5, 'miniaturile au desenul temei');
+  // altă grupă: se deschide ea, se închide cealaltă
+  await p.locator('[data-role="theme-group-more"]').click();
+  assert.deepEqual(await open(), ['more']);
+  assert.equal(await p.locator('[data-role="theme-group-more"]').getAttribute('aria-expanded'), 'true');
+  assert.equal(await p.locator('[data-theme="style:shc"]').isVisible(), true);
+  // a doua apăsare o strânge
+  await p.locator('[data-role="theme-group-more"]').click();
+  assert.deepEqual(await open(), []);
+  // aleasă o temă dintr-o grupă, salvată: data viitoare se deschide grupa ei
+  await p.locator('[data-role="theme-group-video"]').click();
+  await p.locator('[data-theme="style:sobs"]').click();
+  await p.locator('.modal-foot .primary').click();
+  await p.waitForFunction(() => !document.querySelector('.modal-back'));
+  await p.locator('[data-action="settings"]').click();
+  assert.deepEqual(await open(), ['video']);
+  assert.equal(await p.locator('[data-theme="style:sobs"]').getAttribute('aria-pressed'), 'true');
+  // și o temă clasică
+  await p.locator('[data-role="theme-group-classic"]').click();
+  await p.locator('[data-role="mode-classic"]').click();
+  await p.locator('.modal-foot .primary').click();
+  await p.waitForFunction(() => !document.querySelector('.modal-back'));
+  await p.locator('[data-action="settings"]').click();
+  assert.deepEqual(await open(), ['classic']);
+  // în engleză: numele grupelor traduse
+  const q = await c.open('en');
+  await q.locator('[data-action="settings"]').click();
+  assert.deepEqual(await q.locator('.tg-name').allTextContents(), ['My themes', 'Modern dark', 'Modern light', 'Classic', 'Operating systems', 'Audio programs', 'Video programs', 'Other apps', 'Other styles']);
+  assert.deepEqual(p.errors, []);
+  assert.deepEqual(q.errors, []);
 });
 
 // Actualizarea (1.45): în browser, procesul principal e înlocuit de un „stub” care se comportă ca GitHub.
@@ -975,6 +1026,320 @@ test('Actualizarea (1.45): cu modificări nesalvate cere salvarea; amprenta gre�
 test('Actualizarea (1.45): fără proces principal (în browser) butonul nu apare', async (c) => {
   const p = await c.open('ro');
   assert.equal(await p.locator('[data-action="update"]').isHidden(), true);
+});
+
+// ------------------------------------------------------------------ derularea la margini și zoom out (1.45.1)
+/** Multitrack cu un singur fișier lung (mono, 8 kHz, ca să fie mic). */
+async function mtWithLongClip(c, sec) {
+  const p = await c.open('ro');
+  await p.locator('.tab[data-tab="multitrack"]').click(); await p.waitForTimeout(400);
+  const [chooser] = await Promise.all([p.waitForEvent('filechooser'), p.locator('[data-action="mt-import"]').first().click()]);
+  await chooser.setFiles([{ name: 'lung.wav', mimeType: 'audio/wav', buffer: makeWav(sec, { sr: 8000, ch: 1, freq: 220 }) }]);
+  // la altă frecvență decât a proiectului, programul întreabă dacă îl convertește: da
+  for (let i = 0; i < 60; i++) {
+    if (await p.evaluate(() => window.app.multitrack.project.tracks.some((t) => t.clips.length))) break;
+    const ok = p.locator('.modal-back .modal-foot .primary');
+    if (await ok.count()) await ok.first().click();
+    await p.waitForTimeout(250);
+  }
+  await p.waitForFunction(() => window.app.multitrack.project.tracks.some((t) => t.clips.length), null, { timeout: 15000 });
+  await p.waitForTimeout(300);
+  return p;
+}
+const mtState = (p) => p.evaluate(() => { const m = window.app.multitrack; const cl = m.project.tracks.find((t) => t.clips.length).clips[0]; return { sx: m.scrollX, sel: m.sel && [...m.sel], start: cl.start, pps: m.pps }; });
+
+test('Derularea la margini (1.45.1): Editor — mouse-ul nemișcat la margine (dreapta, apoi stânga): vederea curge, selecția ține pasul, apoi se oprește', async (c) => {
+  const p = await c.open('ro');
+  await c.load(p, makeWav(60, { sr: 8000, ch: 1, freq: 220 }), 'lung.wav');
+  await p.evaluate(() => { const d = window.app.editor; d.setViewFrames(20 * 8000, 25 * 8000); });
+  const box = await p.locator('.wave-canvas').boundingBox();
+  const y = box.y + box.height / 2;
+  const st = () => p.evaluate(() => { const d = window.app.editor; return { s: d.scrollF, a: d.selA, b: d.selB }; });
+  await p.mouse.move(box.x + box.width / 2, y); await p.mouse.down();
+  await p.mouse.move(box.x + box.width - 3, y, { steps: 5 });
+  await p.waitForTimeout(150);
+  const s1 = await st();
+  await p.waitForTimeout(600); // mouse-ul stă pe loc
+  const s2 = await st();
+  assert.ok(s2.s - s1.s > 0.5 * 8000, `în dreapta a derulat ${(s2.s - s1.s) / 8000} s`);
+  assert.ok(s2.b > s1.b, 'selecția crește odată cu vederea');
+  await p.mouse.move(box.x + 3, y, { steps: 8 });
+  await p.waitForTimeout(150);
+  const s3 = await st();
+  await p.waitForTimeout(600);
+  const s4 = await st();
+  assert.ok(s3.s - s4.s > 0.5 * 8000, `în stânga a derulat ${(s3.s - s4.s) / 8000} s`);
+  assert.ok(s4.b < s3.b, 'capătul selecției merge spre stânga odată cu vederea: ' + JSON.stringify({ s3, s4 }));
+  // dincolo de margine merge mai repede; ajunge la începutul fișierului și se oprește acolo; selecția trece de locul apăsat
+  assert.ok(box.x > 60);
+  await p.mouse.move(box.x - 40, y, { steps: 3 });
+  await p.waitForTimeout(2500);
+  const s4b = await st();
+  assert.equal(s4b.s, 0, 'a ajuns la început ' + JSON.stringify(s4b));
+  assert.ok(s4b.a < 2 * 8000 && s4b.b === 180000, 'selecția: de lângă început până la locul apăsat ' + JSON.stringify(s4b));
+  await p.mouse.move(box.x + box.width - 3, y, { steps: 3 });
+  await p.waitForTimeout(200);
+  await p.mouse.up();
+  const s5 = await st();
+  await p.waitForTimeout(400);
+  assert.equal((await st()).s, s5.s, 'după ridicarea mouse-ului vederea stă ' + JSON.stringify(s5));
+  assert.deepEqual(p.errors, []);
+});
+
+test('Derularea la margini (1.45.1): Multitrack — selecția și mutarea clipului curg singure la margine', async (c) => {
+  const p = await mtWithLongClip(c, 60);
+  await p.evaluate(() => window.app.multitrack.setView(20, 25));
+  const cv = await p.evaluate(() => { const m = window.app.multitrack; const b = m.canvas.getBoundingClientRect(); const ti = m.project.tracks.findIndex((t) => t.clips.length); const r = m.clipRect(m.project.tracks[ti].clips[0], ti); return { x: b.left, y: b.top, w: b.width, ry: r.y, rh: r.h }; });
+  // selecție pe undă, spre dreapta, apoi spre stânga
+  const yWave = cv.y + cv.ry + cv.rh * 0.7;
+  await p.mouse.move(cv.x + cv.w / 2, yWave); await p.mouse.down();
+  await p.mouse.move(cv.x + cv.w - 3, yWave, { steps: 6 });
+  await p.waitForTimeout(150);
+  const a1 = await mtState(p);
+  await p.waitForTimeout(600);
+  const a2 = await mtState(p);
+  assert.ok(a2.sx - a1.sx > 0.5, `în dreapta a derulat ${(a2.sx - a1.sx).toFixed(2)} s`);
+  assert.ok(a2.sel[1] > a1.sel[1], 'selecția crește');
+  await p.mouse.move(cv.x + 3, yWave, { steps: 8 });
+  await p.waitForTimeout(150);
+  const a3 = await mtState(p);
+  await p.waitForTimeout(600);
+  const a4 = await mtState(p);
+  assert.ok(a3.sx - a4.sx > 0.5, `în stânga a derulat ${(a3.sx - a4.sx).toFixed(2)} s`);
+  await p.mouse.up();
+  // clipul, apucat de bara lui: merge cu vederea (mai departe decât a mers mouse-ul)
+  await p.evaluate(() => window.app.multitrack.setView(0, 5));
+  const g = await p.evaluate(() => { const m = window.app.multitrack; const ti = m.project.tracks.findIndex((t) => t.clips.length); const r = m.clipRect(m.project.tracks[ti].clips[0], ti); return { y: r.y + 5 }; });
+  const b0 = await mtState(p);
+  await p.mouse.move(cv.x + cv.w / 2, cv.y + g.y); await p.mouse.down();
+  await p.mouse.move(cv.x + cv.w - 3, cv.y + g.y, { steps: 6 });
+  await p.waitForTimeout(150);
+  const b1 = await mtState(p);
+  await p.waitForTimeout(600);
+  const b2 = await mtState(p);
+  await p.mouse.up();
+  assert.ok(b2.sx > b1.sx, 'vederea curge');
+  assert.ok(b2.start - b1.start > 0.5, `clipul a mers cu vederea: ${(b2.start - b1.start).toFixed(2)} s`);
+  // clipul e tot sub mouse: cât a curs vederea, atât s-a mutat clipul (față de cât a mers mouse-ul)
+  const mouseSec = (cv.w - 3 - cv.w / 2) / b2.pps;
+  assert.ok(Math.abs(b2.start - b0.start - (mouseSec + (b2.sx - b0.sx))) < 0.15, JSON.stringify({ b0, b2, mouseSec }));
+  // Ctrl+Z pune clipul înapoi
+  await p.keyboard.press('Control+z');
+  assert.ok(Math.abs((await mtState(p)).start - b0.start) < 1e-6);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Zoom out cu rotița (1.45.1): în Editor și în Multitrack ajunge să arate tot, de la început, oriunde e mouse-ul', async (c) => {
+  // Editor
+  const p = await c.open('ro');
+  await c.load(p, makeWav(30, { sr: 8000, ch: 1, freq: 220 }), 'z.wav');
+  const box = await p.locator('.wave-canvas').boundingBox();
+  // cazul de pe Bazzite: te uiți spre sfârșitul fișierului, cu mouse-ul în dreapta, și micșorezi
+  await p.evaluate(() => { const d = window.app.editor; d.setViewFrames(d.buf.length - 4 * 8000, d.buf.length); });
+  await p.mouse.move(box.x + box.width * 0.95, box.y + box.height / 2);
+  const mid = await p.evaluate(() => { const d = window.app.editor; return { s: d.scrollF, fpp: d.fpp, max: d.maxFpp() }; });
+  assert.ok(mid.s > 0 && mid.fpp < mid.max, JSON.stringify(mid));
+  for (let i = 0; i < 40; i++) await p.mouse.wheel(0, 100);
+  await p.waitForTimeout(100);
+  const ed = await p.evaluate(() => { const d = window.app.editor; return { s: d.scrollF, fpp: d.fpp, max: d.maxFpp(), end: d.frameAt(d.viewW), len: d.buf.length }; });
+  assert.ok(Math.abs(ed.fpp - ed.max) < 1e-6, `micșorat de tot: ${JSON.stringify(ed)}`);
+  assert.equal(ed.s, 0, 'de la început');
+  assert.equal(ed.end, ed.len, 'până la capăt');
+  // Multitrack
+  const q = await mtWithLongClip(c, 120);
+  const lanes = await q.evaluate(() => { const b = window.app.multitrack.lanes.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; });
+  // spre capătul proiectului (acolo unde rămâne și loc gol după el), cu mouse-ul în dreapta
+  await q.evaluate(() => { const m = window.app.multitrack; m.setView(140, 150); });
+  await q.mouse.move(lanes.x + lanes.w * 0.95, lanes.y + 30);
+  const m1 = await q.evaluate(() => { const m = window.app.multitrack; return { sx: m.scrollX, pps: m.pps, min: m.minPps() }; });
+  assert.ok(m1.sx > 0 && m1.pps > m1.min, JSON.stringify(m1));
+  for (let i = 0; i < 40; i++) await q.mouse.wheel(0, 100);
+  await q.waitForTimeout(100);
+  const m2 = await q.evaluate(() => { const m = window.app.multitrack; return { sx: m.scrollX, pps: m.pps, min: m.minPps(), visEnd: m.scrollX + m.viewW / m.pps }; });
+  assert.ok(Math.abs(m2.pps - m2.min) < 1e-9, JSON.stringify(m2));
+  assert.equal(m2.sx, 0, 'de la început');
+  assert.ok(m2.visEnd >= 120, 'până la capăt');
+  // un proiect lung (clipul mutat la 3 ore): încape tot
+  const long = await q.evaluate(() => { const m = window.app.multitrack; const cl = m.project.tracks.find((t) => t.clips.length).clips[0]; cl.start = 3 * 3600; m.fit(); return { visEnd: m.scrollX + m.viewW / m.pps, end: cl.start + cl.duration }; });
+  assert.ok(long.visEnd >= long.end, JSON.stringify(long));
+  assert.deepEqual(p.errors, []);
+  assert.deepEqual(q.errors, []);
+});
+
+test('Linia de redare (1.46, „cu halou”): groasă, cu contur și lumină, cap pe riglă; în Editor și în Multitrack, pe temă închisă și deschisă', async (c) => {
+  const p = await c.open('ro');
+  await c.load(p, makeWav(10, { sr: 8000, ch: 1, fn: () => [0] }), 'liniste.wav');
+  // culoarea pixelilor dintr-o pânză, în jurul liniei (x în pixeli CSS)
+  const probe = (sel, xCss, yCss) => p.evaluate(({ sel, xCss, yCss }) => {
+    const cv = document.querySelector(sel);
+    const k = cv.width / cv.clientWidth;
+    const ctx = cv.getContext('2d');
+    const at = (dx) => Array.from(ctx.getImageData(Math.round((xCss + dx) * k), Math.round(yCss * k), 1, 1).data.slice(0, 3));
+    return { mid: at(0), out: at(2.5), glow: at(5), far: at(80), color: getComputedStyle(document.documentElement).getPropertyValue('--playhead').trim() };
+  }, { sel, xCss, yCss });
+  const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const check = (r, what) => {
+    const col = hex(r.color);
+    assert.ok(dist(r.mid, col) < 40, `${what}: linia are culoarea temei ${JSON.stringify(r)}`);
+    assert.ok(dist(r.out, col) > 60, `${what}: conturul o desparte de undă ${JSON.stringify(r)}`);
+    assert.ok(dist(r.glow, r.far) > 12 && dist(r.glow, col) < dist(r.far, col), `${what}: lumina din jur ${JSON.stringify(r)}`);
+  };
+  for (const theme of ['dark', 'light']) {
+    await p.locator('[data-action="settings"]').click();
+    if (theme === 'light') await p.locator('[data-role="theme-group-mlight"]').click();
+    await p.locator(`[data-role="mode-${theme}"]`).click();
+    await p.locator('.modal-foot .primary').click();
+    await p.waitForFunction(() => !document.querySelector('.modal-back'));
+    // Editor: cursorul la 4 s
+    await p.evaluate(() => { const e = window.app.editor; e.setCursor(4 * e.buf.sampleRate); e.draw(); });
+    const ex = await p.evaluate(() => { const e = window.app.editor; return { x: (e.cursor - e.scrollF) / e.fpp, h: e.canvas.clientHeight }; });
+    check(await probe('.wave-canvas', ex.x, ex.h / 2), `Editor, ${theme}`);
+    const head = await probe('.view-ed .ruler-canvas', ex.x, 24);
+    assert.ok(dist(head.mid, hex(head.color)) < 50, `capul pe riglă ${JSON.stringify(head)}`);
+  }
+  // Multitrack, gol: linia la începutul proiectului mutată la 3 s
+  await p.locator('.tab[data-tab="multitrack"]').click(); await p.waitForTimeout(300);
+  await p.evaluate(() => { const m = window.app.multitrack; m.cursor = 3; m.draw(); });
+  const mx = await p.evaluate(() => { const m = window.app.multitrack; return { x: (m.cursor - m.scrollX) * m.pps, h: m.canvas.clientHeight }; });
+  check(await probe('.lanes-canvas', mx.x, Math.min(60, mx.h / 2)), 'Multitrack');
+  assert.deepEqual(p.errors, []);
+});
+
+// ------------------------------------------------------------------ Atelierul de teme (1.46, varianta C)
+const rootVar = (p, v) => p.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), v);
+const savedThemes = (p) => p.evaluate(() => (JSON.parse(localStorage.getItem('studio-master.settings.v1') || '{}').customThemes || []));
+
+test('Atelierul de teme (1.46): pornești de la tema ta, schimbi culori, iei părți din alte teme, vezi pe loc, salvezi; rămâne după repornire', async (c) => {
+  const p = await c.open('ro');
+  await p.locator('[data-action="settings"]').click();
+  // „Temele mele”: goală, doar „Temă nouă…”
+  await p.locator('[data-role="theme-group-mine"]').click();
+  assert.equal(await p.locator('[data-role="themes-mine"] .theme-card').count(), 1);
+  await p.locator('[data-role="theme-workshop"]').click();
+  const w = p.locator('[data-role="tw-body"]');
+  await w.waitFor();
+  assert.equal(await p.locator('[data-role="tw-from"]').inputValue(), 'modern:dark', 'pornește de la tema aleasă acum');
+  // o culoare schimbată: se vede pe loc pe tot programul
+  await p.locator('[data-role="tw-accent"]').fill('#ff00aa');
+  assert.equal(await rootVar(p, '--accent'), '#ff00aa');
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.style), 'custom');
+  // „Ia de la…”: unda de la „Listă de redare” (Spotify), colțurile de la „Bomboane”, literele de la „Editor de cod”
+  await p.locator('[data-role="tw-take-wave"]').selectOption('style:sspot');
+  assert.equal(await p.locator('[data-role="tw-hex-wave"]').textContent(), '#1ed760');
+  assert.equal(await rootVar(p, '--wave'), '#1ed760');
+  assert.equal(await p.locator('[data-role="tw-take-wave"]').inputValue(), '', 'alegerea revine la „Ia de la…”');
+  await p.locator('[data-role="tw-take-shape"]').selectOption('style:spastel');
+  assert.equal(await p.locator('[data-role="tw-shape-pill"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.shape), 'pill');
+  await p.locator('[data-role="tw-take-font"]').selectOption('style:svscode');
+  assert.equal(await p.locator('[data-role="tw-font"]').inputValue(), 'mono');
+  // bara de sus de la XP: un degradeu
+  await p.locator('[data-role="tw-take-head"]').selectOption('style:sxp');
+  assert.equal(await p.locator('[data-role="tw-hex-head"]').textContent(), 'degradeu');
+  // linia de redare
+  await p.locator('[data-role="tw-playhead"]').fill('#00ffff');
+  assert.equal(await rootVar(p, '--playhead'), '#00ffff');
+  // textul care nu se citește: avertisment; apoi la loc
+  assert.equal(await p.locator('[data-role="tw-warn"]').isHidden(), true);
+  const text0 = await p.locator('[data-role="tw-text"]').inputValue();
+  await p.locator('[data-role="tw-text"]').fill('#202428');
+  assert.equal(await p.locator('[data-role="tw-warn"]').isVisible(), true);
+  assert.match(await p.locator('[data-role="tw-warn"]').textContent(), /se citește greu/);
+  await p.locator('[data-role="tw-text"]').fill(text0);
+  assert.equal(await p.locator('[data-role="tw-warn"]').isHidden(), true);
+  // numele și salvarea
+  await p.locator('[data-role="tw-name"]').fill('Seara mea');
+  await p.locator('[data-role="tw-save"]').click();
+  await p.waitForFunction(() => document.querySelectorAll('.modal-back').length === 1);
+  const saved = await savedThemes(p);
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].name, 'Seara mea');
+  assert.deepEqual([saved[0].parts.accent, saved[0].parts.wave, saved[0].parts.shape, saved[0].parts.playhead], ['#ff00aa', '#1ed760', 'pill', '#00ffff']);
+  const card = p.locator(`[data-theme="custom:${saved[0].id}"]`);
+  assert.equal(await card.isVisible(), true, 'apare în „Temele mele”, deschisă');
+  assert.equal(await card.getAttribute('aria-pressed'), 'true');
+  assert.equal(await p.locator('[data-role="theme-group-mine"] .tg-count').textContent(), '1');
+  // aleasă și salvată în Setări: rămâne după repornire
+  await p.locator('.modal-foot .primary').click();
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.style), 'custom');
+  assert.equal(await rootVar(p, '--wave'), '#1ed760');
+  assert.equal(await rootVar(p, '--playhead'), '#00ffff');
+  assert.ok(/linear-gradient/.test(await p.evaluate(() => getComputedStyle(document.querySelector('.app-header')).backgroundImage)), 'bara de sus cu degradeul luat');
+  // la redeschiderea Setărilor e deschisă grupa „Temele mele”
+  await p.locator('[data-action="settings"]').click();
+  assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.theme-group.open')].map((g) => g.dataset.group)), ['mine']);
+  // „Renunță” în Atelier: nimic nu se schimbă
+  await p.locator('[data-role="theme-workshop"]').first().click();
+  await p.locator('[data-role="tw-accent"]').fill('#123456');
+  assert.equal(await rootVar(p, '--accent'), '#123456');
+  await p.locator('.modal-back').last().locator('.modal-foot button', { hasText: 'Renunță' }).click();
+  assert.equal(await rootVar(p, '--accent'), '#ff00aa');
+  assert.equal((await savedThemes(p)).length, 1);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Atelierul de teme (1.46): modifici cu creionul, exporți, imporți (și refuză fișierele ciudate), ștergi', async (c) => {
+  const p = await c.open('en');
+  await p.evaluate(() => {
+    const parts = { bg: '#101820', panel: '#1b2430', text: '#f0f4f8', accent: '#ff7a00', wave: '#00d1ff', playhead: '#ffe600', head: '#1b2430', shape: 'soft', font: "'Inter', 'Noto Sans', system-ui, sans-serif" };
+    const s = JSON.parse(localStorage.getItem('studio-master.settings.v1') || '{}');
+    s.customThemes = [{ id: 'cprobe1', name: 'Probe', parts }];
+    s.appearance = { ...(s.appearance || {}), mode: 'custom', custom: 'cprobe1' };
+    localStorage.setItem('studio-master.settings.v1', JSON.stringify(s));
+  });
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  assert.equal(await rootVar(p, '--accent'), '#ff7a00');
+  await p.locator('[data-action="settings"]').click();
+  // creionul: modifici tema ta (pornește de la ea)
+  await p.locator('[data-theme="custom:cprobe1"] [data-role="theme-edit"]').click();
+  assert.equal(await p.locator('[data-role="tw-from"]').inputValue(), 'custom:cprobe1');
+  assert.equal(await p.locator('[data-role="tw-accent"]').inputValue(), '#ff7a00');
+  await p.locator('[data-role="tw-name"]').fill('Probe 2');
+  await p.locator('[data-role="tw-wave"]').fill('#33ff66');
+  // exportă: fișierul .smtheme
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('[data-role="tw-export"]').click()]);
+  assert.equal(dl.suggestedFilename(), 'Probe 2.smtheme');
+  const fs = require('node:fs');
+  const file = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
+  assert.equal(file.kind, 'theme');
+  assert.equal(file.parts.wave, '#33ff66');
+  await p.locator('[data-role="tw-save"]').click();
+  await p.waitForFunction(() => document.querySelectorAll('.modal-back').length === 1);
+  let saved = await savedThemes(p);
+  assert.equal(saved.length, 1, 'modificată, nu dublată');
+  assert.equal(saved[0].name, 'Probe 2');
+  assert.equal(await p.locator('[data-theme="custom:cprobe1"] .tc-name').textContent(), 'Probe 2');
+  // importă: o temă nouă (alt nume), apoi un fișier periculos (refuzat)
+  await p.locator('[data-role="theme-new"]').click();
+  const bad = { ...file, name: 'Evil', parts: { ...file.parts, bg: 'url(https://evil.example/x.png)' } };
+  let [ch] = await Promise.all([p.waitForEvent('filechooser'), p.locator('[data-role="tw-import"]').click()]);
+  await ch.setFiles([{ name: 'evil.smtheme', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(bad)) }]);
+  await p.waitForFunction(() => /not a Studio Master theme/.test(document.body.textContent));
+  [ch] = await Promise.all([p.waitForEvent('filechooser'), p.locator('[data-role="tw-import"]').click()]);
+  await ch.setFiles([{ name: 'a.smtheme', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...file, name: 'Imported' })) }]);
+  await p.waitForFunction(() => document.querySelector('[data-role="tw-name"]').value === 'Imported');
+  assert.equal(await p.locator('[data-role="tw-wave"]').inputValue(), '#33ff66');
+  await p.locator('[data-role="tw-save"]').click();
+  await p.waitForFunction(() => document.querySelectorAll('.modal-back').length === 1);
+  saved = await savedThemes(p);
+  assert.deepEqual(saved.map((t) => t.name), ['Probe 2', 'Imported']);
+  assert.ok(saved[1].id !== 'cprobe1');
+  assert.ok(!JSON.stringify(saved).includes('evil'), 'nimic din fișierul periculos');
+  // ștergi tema aleasă (cea importată e aleasă acum): rămâne cealaltă
+  await p.locator(`[data-theme="custom:${saved[1].id}"] [data-role="theme-edit"]`).click();
+  await p.locator('[data-role="tw-delete"]').click();
+  await p.locator('.modal-back').last().locator('.modal-foot .danger').click();
+  await p.waitForFunction(() => document.querySelectorAll('.modal-back').length === 1);
+  saved = await savedThemes(p);
+  assert.deepEqual(saved.map((t) => t.name), ['Probe 2']);
+  assert.equal(await p.locator('[data-role="theme-group-mine"] .tg-count').textContent(), '1');
+  // tema ștearsă era cea aleasă: se întoarce la tema închisă
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.style || ''), '');
+  assert.deepEqual(p.errors, []);
 });
 
 test('Space pornește și oprește redarea (ceasul înaintează)', async (c) => {

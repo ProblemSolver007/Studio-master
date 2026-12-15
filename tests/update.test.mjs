@@ -82,14 +82,21 @@ const solid = (v) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : null);
 // theme.js folosește _t (i18n) și getSettings: în Node le dăm un window gol
 globalThis.window = globalThis.window || { addEventListener() {}, dispatchEvent() {} };
 globalThis.localStorage = globalThis.localStorage || { getItem: () => null, setItem() {} };
-const { STYLE_THEMES, styleVars } = await import('../src/ui/theme.js');
+const { STYLE_THEMES, STYLE_GROUPS, styleVars } = await import('../src/ui/theme.js');
 const KEYS = Object.keys(STYLE_THEMES);
-test('20 de stiluri: 10 ca sistemele (98 … 11), telefonul, editorul video și 8 programe', () => {
-  eq(KEYS.length, 20);
+test('56 de stiluri în 5 grupe, fiecare cu grupa lui', () => {
+  eq(KEYS.length, 56);
   for (const k of ['s98', 'sme', 's2000', 'sxp', 'svista', 's7', 's8', 's81', 's10', 's11', 'sios', 'sfilm', 'saud', 'sprem', 'sres', 'saudy', 'sfl', 'sabl', 'scap', 'sspot']) ok(STYLE_THEMES[k], `lipsește ${k}`);
+  const count = {};
+  for (const [k, d] of Object.entries(STYLE_THEMES)) {
+    ok(STYLE_GROUPS[d.group], `${k}: grupa „${d.group}” nu există`);
+    count[d.group] = (count[d.group] || 0) + 1;
+  }
+  eq(Object.keys(count).sort(), Object.keys(STYLE_GROUPS).sort());
+  eq([count.os, count.audio, count.video, count.apps, count.more], [18, 12, 10, 8, 8]);
 });
 test('numele sunt ale noastre (fără nume de mărci); de ce stil amintesc scrie doar în descriere', () => {
-  const brands = /windows|microsoft|apple|ios|filmora|wondershare|adobe|audition|premiere|davinci|resolve|audacity|fl studio|ableton|capcut|spotify/i;
+  const brands = /\b(windows|microsoft|apple|ios|filmora|wondershare|adobe|audition|premiere|davinci|resolve|audacity|fl studio|ableton|capcut|spotify|macos|android|ubuntu|kde|gnome|linux|chrome|pro tools|logic|reaper|cubase|studio one|garageband|sound forge|bitwig|final cut|vegas|avid|kdenlive|shotcut|obs|winamp|vlc|itunes|discord|visual studio|photoshop|steam)\b/i;
   for (const [k, d] of Object.entries(STYLE_THEMES)) {
     ok(!brands.test(d.name), `${k}: numele „${d.name}” conține o marcă`);
     ok(d.like && d.like.length > 2, `${k}: lipsește descrierea`);

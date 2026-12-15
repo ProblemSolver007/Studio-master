@@ -206,112 +206,338 @@ export const MODERN_THEMES = {
 // CLASSIC_VARIANTS); tone = tonul modern (ca la MODERN_THEMES); acc = accentul, wave = undele; glass = panouri de sticlă;
 // bg = fundalul (CSS); head = bara de sus; font = scrisul.
 const UI_FONT = "'Segoe UI', 'Noto Sans', 'DejaVu Sans', system-ui, sans-serif";
+/** Grupele stilurilor (1.46), în ordinea din Setări → Aspect. */
+export const STYLE_GROUPS = {
+  os: { name: _t('Sisteme de operare'), sub: _t('Windows de la 98 la 11, macOS, iOS, Android, Linux') },
+  audio: { name: _t('Programe audio'), sub: _t('Editoare și studiouri de sunet') },
+  video: { name: _t('Programe video'), sub: _t('Editoare video și transmisiuni') },
+  apps: { name: _t('Alte aplicații'), sub: _t('Playere, chat, cod, poze, jocuri') },
+  more: { name: _t('Alte stiluri'), sub: _t('Retro, lemn, casetofon, pastel, contrast mare') },
+};
+
 export const STYLE_THEMES = {
   s98: {
-    name: _t('Clasic 98'), like: 'Windows 98', base: 'classic',
+    name: _t('Clasic 98'), like: 'Windows 98', base: 'classic', group: 'os',
     v: { face: '#c0c0c0', hi: '#ffffff', shade: '#808080', darkest: '#000000', acc: '#000080', panel3: '#d6d6d6', menu: '#ffffff', titleA: '#000080', titleB: '#1084d0' },
     wave: '#00ff40', bg: '#008080', font: "'MS Sans Serif', Tahoma, Verdana, 'DejaVu Sans', sans-serif",
   },
   sme: {
-    name: _t('Clasic ME'), like: 'Windows ME', base: 'classic',
+    name: _t('Clasic ME'), like: 'Windows ME', base: 'classic', group: 'os',
     v: { face: '#d4d0c8', hi: '#ffffff', shade: '#808080', darkest: '#404040', acc: '#0a246a', panel3: '#e4e1da', menu: '#ffffff', titleA: '#0a246a', titleB: '#3a6ea5' },
     wave: '#40ff60', bg: 'linear-gradient(180deg, #2f6f8f, #0f4f6f)', font: "Tahoma, Verdana, 'DejaVu Sans', sans-serif",
   },
   s2000: {
-    name: _t('Clasic 2000'), like: 'Windows 2000', base: 'classic',
+    name: _t('Clasic 2000'), like: 'Windows 2000', base: 'classic', group: 'os',
     v: { face: '#d4d0c8', hi: '#ffffff', shade: '#808080', darkest: '#404040', acc: '#0a246a', panel3: '#e4e1da', menu: '#f6f5f2', titleA: '#0a246a', titleB: '#a6caf0' },
     wave: '#2ee860', bg: '#3a6ea5', font: "Tahoma, Verdana, 'DejaVu Sans', sans-serif",
   },
   sxp: {
-    th: '#0a5ae6', name: _t('Câmpie albastră'), like: 'Windows XP', base: 'light',
+    th: '#0a5ae6', name: _t('Câmpie albastră'), like: 'Windows XP', base: 'light', group: 'os',
     tone: { base: '#ece9d8', panel: '#f4f3ee', text: '#000000', muted: '#3b3b3b', dim: '#6f6f6f' },
     acc: '#316ac5', wave: '#245edb', head: 'linear-gradient(180deg, #3d95ff 0%, #0a5fe8 12%, #0050e0 55%, #0a5ae6 88%, #003dc0 100%)',
     bg: 'linear-gradient(180deg, #3b7de0 0%, #77aef0 38%, #b9d9f7 55%, #7fbf4a 58%, #4f9a2a 75%, #3d7f1f 100%)', font: "Tahoma, 'Segoe UI', 'DejaVu Sans', sans-serif",
   },
   svista: {
-    th: '#1d3a46', name: _t('Sticlă fumurie'), like: 'Windows Vista', base: 'dark', glass: true,
+    th: '#1d3a46', name: _t('Sticlă fumurie'), like: 'Windows Vista', base: 'dark', group: 'os', glass: true,
     tone: { base: '#081419', panel: '#16303b', text: '#eef6fa', muted: '#a9c3cf', dim: '#7895a2' },
     acc: '#3fb6f2', wave: '#5fd0ff', head: 'linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0.04) 48%, rgba(0,0,0,0.25) 52%, rgba(0,0,0,0.4))',
     bg: 'radial-gradient(ellipse 70% 55% at 30% 70%, rgba(40, 180, 120, 0.55), transparent 70%), radial-gradient(ellipse 60% 50% at 75% 30%, rgba(30, 120, 200, 0.5), transparent 70%), linear-gradient(160deg, #03141a, #0a2a33 55%, #041016)', font: UI_FONT,
   },
   s7: {
-    th: '#a9cdef', name: _t('Sticlă de cer'), like: 'Windows 7', base: 'light', glass: true,
+    th: '#a9cdef', name: _t('Sticlă de cer'), like: 'Windows 7', base: 'light', group: 'os', glass: true,
     tone: { base: '#cfe0f3', panel: '#f2f5f9', text: '#000000', muted: '#333333', dim: '#6a6a6a' },
     acc: '#3399ff', wave: '#1f6fc5', head: 'linear-gradient(180deg, rgba(220, 236, 252, 0.85), rgba(170, 205, 240, 0.75) 50%, rgba(150, 190, 232, 0.75))',
     bg: 'radial-gradient(ellipse 60% 40% at 60% 45%, rgba(120, 200, 255, 0.55), transparent 70%), linear-gradient(165deg, #0d3c84, #1d64c0 50%, #0b2f6d)', font: UI_FONT,
   },
   s8: {
-    th: '#4b1a7c', name: _t('Plăci mov'), like: 'Windows 8', base: 'light',
+    th: '#4b1a7c', name: _t('Plăci mov'), like: 'Windows 8', base: 'light', group: 'os',
     tone: { base: '#e6e6e6', panel: '#ffffff', text: '#000000', muted: '#444444', dim: '#777777' },
     acc: '#7a2fbe', wave: '#6b23b0', head: '#4b1a7c', bg: '#4b1a7c', font: UI_FONT,
   },
   s81: {
-    th: '#0e3a5c', name: _t('Plăci de seară'), like: 'Windows 8.1', base: 'dark',
+    th: '#0e3a5c', name: _t('Plăci de seară'), like: 'Windows 8.1', base: 'dark', group: 'os',
     tone: { base: '#1b1b1f', panel: '#2a2a30', text: '#ffffff', muted: '#c8c8cc', dim: '#8f8f95' },
     acc: '#1ba1e2', wave: '#33b5f0', head: '#0e3a5c', bg: '#0e3a5c', font: UI_FONT,
   },
   s10: {
-    th: '#ffffff', name: _t('Plat albastru'), like: 'Windows 10', base: 'light',
+    th: '#ffffff', name: _t('Plat albastru'), like: 'Windows 10', base: 'light', group: 'os',
     tone: { base: '#f0f0f0', panel: '#ffffff', text: '#000000', muted: '#444444', dim: '#767676' },
     acc: '#0078d7', wave: '#0067b8', head: '#ffffff',
     bg: 'radial-gradient(ellipse 45% 70% at 55% 50%, rgba(80, 160, 255, 0.55), transparent 70%), linear-gradient(160deg, #031a3d, #0a3f8c 55%, #04224d)', font: UI_FONT,
   },
   s11: {
-    th: '#f3f3f3', name: _t('Colțuri moi'), like: 'Windows 11', base: 'light',
+    th: '#f3f3f3', name: _t('Colțuri moi'), like: 'Windows 11', base: 'light', group: 'os',
     tone: { base: '#f3f3f3', panel: '#fbfbfb', text: '#1b1b1b', muted: '#5c5c5c', dim: '#8a8a8a' },
     acc: '#005fb8', wave: '#0067c0', head: '#f3f3f3',
     bg: 'radial-gradient(ellipse 60% 70% at 70% 60%, rgba(110, 160, 235, 0.45), transparent 70%), radial-gradient(ellipse 50% 60% at 25% 30%, rgba(170, 200, 245, 0.5), transparent 70%), linear-gradient(160deg, #e9f0fb, #d6e3f7)', font: "'Segoe UI Variable', 'Segoe UI', 'Noto Sans', system-ui, sans-serif",
   },
   sios: {
-    th: '#f9f9f9', name: _t('Buzunar'), like: 'iOS', base: 'light',
+    th: '#f9f9f9', name: _t('Buzunar'), like: 'iOS', base: 'light', group: 'os',
     tone: { base: '#f2f2f7', panel: '#ffffff', text: '#000000', muted: '#3c3c43', dim: '#8e8e93' },
     acc: '#007aff', wave: '#007aff', head: 'rgba(249, 249, 249, 0.94)', bg: '#f2f2f7', font: "-apple-system, 'SF Pro Text', 'Helvetica Neue', 'Inter', system-ui, sans-serif",
   },
   sfilm: {
-    th: '#17171a', name: _t('Montaj video'), like: 'Filmora', base: 'dark',
+    th: '#17171a', name: _t('Montaj video'), like: 'Filmora', base: 'dark', group: 'video',
     tone: { base: '#111113', panel: '#1c1c20', text: '#f2f2f4', muted: '#a6a6ad', dim: '#74747b' },
     acc: '#13d6c1', wave: '#13d6c1', head: '#17171a', bg: '#111113', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
   },
   // 1.45: și în stilul altor programe de sunet și video (culori și forme alese de noi, fără nimic luat de la ele)
   saud: {
-    th: '#262626', name: _t('Studio întunecat'), like: 'Adobe Audition', base: 'dark',
+    th: '#262626', name: _t('Studio întunecat'), like: 'Adobe Audition', base: 'dark', group: 'audio',
     tone: { base: '#1b1b1b', panel: '#262626', text: '#e8e8e8', muted: '#a8a8a8', dim: '#787878' },
     acc: '#2d8ceb', wave: '#33d66b', head: '#262626', bg: '#1b1b1b', font: UI_FONT,
   },
   sprem: {
-    th: '#232323', name: _t('Montaj profesional'), like: 'Adobe Premiere Pro', base: 'dark',
+    th: '#232323', name: _t('Montaj profesional'), like: 'Adobe Premiere Pro', base: 'dark', group: 'video',
     tone: { base: '#1d1d1d', panel: '#232323', text: '#e6e6e6', muted: '#a3a3a3', dim: '#747474' },
     acc: '#3e8bf0', wave: '#8d8cf5', head: '#232323', bg: '#1d1d1d', font: UI_FONT,
   },
   sres: {
-    th: '#28282b', name: _t('Sală de culoare'), like: 'DaVinci Resolve', base: 'dark',
+    th: '#28282b', name: _t('Sală de culoare'), like: 'DaVinci Resolve', base: 'dark', group: 'video',
     tone: { base: '#1c1c1e', panel: '#28282b', text: '#e3e3e6', muted: '#a2a2a8', dim: '#727278' },
     acc: '#e8833a', wave: '#d6a23c', head: '#1f1f21', bg: '#1c1c1e', font: UI_FONT,
   },
   saudy: {
-    th: '#d9d9d9', name: _t('Undă albastră'), like: 'Audacity', base: 'light',
+    th: '#d9d9d9', name: _t('Undă albastră'), like: 'Audacity', base: 'light', group: 'audio',
     tone: { base: '#e2e2e2', panel: '#f2f2f2', text: '#111111', muted: '#3d3d3d', dim: '#6e6e6e' },
     acc: '#2f5fb8', wave: '#3434c8', head: '#d9d9d9', bg: '#d2d2d2', font: UI_FONT,
   },
   sfl: {
-    th: '#3a4148', name: _t('Studio de ritmuri'), like: 'FL Studio', base: 'dark',
+    th: '#3a4148', name: _t('Studio de ritmuri'), like: 'FL Studio', base: 'dark', group: 'audio',
     tone: { base: '#2b3035', panel: '#3a4148', text: '#e9ecef', muted: '#aab3bb', dim: '#7d868e' },
     acc: '#ff9a2e', wave: '#9be06a', head: '#3a4148', bg: '#23272b', font: UI_FONT,
   },
   sabl: {
-    th: '#3c3c3c', name: _t('Scenă live'), like: 'Ableton Live', base: 'dark',
+    th: '#3c3c3c', name: _t('Scenă live'), like: 'Ableton Live', base: 'dark', group: 'audio',
     tone: { base: '#2c2c2c', panel: '#3c3c3c', text: '#e9e9e9', muted: '#b0b0b0', dim: '#848484' },
     acc: '#ffad33', wave: '#ffad33', head: '#363636', bg: '#262626', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
   },
   scap: {
-    th: '#0f0f10', name: _t('Tăieturi rapide'), like: 'CapCut', base: 'dark',
+    th: '#0f0f10', name: _t('Tăieturi rapide'), like: 'CapCut', base: 'dark', group: 'video',
     tone: { base: '#0a0a0b', panel: '#18181a', text: '#f4f4f5', muted: '#a1a1a8', dim: '#6f6f76' },
     acc: '#22d3ee', wave: '#22d3ee', head: '#0f0f10', bg: '#0a0a0b', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
   },
   sspot: {
-    th: '#000000', name: _t('Listă de redare'), like: 'Spotify', base: 'dark',
+    th: '#000000', name: _t('Listă de redare'), like: 'Spotify', base: 'dark', group: 'apps',
     tone: { base: '#000000', panel: '#121212', text: '#ffffff', muted: '#b3b3b3', dim: '#7a7a7a' },
     acc: '#1ed760', wave: '#1ed760', head: '#000000', bg: '#000000', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  // 1.46: încă multe, în grupe (sisteme, programe audio, video, aplicații, alte stiluri); nume și culori ale noastre
+  smac: {
+    th: '#d9d9d9', name: _t('Aluminiu lucios'), like: 'macOS', base: 'light', group: 'os', shape: 'round',
+    tone: { base: '#e9e9eb', panel: '#f6f6f7', text: '#1d1d1f', muted: '#4a4a4f', dim: '#7c7c82' },
+    acc: '#0a84ff', wave: '#0a84ff', head: 'linear-gradient(180deg, #f3f3f4, #dcdcde)',
+    bg: 'linear-gradient(160deg, #5f8fd8, #9a7fd2 55%, #e79bb3)', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  sdroid: {
+    th: '#e8def8', name: _t('Material de toamnă'), like: 'Android', base: 'light', group: 'os', shape: 'pill',
+    tone: { base: '#f3edf7', panel: '#fffbfe', text: '#1c1b1f', muted: '#49454f', dim: '#79747e' },
+    acc: '#6750a4', wave: '#6750a4', head: '#f3edf7',
+    bg: 'linear-gradient(160deg, #e8def8, #f6edff 60%, #ffd8e4)', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  subu: {
+    th: '#2c001e', name: _t('Vânătă și portocală'), like: 'Ubuntu', base: 'dark', group: 'os', shape: 'round',
+    tone: { base: '#1d1d1d', panel: '#2c2c2c', text: '#f7f7f7', muted: '#c3c3c3', dim: '#8f8f8f' },
+    acc: '#e95420', wave: '#ff7a45', head: 'linear-gradient(180deg, #3e0a2e, #2c001e)',
+    bg: 'linear-gradient(135deg, #2c001e, #77216f 60%, #e95420)', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  skde: {
+    th: '#31363b', name: _t('Briză'), like: 'KDE Plasma', base: 'dark', group: 'os', shape: 'soft',
+    tone: { base: '#1b1e20', panel: '#2a2e32', text: '#fcfcfc', muted: '#bdc3c7', dim: '#8a9096' },
+    acc: '#3daee9', wave: '#3daee9', head: '#31363b',
+    bg: 'linear-gradient(160deg, #0f2a3f, #1d4e6e 55%, #0b1a26)', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  sgnome: {
+    th: '#303030', name: _t('Ardezie blândă'), like: 'GNOME', base: 'dark', group: 'os', shape: 'round',
+    tone: { base: '#1e1e1e', panel: '#303030', text: '#ffffff', muted: '#c0c0c0', dim: '#8c8c8c' },
+    acc: '#3584e4', wave: '#62a0ea', head: '#303030',
+    bg: 'linear-gradient(160deg, #1a2b45, #24365a 55%, #141c2c)', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  smint: {
+    th: '#2b2b2b', name: _t('Frunză verde'), like: 'Linux Mint', base: 'dark', group: 'os', shape: 'soft',
+    tone: { base: '#1f1f1f', panel: '#2d2d2d', text: '#f2f2f2', muted: '#bdbdbd', dim: '#8a8a8a' },
+    acc: '#6ab04c', wave: '#8fd26b', head: '#2d2d2d',
+    bg: 'linear-gradient(160deg, #1b2a1b, #2d4a2a 55%, #121a12)', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  schrome: {
+    th: '#dfe3e8', name: _t('Nori de birou'), like: 'ChromeOS', base: 'light', group: 'os', shape: 'pill',
+    tone: { base: '#eef1f4', panel: '#ffffff', text: '#202124', muted: '#5f6368', dim: '#80868b' },
+    acc: '#1a73e8', wave: '#1a73e8', head: '#eef1f4',
+    bg: 'linear-gradient(160deg, #cfe2ff, #e8f0fe 55%, #d2e3fc)', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  sptools: {
+    th: '#3a3f47', name: _t('Sala de control'), like: 'Pro Tools', base: 'dark', group: 'audio', shape: 'square',
+    tone: { base: '#24272c', panel: '#353a41', text: '#f0f2f5', muted: '#b4bac3', dim: '#848b95' },
+    acc: '#4f9cf7', wave: '#8ec5ff', head: 'linear-gradient(180deg, #454b54, #353a41)',
+    bg: '#1c1f23', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  slogic: {
+    th: '#2c2c2e', name: _t('Consolă argintie'), like: 'Logic Pro', base: 'dark', group: 'audio', shape: 'round',
+    tone: { base: '#1c1c1e', panel: '#2c2c2e', text: '#f2f2f7', muted: '#aeaeb2', dim: '#7c7c80' },
+    acc: '#f2b134', wave: '#5ac8fa', head: 'linear-gradient(180deg, #3a3a3c, #2c2c2e)',
+    bg: '#161618', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  sreaper: {
+    th: '#40454a', name: _t('Câmp de grâu'), like: 'REAPER', base: 'dark', group: 'audio', shape: 'square',
+    tone: { base: '#2b2f33', panel: '#40454a', text: '#eceff1', muted: '#b0b8bf', dim: '#838b92' },
+    acc: '#e0b44c', wave: '#6fd08c', head: '#40454a',
+    bg: '#24282b', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  scubase: {
+    th: '#3a4049', name: _t('Studio albastru'), like: 'Cubase', base: 'dark', group: 'audio', shape: 'soft',
+    tone: { base: '#23272d', panel: '#363c45', text: '#eef2f7', muted: '#afb8c4', dim: '#7f8996' },
+    acc: '#3aa0ff', wave: '#64c3ff', head: 'linear-gradient(180deg, #424a55, #363c45)',
+    bg: '#1b1f24', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  sone: {
+    th: '#2e3339', name: _t('Prima scenă'), like: 'Studio One', base: 'dark', group: 'audio', shape: 'soft',
+    tone: { base: '#1f2327', panel: '#2e3339', text: '#eef1f4', muted: '#adb5bd', dim: '#7d858d' },
+    acc: '#40b3e0', wave: '#8bd36b', head: '#2e3339',
+    bg: '#181b1e', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  sgarage: {
+    th: '#3a332c', name: _t('Garajul cu chitare'), like: 'GarageBand', base: 'dark', group: 'audio', shape: 'round',
+    tone: { base: '#221e1a', panel: '#3a332c', text: '#f7f1ea', muted: '#c9bba9', dim: '#978979' },
+    acc: '#f29e38', wave: '#5cd6ff', head: 'linear-gradient(180deg, #5a4a3a, #3a332c)',
+    bg: 'linear-gradient(160deg, #2a1f16, #4a3524 55%, #1c1510)', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  sforge: {
+    th: '#2a2a2a', name: _t('Nicovala'), like: 'Sound Forge', base: 'dark', group: 'audio', shape: 'square',
+    tone: { base: '#161616', panel: '#2a2a2a', text: '#f5f5f5', muted: '#bdbdbd', dim: '#8a8a8a' },
+    acc: '#f7b500', wave: '#ffd23f', head: 'linear-gradient(180deg, #3a3a3a, #262626)',
+    bg: '#101010', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  sbitwig: {
+    th: '#2b2b2b', name: _t('Laborator portocaliu'), like: 'Bitwig Studio', base: 'dark', group: 'audio', shape: 'square',
+    tone: { base: '#1a1a1a', panel: '#2b2b2b', text: '#f0f0f0', muted: '#b5b5b5', dim: '#858585' },
+    acc: '#ff5a00', wave: '#ff9b4a', head: '#262626',
+    bg: '#141414', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  sfcp: {
+    th: '#2c2c2e', name: _t('Cutie neagră'), like: 'Final Cut Pro', base: 'dark', group: 'video', shape: 'round',
+    tone: { base: '#161618', panel: '#2a2a2d', text: '#f2f2f7', muted: '#aeaeb2', dim: '#7c7c80' },
+    acc: '#7f6df2', wave: '#3fc0ff', head: '#232325',
+    bg: '#101012', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  svegas: {
+    th: '#32353a', name: _t('Bandă de montaj'), like: 'VEGAS Pro', base: 'dark', group: 'video', shape: 'square',
+    tone: { base: '#1f2124', panel: '#32353a', text: '#eef0f2', muted: '#b2b7bd', dim: '#83888e' },
+    acc: '#2f8de4', wave: '#7fd36b', head: 'linear-gradient(180deg, #3c4046, #2c2f34)',
+    bg: '#18191b', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  savid: {
+    th: '#283142', name: _t('Cameră de montaj'), like: 'Avid Media Composer', base: 'dark', group: 'video', shape: 'square',
+    tone: { base: '#161c26', panel: '#283142', text: '#eaf0fa', muted: '#aab6c8', dim: '#7a879a' },
+    acc: '#8ab4ff', wave: '#71e0b2', head: '#202838',
+    bg: '#0f141c', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  skden: {
+    th: '#31363b', name: _t('Montaj liber'), like: 'Kdenlive', base: 'dark', group: 'video', shape: 'soft',
+    tone: { base: '#202326', panel: '#31363b', text: '#f4f6f7', muted: '#b8c0c6', dim: '#879097' },
+    acc: '#29b6c9', wave: '#7cd9a8', head: '#2a2e32',
+    bg: '#16181a', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  sshot: {
+    th: '#353535', name: _t('Cadru cu cadru'), like: 'Shotcut', base: 'dark', group: 'video', shape: 'soft',
+    tone: { base: '#232323', panel: '#353535', text: '#f0f0f0', muted: '#b8b8b8', dim: '#878787' },
+    acc: '#36a3d9', wave: '#59c36a', head: '#2d2d2d',
+    bg: '#1a1a1a', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  sobs: {
+    th: '#2b2e38', name: _t('Pe post'), like: 'OBS Studio', base: 'dark', group: 'video', shape: 'soft',
+    tone: { base: '#1a1c22', panel: '#2b2e38', text: '#eef0f6', muted: '#adb2c2', dim: '#7c8193' },
+    acc: '#476be0', wave: '#3dd68c', head: '#22252d',
+    bg: '#131418', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  swamp: {
+    th: '#2a2a35', name: _t('Amplificator vechi'), like: 'Winamp', base: 'dark', group: 'apps', shape: 'square',
+    tone: { base: '#15151b', panel: '#2a2a35', text: '#e8e8f0', muted: '#b0b0c0', dim: '#80808f' },
+    acc: '#00c800', wave: '#00ff2a', head: 'linear-gradient(180deg, #5a5a6e, #2a2a35 60%, #1c1c24)',
+    bg: 'linear-gradient(160deg, #1c1c24, #2e2e3c 55%, #101016)', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  svlc: {
+    th: '#ff8800', name: _t('Con portocaliu'), like: 'VLC', base: 'light', group: 'apps', shape: 'soft',
+    tone: { base: '#ececec', panel: '#ffffff', text: '#111111', muted: '#444444', dim: '#767676' },
+    acc: '#c25e00', wave: '#ff8800', head: 'linear-gradient(180deg, #ffffff, #e6e6e6)',
+    bg: '#d8d8d8', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  situnes: {
+    th: '#cfcfcf', name: _t('Discotecă argintie'), like: 'iTunes', base: 'light', group: 'apps', shape: 'round',
+    tone: { base: '#e4e4e4', panel: '#f7f7f7', text: '#141414', muted: '#454545', dim: '#757575' },
+    acc: '#1f6fd0', wave: '#2b8cf2', head: 'linear-gradient(180deg, #ededed, #c4c4c4)',
+    bg: 'linear-gradient(180deg, #dadada, #b8b8b8)', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  sdiscord: {
+    th: '#2b2d31', name: _t('Seară la sfat'), like: 'Discord', base: 'dark', group: 'apps', shape: 'round',
+    tone: { base: '#1e1f22', panel: '#2b2d31', text: '#f2f3f5', muted: '#b5bac1', dim: '#80848e' },
+    acc: '#5865f2', wave: '#8b94ff', head: '#1e1f22',
+    bg: '#111214', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  svscode: {
+    th: '#252526', name: _t('Editor de cod'), like: 'Visual Studio Code', base: 'dark', group: 'apps', shape: 'square',
+    tone: { base: '#1e1e1e', panel: '#252526', text: '#d4d4d4', muted: '#a8a8a8', dim: '#7a7a7a' },
+    acc: '#007acc', wave: '#4fc1ff', head: '#3c3c3c',
+    bg: '#181818', font: "'DejaVu Sans Mono', 'Noto Sans Mono', monospace",
+  },
+  sps: {
+    th: '#323232', name: _t('Atelier de poze'), like: 'Photoshop', base: 'dark', group: 'apps', shape: 'soft',
+    tone: { base: '#1e1e1e', panel: '#323232', text: '#f0f0f0', muted: '#b8b8b8', dim: '#878787' },
+    acc: '#31a8ff', wave: '#31a8ff', head: '#2b2b2b',
+    bg: '#161616', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  ssteam: {
+    th: '#1b2838', name: _t('Seară de jocuri'), like: 'Steam', base: 'dark', group: 'apps', shape: 'soft',
+    tone: { base: '#171a21', panel: '#1b2838', text: '#c7d5e0', muted: '#8f98a0', dim: '#6d7880' },
+    acc: '#66c0f4', wave: '#66c0f4', head: 'linear-gradient(180deg, #171a21, #1b2838)',
+    bg: 'linear-gradient(180deg, #1b2838, #2a475e)', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  ssynth: {
+    th: '#3b0f5c', name: _t('Apus sintetic'), like: _t('anii ’80, synthwave'), base: 'dark', group: 'more', shape: 'soft',
+    tone: { base: '#140a24', panel: '#26123f', text: '#fbeaff', muted: '#d3b3e6', dim: '#a27fb8' },
+    acc: '#ff3cac', wave: '#2de2e6', head: 'linear-gradient(90deg, #ff3cac, #784ba0 50%, #2b86c5)',
+    bg: 'linear-gradient(180deg, #140a24 0%, #3b0f5c 55%, #ff3cac 100%)', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  scrt: {
+    th: '#051405', name: _t('Monitor vechi'), like: _t('ecran verde, CRT'), base: 'dark', group: 'more', shape: 'square',
+    tone: { base: '#020a02', panel: '#061806', text: '#7dff7d', muted: '#4fcf4f', dim: '#3a9a3a' },
+    acc: '#33ff33', wave: '#33ff33', head: '#061806',
+    bg: 'repeating-linear-gradient(180deg, #020a02 0 2px, #041204 2px 4px)', font: "'DejaVu Sans Mono', 'Noto Sans Mono', monospace",
+  },
+  swood: {
+    th: '#4a2c17', name: _t('Lemn de studio'), like: _t('panouri de lemn'), base: 'dark', group: 'more', shape: 'soft',
+    tone: { base: '#1d140e', panel: '#2e2016', text: '#f8ecdf', muted: '#d1b89c', dim: '#9f876d' },
+    acc: '#e0a052', wave: '#f0c27b', head: 'linear-gradient(180deg, #7a4d2a, #4a2c17)',
+    bg: 'linear-gradient(160deg, #2a1a10, #4a2c17 55%, #1a110a)', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  stape: {
+    th: '#2c2c2c', name: _t('Casetofon'), like: _t('bandă magnetică'), base: 'dark', group: 'more', shape: 'square',
+    tone: { base: '#181818', panel: '#2a2a2a', text: '#f1ece0', muted: '#c7c0b0', dim: '#958e80' },
+    acc: '#d64541', wave: '#e8d8b0', head: 'linear-gradient(180deg, #5a5a5a, #2c2c2c)',
+    bg: 'linear-gradient(160deg, #222222, #353535 55%, #151515)', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  shc: {
+    th: '#000000', name: _t('Contrast mare'), like: _t('pentru vedere slabă'), base: 'dark', group: 'more', shape: 'square',
+    tone: { base: '#000000', panel: '#000000', text: '#ffffff', muted: '#ffffff', dim: '#e6e6e6' },
+    acc: '#ffff00', wave: '#00ffff', head: '#000000',
+    bg: '#000000', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  spastel: {
+    th: '#fbe4f1', name: _t('Bomboane'), like: _t('culori pastel'), base: 'light', group: 'more', shape: 'pill',
+    tone: { base: '#fdf2f8', panel: '#ffffff', text: '#2b1b2e', muted: '#5e4a63', dim: '#857089' },
+    acc: '#a24bd6', wave: '#e5539b', head: '#fbe4f1',
+    bg: 'linear-gradient(160deg, #fde2f3, #e9e3ff 55%, #dff6ff)', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  ssepia: {
+    th: '#d9c7a8', name: _t('Fotografie veche'), like: _t('sepia'), base: 'light', group: 'more', shape: 'soft',
+    tone: { base: '#efe4d0', panel: '#f8f1e3', text: '#2f2114', muted: '#5c4630', dim: '#86705a' },
+    acc: '#8b5a2b', wave: '#7a4a1f', head: '#e2d3b8',
+    bg: '#d9c7a8', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
+  },
+  sgrid: {
+    th: '#e6f2ea', name: _t('Hârtie milimetrică'), like: _t('caiet de inginer'), base: 'light', group: 'more', shape: 'square',
+    tone: { base: '#f2f8f4', panel: '#ffffff', text: '#0f2a1a', muted: '#34533f', dim: '#5f7d69' },
+    acc: '#1f8a4c', wave: '#1f6f9a', head: '#e6f2ea',
+    bg: 'repeating-linear-gradient(0deg, #f2f8f4 0 19px, #d4e8da 19px 20px), repeating-linear-gradient(90deg, transparent 0 19px, #d4e8da 19px 20px)', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
   },
 };
 
@@ -332,7 +558,11 @@ function accentVars(acc, dark) {
 
 /** Variabilele CSS ale unui stil (vezi STYLE_THEMES). Funcție pură. */
 export function styleVars(key) {
-  const d = STYLE_THEMES[key] || STYLE_THEMES.s98;
+  return styleVarsOf(STYLE_THEMES[key] || STYLE_THEMES.s98);
+}
+
+/** Culorile unui stil dat prin descriere (un stil din listă sau o temă din Atelier, prin customDef). */
+export function styleVarsOf(d) {
   const A = { dark: d.acc || d.v.acc, light: d.acc || d.v.acc, wave: d.wave };
   let vars;
   if (d.base === 'classic') vars = classicVars(d.v, A);
@@ -348,6 +578,11 @@ export function styleVars(key) {
   vars['--style-head'] = d.head || 'var(--panel)';
   vars['--style-font'] = d.font || UI_FONT;
   vars['--mt-empty'] = 'transparent';
+  // tema din Atelier își alege și linia de redare (1.46)
+  if (d.playhead) {
+    vars['--playhead'] = d.playhead;
+    vars['--overview-box'] = d.playhead;
+  }
   return vars;
 }
 
@@ -560,11 +795,11 @@ function baseVars(mode, accent, bg, A) {
 
 // ---------------------------------------------------------------- previzualizarea din Setări (1.17)
 /** O mică imagine a temei (SVG): bara de sus, bara din stânga, o pistă cu undă și un buton în culoarea temei. */
-export function themeThumb(kind, key, accent = 'violet') {
-  const S = kind === 'style' ? STYLE_THEMES[key] : null;
+export function themeThumb(kind, key, accent = 'violet', ct = null) {
+  const S = kind === 'style' ? STYLE_THEMES[key] : kind === 'custom' ? customDef(ct) : null;
   const classic = kind === 'classic' || (S && S.base === 'classic');
   const T = MODERN_THEMES[key];
-  const v = S ? styleVars(key) : classic ? themeVars({ mode: 'classic', classic: key, accent }) : themeVars({ mode: T ? T.mode : 'dark', tone: key, accent, bg: 'plain' });
+  const v = S ? styleVarsOf(S) : classic ? themeVars({ mode: 'classic', classic: key, accent }) : themeVars({ mode: T ? T.mode : 'dark', tone: key, accent, bg: 'plain' });
   const solid = (c) => (/^#/.test(c) ? c : null);
   const base = v['--base'];
   const panel = solid(v['--panel']) || base;
@@ -742,11 +977,18 @@ function ensureBg() {
 
 /** Un stil (1.45): culorile lui, `data-style` pentru formele din CSS și fundalul lui. */
 function applyStyle(key, s) {
-  const d = STYLE_THEMES[key];
+  return applyStyleDef(STYLE_THEMES[key], key, s);
+}
+
+/** Aplică un stil dat prin descriere; `key` ajunge în data-style ('custom' pentru tema din Atelier). */
+function applyStyleDef(d, key, s) {
   const root = document.documentElement;
-  for (const [k, v] of Object.entries(styleVars(key))) root.style.setProperty(k, v);
+  for (const [k, v] of Object.entries(styleVarsOf(d))) root.style.setProperty(k, v);
   root.dataset.mode = d.base;
   root.dataset.style = key;
+  // 1.46: forma butoanelor și a ferestrelor (round, pill, soft, square); fără formă, atributul lipsește de tot
+  if (d.shape) root.dataset.shape = d.shape;
+  else delete root.dataset.shape;
   root.dataset.classic = d.base === 'classic' ? key : '';
   root.dataset.tone = '';
   root.dataset.clips = s.clipColors === 'accent' ? 'accent' : 'track';
@@ -766,6 +1008,12 @@ function applyStyle(key, s) {
 export function applyTheme(override = null) {
   const s = { ...(getSettings().appearance || {}), ...(override || {}) };
   if (s.mode === 'style') return applyStyle(STYLE_THEMES[s.style] ? s.style : 's98', s);
+  if (s.mode === 'custom') {
+    // 1.46: o temă din Atelier (din „Temele mele”, sau cea la care lucrezi, pentru previzualizare)
+    const ct = s.customTheme || (getSettings().customThemes || []).find((t) => t.id === s.custom);
+    if (ct) return applyStyleDef(customDef(ct), 'custom', s);
+    // tema ta nu mai există (ștearsă): rămâne tema închisă implicită
+  }
   const mode = s.mode === 'light' || s.mode === 'classic' ? s.mode : 'dark';
   const tone = mode === 'classic' ? '' : modernTone(mode, s.tone);
   const T = MODERN_THEMES[tone] || {};
@@ -783,6 +1031,7 @@ export function applyTheme(override = null) {
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
   root.dataset.mode = mode;
   root.dataset.style = '';
+  delete root.dataset.shape;
   root.dataset.classic = mode === 'classic' ? classic : '';
   root.dataset.tone = tone;
   root.dataset.clips = s.clipColors === 'accent' ? 'accent' : 'track'; // undele din Multitrack: în culoarea pistei (implicit din 1.8) sau a temei
@@ -837,4 +1086,160 @@ export function shrinkPhoto(file, max = 1920) {
     };
     im.src = url;
   });
+}
+
+// ---------------------------------------------------------------- Atelierul de teme (1.46)
+// Tema ta: pornești de la o temă, îi schimbi culorile, colțurile și literele, iei părți din alte teme.
+// Se ține în setări (`customThemes`) ca { id, name, parts: { bg, panel, text, accent, wave, playhead, head, shape, font } }.
+
+/** Literele din Atelier. */
+export const THEME_FONTS = {
+  ui: { name: _t('Ale programului'), css: UI_FONT },
+  inter: { name: 'Inter', css: "'Inter', 'Noto Sans', system-ui, sans-serif" },
+  tahoma: { name: 'Tahoma', css: "Tahoma, Verdana, 'DejaVu Sans', sans-serif" },
+  classic: { name: 'MS Sans Serif', css: "'MS Sans Serif', Tahoma, Verdana, 'DejaVu Sans', sans-serif" },
+  mono: { name: _t('Monospațiate'), css: "'DejaVu Sans Mono', 'Noto Sans Mono', monospace" },
+  serif: { name: _t('Cu serife'), css: "Georgia, 'DejaVu Serif', 'Noto Serif', serif" },
+};
+/** Colțurile: drepte, mici, rotunjite, pastilă. */
+export const THEME_SHAPES = ['square', 'soft', 'round', 'pill'];
+/** Culorile pe care le alegi, în ordinea din Atelier. */
+export const THEME_COLORS = ['bg', 'panel', 'text', 'accent', 'wave', 'playhead', 'head'];
+
+/** O culoare CSS (#rgb, #rrggbb, rgb(), rgba(), sau prima culoare dintr-un degradeu) → #rrggbb, ori null. */
+export function toHex(c) {
+  const t = String(c || '').trim();
+  let m = t.match(/#([0-9a-f]{6})\b/i);
+  if (m) return `#${m[1].toLowerCase()}`;
+  m = t.match(/#([0-9a-f])([0-9a-f])([0-9a-f])\b/i);
+  if (m) return `#${m[1]}${m[1]}${m[2]}${m[2]}${m[3]}${m[3]}`.toLowerCase();
+  m = t.match(/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/i);
+  if (m) return rgb2hex(Math.min(255, +m[1]), Math.min(255, +m[2]), Math.min(255, +m[3]));
+  return null;
+}
+
+/** Contrastul dintre două culori (1…21; textul obișnuit vrea cel puțin 4,5). */
+export function contrastRatio(a, b) {
+  const x = luminance(toHex(a) || '#000000');
+  const y = luminance(toHex(b) || '#000000');
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}
+
+/** Un fundal sau o bară acceptată: o culoare #rrggbb ori un degradeu, fără adrese sau altceva din afară. */
+export function safeBackground(v) {
+  const t = String(v || '').trim();
+  if (/^#[0-9a-f]{6}$/i.test(t)) return t.toLowerCase();
+  if (t.length > 700 || !/^(repeating-)?(linear|radial)-gradient\(/i.test(t)) return null;
+  if (!/^[a-z0-9#%(),.\s-]+$/i.test(t) || /url|image|var\(|expression/i.test(t)) return null;
+  // degradeuri legate prin virgulă: fiecare începe cu (repeating-)linear/radial-gradient
+  return t;
+}
+
+/** Literele acceptate: una din listă sau o listă simplă de nume de fonturi. */
+export function safeFont(v) {
+  const t = String(v || '').trim();
+  if (Object.values(THEME_FONTS).some((f) => f.css === t)) return t;
+  return t && t.length <= 160 && /^[a-z0-9 ,'"-]+$/i.test(t) ? t : null;
+}
+
+/** Cheia din THEME_FONTS pentru niște litere (sau null, dacă nu sunt din listă). */
+export function fontKey(css) {
+  const e = Object.entries(THEME_FONTS).find(([, f]) => f.css === css);
+  return e ? e[0] : null;
+}
+
+/**
+ * Părțile unei teme existente, pentru Atelier: 'modern:dark', 'classic:gray', 'style:sxp' sau 'custom:<id>'.
+ * Culorile ca #rrggbb; fundalul și bara de sus pot fi degradeuri (ale stilurilor).
+ */
+export function themeParts(ref, customs = []) {
+  const r = String(ref || '');
+  const i = r.indexOf(':');
+  const kind = r.slice(0, i);
+  const key = r.slice(i + 1);
+  if (kind === 'custom') {
+    const t = customs.find((x) => x.id === key);
+    return t ? { ...t.parts } : null;
+  }
+  let v;
+  let d = null;
+  if (kind === 'style' && STYLE_THEMES[key]) {
+    d = STYLE_THEMES[key];
+    v = styleVars(key);
+  } else if (kind === 'classic' && CLASSIC_VARIANTS[key]) v = themeVars({ mode: 'classic', classic: key, accent: 'violet' });
+  else if (kind === 'modern' && MODERN_THEMES[key]) v = themeVars({ mode: MODERN_THEMES[key].mode, tone: key, accent: 'violet', bg: 'plain' });
+  else return null;
+  const classic = kind === 'classic' || (d && d.base === 'classic');
+  const panel = toHex(v['--panel']) || toHex(v['--base']) || '#202020';
+  let head = panel;
+  if (d && d.head) head = safeBackground(d.head) || toHex(d.head) || panel;
+  else if (classic) head = safeBackground(`linear-gradient(90deg, ${toHex(v['--title-a'])}, ${toHex(v['--title-b'])})`) || panel;
+  return {
+    bg: d ? safeBackground(d.bg) || toHex(d.bg) || panel : toHex(v['--base']) || panel,
+    panel,
+    text: toHex(v['--text']) || '#ffffff',
+    accent: toHex(v['--accent']) || '#3b82f6',
+    wave: toHex(v['--wave']) || '#3b82f6',
+    playhead: toHex(v['--playhead']) || '#ffd84a',
+    head,
+    shape: d && d.shape ? d.shape : classic ? 'square' : 'round',
+    font: d && d.font ? safeFont(d.font) || UI_FONT : classic ? THEME_FONTS.tahoma.css : UI_FONT,
+  };
+}
+
+/** Tema din Atelier → descrierea ei, ca a unui stil (pe o bază închisă sau deschisă, după panouri). */
+export function customDef(ct) {
+  const c = (ct && ct.parts) || {};
+  const panel = toHex(c.panel) || '#202020';
+  const dark = inkFor(panel) === 'light';
+  const text = toHex(c.text) || (dark ? '#ffffff' : '#000000');
+  const head = safeBackground(c.head) || panel;
+  return {
+    name: ct && ct.name,
+    base: dark ? 'dark' : 'light',
+    tone: { base: toHex(c.bg) || panel, panel, text, muted: mix(text, panel, 0.3), dim: mix(text, panel, 0.5) },
+    acc: toHex(c.accent) || '#3b82f6',
+    wave: toHex(c.wave) || '#3b82f6',
+    head,
+    th: toHex(head) || panel,
+    bg: safeBackground(c.bg) || panel,
+    font: safeFont(c.font) || UI_FONT,
+    shape: THEME_SHAPES.includes(c.shape) ? c.shape : 'round',
+    playhead: toHex(c.playhead) || null,
+  };
+}
+
+/** Un id nou pentru o temă din Atelier. */
+export const newThemeId = () => `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+/**
+ * O temă citită dintr-un fișier (sau din setări): doar ce e sigur și cunoscut; null dacă nu e o temă.
+ * Fișierul: { app: 'Studio Master', kind: 'theme', version: 1, name, parts }.
+ */
+export function sanitizeCustomTheme(obj) {
+  if (!obj || typeof obj !== 'object' || !obj.parts || typeof obj.parts !== 'object') return null;
+  if (obj.kind != null && obj.kind !== 'theme') return null;
+  const p = obj.parts;
+  const hex = (k) => (/^#[0-9a-f]{6}$/i.test(String(p[k] || '')) ? String(p[k]).toLowerCase() : null);
+  // în aceeași ordine ca themeParts
+  const parts = {
+    bg: safeBackground(p.bg),
+    panel: hex('panel'),
+    text: hex('text'),
+    accent: hex('accent'),
+    wave: hex('wave'),
+    playhead: hex('playhead'),
+    head: safeBackground(p.head),
+    shape: THEME_SHAPES.includes(p.shape) ? p.shape : 'round',
+    font: safeFont(p.font) || UI_FONT,
+  };
+  if (Object.values(parts).some((v) => !v)) return null;
+  const name = String(obj.name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40) || _t('Tema mea');
+  const id = typeof obj.id === 'string' && /^c[a-z0-9]{4,24}$/.test(obj.id) ? obj.id : null;
+  return { id, name, parts };
+}
+
+/** Textul fișierului `.smtheme` pentru o temă. */
+export function themeFileText(ct) {
+  return JSON.stringify({ app: 'Studio Master', kind: 'theme', version: 1, name: ct.name, parts: ct.parts }, null, 2);
 }

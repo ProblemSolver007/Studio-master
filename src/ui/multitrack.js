@@ -76,6 +76,8 @@ import { hasEq } from '../audio/trackeq.js';
 import { eqDialog } from './eqdialog.js';
 import { _t, dec } from '../i18n.js';
 import { inputDeviceId } from '../audio/devices.js';
+import { EdgeScroller } from './edgescroll.js';
+import { drawPlayhead, drawPlayheadHead } from './playhead.js';
 
 const LANE_H = 112; // înălțimea implicită a unei piste (1.16: fiecare pistă își poate avea înălțimea ei, ca în Cool Edit)
 const LANE_MIN = 52;
@@ -264,6 +266,8 @@ export class MultitrackView {
 
     // evenimente pe linia timpului
     this.canvas.addEventListener('pointerdown', (e) => this.onPointerDown(e));
+    // derularea lină la margini (1.45.1): selecția, mutarea și tăierea clipurilor
+    this.edge = this.edgeScroller(() => this.drag && this.dragEv && this.onPointerMove(this.dragEv));
     this.canvas.addEventListener('pointermove', (e) => this.onPointerMove(e));
     this.canvas.addEventListener('pointerup', (e) => this.onPointerUp(e));
     this.canvas.addEventListener('pointercancel', (e) => this.onPointerUp(e));
@@ -283,6 +287,7 @@ export class MultitrackView {
       },
       toX: (t) => (t - this.scrollX) * this.pps,
       toPos: (x) => Math.max(0, Math.round(this.timeAt(x) * 1000) / 1000),
+      edge: (step) => this.edgeScroller(step),
       toSec: (t) => t,
       fromSec: (t) => Math.max(0, t),
       cursor: () => this.cursor,
@@ -866,6 +871,20 @@ export class MultitrackView {
     });
   }
 
+  /** Derularea lină la margini pentru o tragere: step() refă tragerea cu ultima poziție a mouse-ului. */
+  edgeScroller(step) {
+    return new EdgeScroller({
+      width: () => this.viewW,
+      scroll: (px) => {
+        const before = this.scrollX;
+        this.scrollX = Math.max(0, this.scrollX + px / this.pps);
+        this.updateHScroll();
+        return this.scrollX !== before;
+      },
+      step,
+    });
+  }
+
   contentSeconds() {
     return Math.max(projectDuration(this.project) + 30, this.viewW / this.pps);
   }
@@ -916,15 +935,7 @@ export class MultitrackView {
     }
     this.markerLayer.drawRuler(rctx, w, RULER_H);
     const phx = (this.playhead - this.scrollX) * this.pps;
-    rctx.fillStyle = css('--playhead');
-    if (phx >= -6 && phx <= w + 6) {
-      rctx.beginPath();
-      rctx.moveTo(phx - 6, RULER_H - 10);
-      rctx.lineTo(phx + 6, RULER_H - 10);
-      rctx.lineTo(phx, RULER_H);
-      rctx.closePath();
-      rctx.fill();
-    }
+    if (phx >= -9 && phx <= w + 9) drawPlayheadHead(rctx, phx, RULER_H, css('--playhead'));
     this.video.update(); // rândul filmului și imaginea din fila Video (1.30)
 
     const tracks = this.project.tracks;
@@ -998,10 +1009,7 @@ export class MultitrackView {
     }
 
     // cursorul de redare
-    if (phx >= -1 && phx <= w + 1) {
-      ctx.fillStyle = css('--playhead');
-      ctx.fillRect(Math.round(phx), 0, 2, hgt);
-    }
+    if (phx >= -8 && phx <= w + 8) drawPlayhead(ctx, phx, 0, hgt, css('--playhead'));
     this.overview.draw();
     this.updateTransport();
   }
@@ -2097,7 +2105,8 @@ export class MultitrackView {
   /** Cât de departe se poate da zoom out: tot proiectul pe lățimea ferestrei (ca la „Potrivește”), nu mai mult. */
   minPps() {
     const dur = Math.max(projectDuration(this.project), 5);
-    return clamp((this.viewW - 20) / (dur * 1.02), 0.5, 4000);
+    // 1.45.1: și proiectele lungi (până la ~1 zi) încap întregi; înainte, sub 0,5 px/s nu mai micșora (~50 de minute)
+    return clamp((this.viewW - 20) / (dur * 1.02), 0.01, 4000);
   }
 
   zoom(factor, anchorX) {
@@ -2106,6 +2115,9 @@ export class MultitrackView {
     const tAtAnchor = this.scrollX + ax / this.pps;
     this.pps = clamp(this.pps * factor, this.minPps(), 4000);
     this.scrollX = Math.max(0, tAtAnchor - ax / this.pps);
+    // micșorat de tot: se vede tot proiectul, de la început (1.45.1; înainte, cu mouse-ul în dreapta,
+    // începutul proiectului rămânea ascuns, până la 30 s)
+    if (this.pps <= this.minPps() * 1.001) this.scrollX = 0;
     this.draw();
   }
 
@@ -2253,7 +2265,7 @@ export class MultitrackView {
       this.selectedClip = hit0.clip.id;
       this.selectTrack(hit0.track.id);
       const c = hit0.clip;
-      this.drag = { mode: 'move', right: true, group: c.group ? this.groupMates(c).map((m) => ({ id: m.id, start: m.start })) : null, clipId: c.id, x0: x, y0: y, orig: { start: c.start, offset: c.offset, duration: c.duration, fadeIn: c.fadeIn, fadeOut: c.fadeOut, loopPhase: c.loopPhase || 0 }, before: snapshotTracks(this.project), changed: false, srcTrack: hit0.track.id };
+      this.drag = { mode: 'move', right: true, group: c.group ? this.groupMates(c).map((m) => ({ id: m.id, start: m.start })) : null, clipId: c.id, x0: x, y0: y, sx0: this.scrollX, orig: { start: c.start, offset: c.offset, duration: c.duration, fadeIn: c.fadeIn, fadeOut: c.fadeOut, loopPhase: c.loopPhase || 0 }, before: snapshotTracks(this.project), changed: false, srcTrack: hit0.track.id };
       this.canvas.setPointerCapture(e.pointerId);
       this.draw();
       return;
@@ -2291,6 +2303,7 @@ export class MultitrackView {
         clipId: c.id,
         x0: x,
         y0: y,
+        sx0: this.scrollX,
         orig: { start: c.start, offset: c.offset, duration: c.duration, fadeIn: c.fadeIn, fadeOut: c.fadeOut, loopPhase: c.loopPhase || 0 },
         before: snapshotTracks(this.project),
         changed: false,
@@ -2343,11 +2356,12 @@ export class MultitrackView {
     }
     const d = this.drag;
     if (d.mode === 'cenv') return this.moveClipEnvDrag(d, x, y);
+    this.dragEv = e;
     if (d.mode === 'range') {
       if (Math.abs(x - d.x0) > 3) d.moved = true;
       if (!d.moved) return;
-      if (x > this.viewW - 10) this.scrollX += 20 / this.pps;
-      else if (x < 10) this.scrollX = Math.max(0, this.scrollX - 20 / this.pps);
+      // la margine (sau dincolo de ea) vederea curge singură, și cu mouse-ul nemișcat (edgescroll.js)
+      this.edge.update(x);
       const t = this.timeAt(x);
       this.sel = [Math.min(d.anchor, t), Math.max(d.anchor, t)];
       if (d.from == null) this.selTracks = null;
@@ -2363,9 +2377,11 @@ export class MultitrackView {
     const found = findClip(this.project, d.clipId);
     if (!found) return;
     const { clip } = found;
-    const dt = (x - d.x0) / this.pps;
+    // cât s-a mișcat mouse-ul + cât a curs vederea între timp (la margini)
+    const dt = (x - d.x0) / this.pps + (this.scrollX - (d.sx0 ?? this.scrollX));
     if (Math.abs(x - d.x0) > 2 || Math.abs(y - d.y0) > 2) d.changed = true;
     if (!d.changed) return;
+    if (d.mode === 'move' || d.mode === 'trimL' || d.mode === 'trimR' || d.mode === 'fadein' || d.mode === 'fadeout') this.edge.update(x);
     const o = d.orig;
     const srcDur = sourceDuration(this.project, clip.sourceId) || o.offset + o.duration;
     if (d.mode === 'move') {
@@ -2429,6 +2445,8 @@ export class MultitrackView {
   async onPointerUp(e) {
     const d = this.drag;
     this.drag = null;
+    this.dragEv = null;
+    this.edge.stop();
     try {
       this.canvas.releasePointerCapture(e.pointerId);
     } catch {
@@ -2507,13 +2525,18 @@ export class MultitrackView {
 
   onRulerDown(e) {
     const r = this.rulerCanvas.getBoundingClientRect();
+    let last = null;
+    const edge = this.edgeScroller(() => last && move(last));
     const move = (ev) => {
+      last = ev;
+      edge.update(ev.clientX - r.left);
       this.cursor = this.timeAt(ev.clientX - r.left);
       if (!this.player.playing) this.playStart = this.cursor;
       this.draw();
     };
     this.seek(this.timeAt(e.clientX - r.left), true);
     const up = () => {
+      edge.stop();
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       if (this.player.playing) this.seek(this.cursor, true);

@@ -32,6 +32,8 @@ const MAIN_EN = {
   'Deschide proiect': 'Open project',
   'Proiect Studio Master': 'Studio Master project',
   'Salvează proiectul': 'Save project',
+  'Temă Studio Master': 'Studio Master theme',
+  'Exportă tema': 'Export theme',
   'Exportă WAV': 'Export WAV',
   'Exportă MP3': 'Export MP3',
   'Exportă FLAC': 'Export FLAC',
@@ -236,6 +238,7 @@ const KINDS = {
   raw: { ext: 'raw', alt: ['pcm'], name: 'PCM brut', dir: 'export', fallback: 'music', title: 'Exportă PCM brut' },
   mp4: { ext: 'mp4', name: 'Film MP4', dir: 'videoExport', fallback: 'videos', title: 'Exportă filmul cu mixul' },
   webm: { ext: 'webm', name: 'Film WebM', dir: 'videoExport', fallback: 'videos', title: 'Exportă filmul cu mixul' },
+  theme: { ext: 'smtheme', name: 'Temă Studio Master', dir: 'theme', fallback: 'documents', title: 'Exportă tema' }, // 1.46: Atelierul de teme
 };
 
 async function chooseSavePath({ defaultName, kind }) {

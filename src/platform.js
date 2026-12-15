@@ -178,6 +178,28 @@ export async function saveProjectFile(buildText, currentPath, defaultName, saveA
   return 'download';
 }
 
+// ---------- teme (1.46, Atelierul de teme) ----------
+/** Salvează o temă ca fișier `.smtheme` (text JSON). Întoarce calea, 'download' în browser, sau null. */
+export async function saveThemeFile(text, defaultName) {
+  const name = /\.smtheme$/i.test(defaultName) ? defaultName : `${defaultName}.smtheme`;
+  if (studio) {
+    const p = await studio.chooseSavePath({ defaultName: name, kind: 'theme' });
+    if (!p) return null;
+    await studio.writeText(p, text);
+    return p;
+  }
+  downloadBlob(new Blob([text], { type: 'application/json' }), name);
+  return 'download';
+}
+
+/** Alege un fișier de temă și îi întoarce textul, sau null. */
+export async function openThemeFile() {
+  const [f] = await browserPick('.smtheme,.json,application/json', false);
+  if (!f) return null;
+  if (f.size > 200000) throw new Error('prea mare');
+  return { name: f.name, text: await f.text() };
+}
+
 // ---------- scriere pe bucăți (export) ----------
 const MIME = { wav: 'audio/wav', mp3: 'audio/mpeg', flac: 'audio/flac', aiff: 'audio/aiff', opus: 'audio/ogg', raw: 'application/octet-stream', mp4: 'video/mp4', webm: 'video/webm' };
 

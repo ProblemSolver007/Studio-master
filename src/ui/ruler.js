@@ -3,7 +3,7 @@
 import { formatTime } from '../audio/util.js';
 import { beatsAt, timeOfBeat } from '../audio/tempo.js';
 
-const STEPS = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
+const STEPS = [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200];
 
 export function chooseStep(pxPerSec, minPx = 90) {
   for (const s of STEPS) if (s * pxPerSec >= minPx) return s;

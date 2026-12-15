@@ -17,6 +17,7 @@ export class MarkerLayer {
    *   cursor() -> poziția cursorului; selection() -> [a, b] sau null;
    *   go(marker, edge) -> mută cursorul la marker (edge = 'start' | 'end') sau selectează zona;
    *   ruler: pânza riglei; redraw()
+   *   edge(step) -> un EdgeScroller (derularea lină când tragi un marker la margine; opțional)
    * }
    */
   constructor(o) {
@@ -137,9 +138,13 @@ export class MarkerLayer {
     const id = f.m.id;
     const grab = this.o.toPos(startX - r.left); // locul apucat: markerul se mută cu cât muți mouse-ul
     let moved = false;
+    let last = null;
+    const edge = this.o.edge ? this.o.edge(() => last && move(last)) : null;
     const move = (ev) => {
       if (!moved && Math.abs(ev.clientX - startX) < 4) return;
       moved = true;
+      last = ev;
+      if (edge) edge.update(ev.clientX - r.left);
       const delta = this.o.toPos(ev.clientX - r.left) - grab;
       const list = orig.map((m) => {
         if (m.id !== id) return m;
@@ -151,6 +156,7 @@ export class MarkerLayer {
       this.o.apply(sortMarkers(list));
     };
     const up = () => {
+      if (edge) edge.stop();
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       if (moved) {

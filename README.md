@@ -70,7 +70,9 @@ An audio editor for Linux (and Windows), made for radio shows and spoken-word re
 
 ### Look and files
 - Modern and Classic themes, dark or light, our own jazz-club themes, colour choices and your own background picture.
-- **Styles:** 20 themes that recall the look of other systems and programs (Windows 98 to 11, iOS, video editors, audio programs, a music player). Each has our own name, with the style it recalls written underneath. Colours and shapes are drawn by us; nothing is taken from those programs, and their names belong to their owners.
+- **Styles:** 56 themes that recall the look of other systems and programs: Windows 98 to 11, macOS, iOS, Android and Linux desktops; audio programs (Audition, Audacity, Pro Tools, Logic, Reaper, Cubase, FL Studio, Ableton…); video editors (Filmora, Premiere, DaVinci Resolve, Final Cut, Kdenlive, OBS…); apps like Winamp, VLC, Spotify or VS Code; plus retro, wood, tape deck, pastel and high-contrast looks. Each has our own name, with the style it recalls written underneath. Colours and shapes are drawn by us; nothing is taken from those programs, and their names belong to their owners.
+- **Themes in groups** that fold open one at a time (Settings → Look), and the **Theme workshop**: start from any theme, change its colours, corners and lettering, take parts from other themes, save it under “My themes”, export it as a `.smtheme` file or import one.
+- **A bright playback line** with a glow, in the theme’s colour, easy to follow while playing or recording.
 - Opens WAV, MP3, FLAC, OGG, Opus, M4A/AAC and AIFF.
 - Exports WAV and MP3.
 - Projects (`.smproj`) find their files again even if you move the folder.

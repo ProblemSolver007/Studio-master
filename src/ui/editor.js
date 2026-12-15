@@ -56,6 +56,8 @@ import { zeroSelection, nearestZero } from '../audio/zerocross.js';
 import { plural } from '../audio/silence.js';
 import { _t, dec } from '../i18n.js';
 import { inputDeviceId } from '../audio/devices.js';
+import { EdgeScroller } from './edgescroll.js';
+import { drawPlayhead, drawPlayheadHead } from './playhead.js';
 
 const RULER_H = 30;
 // cursorul pentru selecția pe un singur canal: linia de text cu „S” / „D” (sau „L” / „R” în engleză) lângă ea
@@ -285,6 +287,8 @@ export class EditorView {
     this.work = h('div', { class: 'work' }, h('div', { class: 'ed-body' }, this.main, this.empty));
     this.root = h('section', { class: 'view view-ed', 'data-view': 'editor' }, toolbar, this.work, this.transport.root);
 
+    // derularea lină la margini (1.45.1): cât timp tragi lângă margine, vederea curge singură
+    this.edge = this.edgeScroller(() => this.dragEv && this.onMove(this.dragEv));
     this.canvas.addEventListener('pointerdown', (e) => this.onDown(e));
     this.canvas.addEventListener('pointermove', (e) => {
       this.onMove(e);
@@ -295,6 +299,7 @@ export class EditorView {
       this.app.setReadout(null);
     });
     this.canvas.addEventListener('pointerup', (e) => this.onUp(e));
+    this.canvas.addEventListener('pointercancel', (e) => this.onUp(e));
     this.canvas.addEventListener('dblclick', () => this.selectAll());
     this.canvas.addEventListener('contextmenu', (e) => this.waveMenu(e));
     this.markerLayer = new MarkerLayer({
@@ -308,6 +313,8 @@ export class EditorView {
       commit: (entry) => this.pushUndo(entry),
       toX: (f) => (f - this.scrollF) / this.fpp,
       toPos: (x) => this.frameAt(x),
+      edge: (step) => this.edgeScroller(step),
+      width: () => this.viewW,
       toSec: (f) => f / (this.buf ? this.buf.sampleRate : 44100),
       fromSec: (sec) => (this.buf ? clamp(Math.round(sec * this.buf.sampleRate), 0, this.buf.length) : 0),
       cursor: () => this.cursor,
@@ -589,8 +596,8 @@ export class EditorView {
     const { start, win } = liveWindow(frames, sr);
     const fpp = win / W;
     drawLivePeaks(ctx, recorder.peaks, { x0: -start / fpp, fpp, w: W, y: 0, h: H, color: css('--wave') });
-    ctx.fillStyle = '#ff4a3d';
-    ctx.fillRect(Math.min(W - 2, Math.round((frames - start) / fpp)), 0, 2, H);
+    // linia înregistrării: roșie, dar la fel de vizibilă ca linia de redare (1.46)
+    drawPlayhead(ctx, Math.min(W - 3, Math.round((frames - start) / fpp)), 0, H, '#ff4a3d');
   }
 
   /** Când nu e niciun fișier deschis: un panou mare cu timpul înregistrării. */
@@ -1074,9 +1081,10 @@ export class EditorView {
     // cursorul / redarea
     const ph = this.playheadFrame;
     const px = xOf(ph);
-    if (px >= -1 && px <= w + 1) {
-      ctx.fillStyle = css('--playhead');
-      ctx.fillRect(Math.round(px), 0, 1.5, hgt);
+    if (px >= -8 && px <= w + 8) {
+      // 1.46: linia mai groasă, cu contur, halou și cap (playhead.js); capul și pe riglă
+      drawPlayhead(ctx, px, 0, hgt, css('--playhead'));
+      drawPlayheadHead(rctx, px, RULER_H, css('--playhead'));
     }
     this.overview.draw();
     this.updateTransport();
@@ -1109,6 +1117,9 @@ export class EditorView {
     const fAt = this.scrollF + ax * this.fpp;
     this.fpp = clamp(this.fpp * factor, 0.05, this.maxFpp());
     this.scrollF = Math.max(0, fAt - ax * this.fpp);
+    // micșorat de tot: se vede tot fișierul, de la început (1.45.1; înainte, locul de sub mouse rămânea pe loc
+    // și începutul fișierului putea rămâne ascuns)
+    if (this.fpp >= this.maxFpp() * 0.999) this.scrollF = 0;
     this.draw();
   }
 
@@ -1201,13 +1212,30 @@ export class EditorView {
     }
     const r = this.canvas.getBoundingClientRect();
     const x = e.clientX - r.left;
-    // derulare automată la margini
-    if (x > this.viewW - 10) this.scrollF += 20 * this.fpp;
-    else if (x < 10) this.scrollF = Math.max(0, this.scrollF - 20 * this.fpp);
+    // la margine (sau dincolo de ea) vederea curge singură, și cu mouse-ul nemișcat (edgescroll.js)
+    this.dragEv = e;
+    this.edge.update(x);
     this.setSelection(this.anchor, this.frameAt(x));
   }
 
+  /** Derularea lină la margini pentru o tragere: step() refă tragerea cu ultima poziție a mouse-ului. */
+  edgeScroller(step) {
+    return new EdgeScroller({
+      width: () => this.viewW,
+      scroll: (px) => {
+        if (!this.buf) return false;
+        const before = this.scrollF;
+        this.scrollF = Math.max(0, this.scrollF + px * this.fpp);
+        this.updateHScroll();
+        return this.scrollF !== before;
+      },
+      step,
+    });
+  }
+
   onUp(e) {
+    this.edge.stop();
+    this.dragEv = null;
     if (this.dragging && this.buf && getSettings().snapZero) this.adjustToZero(true);
     this.dragging = false;
     try {

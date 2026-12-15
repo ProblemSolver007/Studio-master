@@ -70,7 +70,9 @@ Editor audio pentru Linux (și Windows), făcut pentru emisiuni de radio și în
 
 ### Aspect și fișiere
 - Teme Modern și Clasic, închise sau deschise, teme de club de jazz făcute de noi, culori la alegere și poza ta de fundal.
-- **Stiluri:** 20 de teme care amintesc de aspectul altor sisteme și programe (Windows de la 98 la 11, iOS, editoare video, programe audio, un player de muzică). Fiecare are un nume al nostru, iar dedesubt scrie stilul de care amintește. Culorile și formele sunt desenate de noi; nimic nu e luat din acele programe, iar numele lor aparțin proprietarilor.
+- **Stiluri:** 56 de teme care amintesc de aspectul altor sisteme și programe: Windows de la 98 la 11, macOS, iOS, Android și Linux; programe audio (Audition, Audacity, Pro Tools, Logic, Reaper, Cubase, FL Studio, Ableton…); editoare video (Filmora, Premiere, DaVinci Resolve, Final Cut, Kdenlive, OBS…); aplicații ca Winamp, VLC, Spotify sau VS Code; plus stiluri retro, lemn, casetofon, pastel și contrast mare. Fiecare are un nume al nostru, iar dedesubt scrie stilul de care amintește. Culorile și formele sunt desenate de noi; nimic nu e luat din acele programe, iar numele lor aparțin proprietarilor.
+- **Temele în grupe** care se deschid pe rând (Setări → Aspect) și **Atelierul de teme**: pornești de la orice temă, îi schimbi culorile, colțurile și literele, iei părți din alte teme, o salvezi în „Temele mele”, o exporți ca fișier `.smtheme` sau imporți una.
+- **Linia de redare luminoasă**, cu halou, în culoarea temei, ușor de urmărit la redare și la înregistrare.
 - Deschide WAV, MP3, FLAC, OGG, Opus, M4A/AAC și AIFF.
 - Salvează WAV și MP3.
 - Proiectele (`.smproj`) își găsesc fișierele și dacă muți folderul.

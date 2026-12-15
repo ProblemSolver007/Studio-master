@@ -1,7 +1,7 @@
 // Pornirea programului: antetul cu file (Multitrack / Editor), scurtături, drag & drop, închidere.
 
 import { h, btn, icon, modal, toast, menuIsOpen, initTooltips } from './ui/dom.js';
-import { applyTheme, ACCENTS, BACKGROUNDS, CLASSIC_VARIANTS, MODERN_THEMES, STYLE_THEMES, modernTone, themeThumb, PLAIN_COLORS, shrinkPhoto } from './ui/theme.js';
+import { applyTheme, ACCENTS, BACKGROUNDS, CLASSIC_VARIANTS, MODERN_THEMES, STYLE_THEMES, STYLE_GROUPS, modernTone, themeThumb, PLAIN_COLORS, shrinkPhoto } from './ui/theme.js';
 import { applyToolbarStyle, customizeToolbar } from './ui/toolbar.js';
 import { actionFor, statusHint, ACTIONS } from './keymap.js';
 import { shortcutsDialog } from './ui/keysdialog.js';
@@ -39,9 +39,10 @@ import { exampleById, readExample } from './ui/examples.js';
 import { Organizer } from './ui/organizer.js';
 import { Lv2Plugins } from './ui/lv2fx.js';
 import { Updater, updateSettings } from './ui/updater.js';
+import { themeWorkshop } from './ui/themeworkshop.js';
 import { _t, lang, LANGS } from './i18n.js';
 
-const VERSION = '1.45.0';
+const VERSION = '1.46.0';
 
 class App {
   constructor() {
@@ -708,15 +709,17 @@ class App {
     const preview = () => applyTheme(draft);
     // temele (1.17): două secțiuni, Modern și Clasic, cu câte o carte pentru fiecare temă (o mică previzualizare)
     const isOn = (kind, key) =>
-      kind === 'style'
-        ? draft.mode === 'style' && (draft.style || 's98') === key
-        : kind === 'classic'
-          ? draft.mode === 'classic' && (draft.classic || 'gray') === key
-          : draft.mode !== 'classic' && draft.mode !== 'style' && modernTone(draft.mode, draft.tone) === key;
+      kind === 'custom'
+        ? draft.mode === 'custom' && draft.custom === key
+        : kind === 'style'
+          ? draft.mode === 'style' && (draft.style || 's98') === key
+          : kind === 'classic'
+            ? draft.mode === 'classic' && (draft.classic || 'gray') === key
+            : draft.mode !== 'classic' && draft.mode !== 'style' && draft.mode !== 'custom' && modernTone(draft.mode, draft.tone) === key;
     const cards = [];
     const syncRows = () => {
       const cl = draft.mode === 'classic';
-      const st = draft.mode === 'style'; // 1.45: un stil își are culorile și fundalul lui
+      const st = draft.mode === 'style' || draft.mode === 'custom'; // 1.45: un stil (și tema ta, 1.46) își are culorile și fundalul lui
       for (const c of cards) {
         const on = isOn(c.kind, c.key);
         c.el.classList.toggle('on', on);
@@ -726,8 +729,10 @@ class App {
       plainRow.hidden = st || (draft.bg !== 'plain' && !cl);
       accentRow.hidden = st;
     };
+    const minis = []; // miniaturile din rândurile grupelor închise (1.46)
     const paintCards = () => {
-      for (const c of cards) c.prev.innerHTML = themeThumb(c.kind, c.key, draft.accent);
+      for (const c of cards) c.prev.innerHTML = themeThumb(c.kind, c.key, draft.accent, c.ct);
+      for (const m of minis) m.el.innerHTML = themeThumb(m.kind, m.key, draft.accent);
     };
     const card = (kind, key, def) => {
       const role = kind === 'classic' ? (key === 'gray' ? 'mode-classic' : null) : key === 'dark' || key === 'light' ? `mode-${key}` : null;
@@ -735,7 +740,10 @@ class App {
       const tip = def.like ? _t('{0} — în stilul {1}', def.name, def.like) : def.name;
       const el = h('button', { type: 'button', class: 'theme-card', 'data-theme': `${kind}:${key}`, 'data-role': role, 'aria-pressed': 'false', 'data-tip': tip }, prev, h('span', { class: 'tc-name' }, def.name), def.like ? h('span', { class: 'tc-like' }, def.like) : null);
       el.addEventListener('click', () => {
-        if (kind === 'style') {
+        if (kind === 'custom') {
+          draft.mode = 'custom';
+          draft.custom = key;
+        } else if (kind === 'style') {
           draft.mode = 'style';
           draft.style = key;
         } else if (kind === 'classic') {
@@ -748,13 +756,132 @@ class App {
         syncRows();
         preview();
       });
-      cards.push({ kind, key, el, prev });
+      cards.push({ kind, key, el, prev, ct: kind === 'custom' ? def : null });
       return el;
     };
-    const modernGrid = h('div', { class: 'theme-grid', 'data-role': 'themes-modern' }, ...Object.entries(MODERN_THEMES).map(([k, d]) => card('modern', k, d)));
-    const classicGrid = h('div', { class: 'theme-grid', 'data-role': 'themes-classic' }, ...Object.entries(CLASSIC_VARIANTS).map(([k, d]) => card('classic', k, d)));
-    const styleGrid = h('div', { class: 'theme-grid', 'data-role': 'themes-style' }, ...Object.entries(STYLE_THEMES).map(([k, d]) => card('style', k, d)));
-    const themeSec = (title, sub, grid) => h('div', { class: 'theme-sec' }, h('div', { class: 'theme-sec-head' }, h('h4', {}, title), h('span', { class: 'muted small' }, sub)), grid);
+    // 1.46: temele în grupe care se strâng (varianta A aleasă de proprietar): câte un rând pentru fiecare grupă,
+    // cu numărul temelor și câteva miniaturi; se deschide doar grupa pe care o apeși (la început, cea cu tema ta)
+    const entries = (obj, kind, keep = () => true) => Object.entries(obj).filter(([, d]) => keep(d)).map(([k, d]) => [kind, k, d]);
+    const customs = () => (getSettings().customThemes || []).filter((t) => t && t.id && t.parts);
+    const groupDefs = [
+      { key: 'mine', name: _t('Temele mele'), sub: _t('Făcute de tine în Atelierul de teme'), items: [], mine: true },
+      { key: 'mdark', name: _t('Moderne închise'), sub: _t('Sticlă, fundaluri și unde colorate'), items: entries(MODERN_THEMES, 'modern', (d) => d.mode === 'dark') },
+      { key: 'mlight', name: _t('Moderne deschise'), sub: _t('Luminoase, pentru zi'), items: entries(MODERN_THEMES, 'modern', (d) => d.mode === 'light') },
+      { key: 'classic', name: _t('Clasice'), sub: _t('Panouri în relief, ca editoarele audio de altădată'), items: entries(CLASSIC_VARIANTS, 'classic') },
+      ...Object.entries(STYLE_GROUPS).map(([g, G]) => ({ key: g, name: G.name, sub: G.sub, items: entries(STYLE_THEMES, 'style', (d) => d.group === g) })),
+    ];
+    const groupOf = () => {
+      if (draft.mode === 'custom' && customs().some((t) => t.id === draft.custom)) return 'mine';
+      if (draft.mode === 'style') return (STYLE_THEMES[draft.style || 's98'] || {}).group || 'os';
+      if (draft.mode === 'classic') return 'classic';
+      return (MODERN_THEMES[modernTone(draft.mode, draft.tone)] || {}).mode === 'light' ? 'mlight' : 'mdark';
+    };
+    const groups = [];
+    let openKey = groupOf();
+    const showOpen = () => {
+      for (const g of groups) {
+        const on = g.key === openKey;
+        g.el.classList.toggle('open', on);
+        g.head.setAttribute('aria-expanded', on ? 'true' : 'false');
+        g.body.hidden = !on;
+      }
+    };
+    // la ce temă ești acum (de la ea pornește o temă nouă în Atelier)
+    const currentRef = () => {
+      if (draft.mode === 'custom' && customs().some((t) => t.id === draft.custom)) return `custom:${draft.custom}`;
+      if (draft.mode === 'style') return `style:${STYLE_THEMES[draft.style] ? draft.style : 's98'}`;
+      if (draft.mode === 'classic') return `classic:${draft.classic || 'gray'}`;
+      return `modern:${modernTone(draft.mode, draft.tone)}`;
+    };
+    const workshop = async (theme) => {
+      const res = await themeWorkshop({
+        theme,
+        from: currentRef(),
+        customs: customs(),
+        preview: (t) => (t ? applyTheme({ ...draft, mode: 'custom', customTheme: t }) : preview()),
+        save: (t) => {
+          const list = customs();
+          const at = list.findIndex((x) => x.id === t.id);
+          if (at >= 0) list[at] = t;
+          else list.push(t);
+          setSettings({ customThemes: list });
+        },
+        remove: (id) => setSettings({ customThemes: customs().filter((x) => x.id !== id) }),
+      });
+      if (res && res !== 'deleted') {
+        draft.mode = 'custom';
+        draft.custom = res.id;
+        openKey = 'mine';
+      } else if (res === 'deleted' && draft.mode === 'custom' && !customs().some((t) => t.id === draft.custom)) {
+        draft.mode = 'dark'; // tema aleasă a fost ștearsă
+        draft.tone = 'dark';
+      }
+      fillMine();
+      showOpen();
+      syncRows();
+      preview();
+    };
+    let mineGrid = null;
+    let mineCount = null;
+    const fillMine = (first = false) => {
+      for (let i = cards.length - 1; i >= 0; i--) if (cards[i].kind === 'custom') cards.splice(i, 1);
+      const list = customs();
+      const els = list.map((t) => {
+        const el = card('custom', t.id, t);
+        const pen = h('span', { class: 'tc-edit', role: 'button', tabindex: '0', 'data-role': 'theme-edit', 'aria-label': _t('Modifică tema „{0}”', t.name), 'data-tip': _t('Modifică în Atelier') }, '✎');
+        const go = (e) => {
+          e.stopPropagation();
+          workshop(t);
+        };
+        pen.addEventListener('click', go);
+        pen.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && go(e));
+        el.append(pen);
+        return el;
+      });
+      const plus = h('button', { type: 'button', class: 'theme-card tc-new', 'data-role': 'theme-new', 'data-tip': _t('Fă-ți tema ta, pornind de la cea aleasă acum') }, h('span', { class: 'tc-plus', 'aria-hidden': 'true' }, '+'), h('span', { class: 'tc-name' }, _t('Temă nouă…')));
+      plus.addEventListener('click', () => workshop(null));
+      mineGrid.replaceChildren(...els, plus);
+      mineCount.textContent = String(list.length);
+      if (first) return; // la deschiderea Setărilor, miniaturile și rândurile se fac la sfârșit, o dată pentru toate
+      paintCards();
+      syncRows();
+    };
+    const groupEl = (G) => {
+      const grid = h('div', { class: 'theme-grid', 'data-role': `themes-${G.key}` }, ...G.items.map(([kind, k, d]) => card(kind, k, d)));
+      const sw = h('span', { class: 'tg-sw', 'aria-hidden': 'true' });
+      for (const [kind, k] of G.items.slice(0, 5)) {
+        const el = h('span', { class: 'tg-mini' });
+        minis.push({ el, kind, key: k });
+        sw.append(el);
+      }
+      const count = h('span', { class: 'tg-count' }, String(G.items.length));
+      if (G.mine) {
+        mineGrid = grid;
+        mineCount = count;
+      }
+      const head = h(
+        'button',
+        { type: 'button', class: 'tg-head', 'data-role': `theme-group-${G.key}`, 'aria-expanded': 'false' },
+        h('span', { class: 'tg-chev', 'aria-hidden': 'true' }),
+        h('span', { class: 'tg-name' }, G.name),
+        count,
+        h('span', { class: 'tg-sub' }, G.sub),
+        sw,
+      );
+      const body = h('div', { class: 'tg-body' }, grid);
+      const el = h('div', { class: 'theme-group', 'data-group': G.key }, head, body);
+      head.addEventListener('click', () => {
+        openKey = openKey === G.key ? null : G.key; // a doua apăsare o strânge la loc
+        showOpen();
+      });
+      groups.push({ key: G.key, el, head, body });
+      return el;
+    };
+    const themeGroups = h('div', { class: 'theme-groups', 'data-role': 'theme-groups' }, ...groupDefs.map(groupEl));
+    fillMine(true);
+    showOpen();
+    const workshopBtn = h('button', { type: 'button', class: 'btn', 'data-role': 'theme-workshop', 'data-tip': _t('Pornești de la tema aleasă și îi schimbi culorile, colțurile și literele; poți lua părți și din alte teme') }, _t('Atelierul de teme…'));
+    workshopBtn.addEventListener('click', () => workshop(null));
     const clipSel = h(
       'select',
       { class: 'input', 'data-role': 'clip-colors' },
@@ -850,9 +977,8 @@ class App {
     syncRows();
     return [
       h('h3', {}, _t('Aspect')),
-      themeSec(_t('Modern'), _t('Sticlă, fundaluri și unde colorate; închise sau deschise'), modernGrid),
-      themeSec(_t('Clasic'), _t('Panouri în relief și unda pe negru, ca editoarele audio de altădată'), classicGrid),
-      themeSec(_t('Stiluri'), _t('Ca ferestrele unor sisteme de operare și ale unui editor video; fiecare cu culorile și fundalul lui'), styleGrid),
+      h('div', { class: 'tg-tools' }, h('h4', { class: 'tg-title' }, _t('Teme')), workshopBtn),
+      themeGroups,
       accentRow,
       bgRows[0],
       plainRow,
