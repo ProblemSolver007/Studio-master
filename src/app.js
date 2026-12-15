@@ -42,7 +42,7 @@ import { Updater, updateSettings } from './ui/updater.js';
 import { themeWorkshop } from './ui/themeworkshop.js';
 import { _t, lang, LANGS } from './i18n.js';
 
-const VERSION = '1.46.0';
+const VERSION = '1.46.1';
 
 class App {
   constructor() {

@@ -1342,6 +1342,58 @@ test('Atelierul de teme (1.46): modifici cu creionul, exporți, imporți (și re
   assert.deepEqual(p.errors, []);
 });
 
+test('Clic pe undă (1.46.1): tremurul mâinii nu face o selecție; Play redă de la cursor; clicul în timpul redării sare acolo și redarea continuă; tragerea selectează', async (c) => {
+  const p = await c.open('ro');
+  await c.load(p, makeWav(30, { sr: 8000, ch: 1, freq: 220 }), 'clic.wav');
+  const box = await p.locator('.wave-canvas').boundingBox();
+  const y = box.y + box.height / 2;
+  const st = () => p.evaluate(() => { const e = window.app.editor; return { a: e.selA, b: e.selB, cur: e.cursor, playing: e.player.playing, fpp: e.fpp, sr: e.buf.sampleRate, ph: e.playheadFrame }; });
+  // micșorat de tot (1 px ≈ 0,03 s): un clic cu mâna care tremură 1–3 px
+  const x0 = box.x + box.width * 0.3;
+  await p.mouse.move(x0, y);
+  await p.mouse.down();
+  await p.mouse.move(x0 + 2, y);
+  await p.mouse.move(x0 + 3, y + 1);
+  await p.mouse.up();
+  let s = await st();
+  assert.equal(s.b - s.a, 0, 'fără selecție: ' + JSON.stringify(s));
+  assert.ok(Math.abs(s.cur - (x0 - box.x) * s.fpp) <= 2 * s.fpp, 'cursorul unde ai apăsat ' + JSON.stringify(s));
+  // Play: redă de la cursor mai departe, nu o bucățică
+  await p.keyboard.press('Space');
+  await p.waitForTimeout(1500);
+  s = await st();
+  assert.equal(s.playing, true, 'redă încă după 1,5 s');
+  // clic (tot cu tremur) în timpul redării: redarea sare acolo și continuă
+  const x1 = box.x + box.width * 0.7;
+  await p.mouse.move(x1, y);
+  await p.mouse.down();
+  await p.mouse.move(x1 - 2, y);
+  await p.mouse.up();
+  await p.waitForTimeout(400);
+  s = await st();
+  assert.equal(s.playing, true, 'redarea continuă');
+  assert.equal(s.b - s.a, 0);
+  const at = (x1 - box.x) * s.fpp;
+  assert.ok(s.ph >= at - 2 * s.fpp && s.ph < at + 1.2 * s.sr, `redă de la locul apăsat: ${s.ph / s.sr} s, apăsat la ${at / s.sr} s`);
+  await p.keyboard.press('Space');
+  await p.waitForFunction(() => !window.app.editor.player.playing);
+  // o tragere adevărată (40 px) face selecția
+  await p.mouse.move(x0, y);
+  await p.mouse.down();
+  await p.mouse.move(x0 + 20, y, { steps: 4 });
+  await p.mouse.move(x0 + 40, y, { steps: 4 });
+  await p.mouse.up();
+  s = await st();
+  assert.ok(Math.abs((s.b - s.a) / s.fpp - 40) <= 2, 'selecția de 40 px ' + JSON.stringify(s));
+  // Shift + clic lungește selecția și fără mișcare
+  await p.keyboard.down('Shift');
+  await p.mouse.click(x0 + 80, y);
+  await p.keyboard.up('Shift');
+  s = await st();
+  assert.ok(Math.abs((s.b - s.a) / s.fpp - 80) <= 2, 'Shift + clic ' + JSON.stringify(s));
+  assert.deepEqual(p.errors, []);
+});
+
 test('Space pornește și oprește redarea (ceasul înaintează)', async (c) => {
   const p = await c.open('en');
   await c.load(p, makeWav(4));

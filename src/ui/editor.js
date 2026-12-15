@@ -60,6 +60,8 @@ import { EdgeScroller } from './edgescroll.js';
 import { drawPlayhead, drawPlayheadHead } from './playhead.js';
 
 const RULER_H = 30;
+/** De la câți pixeli de mers cu mouse-ul apăsat un clic devine selecție (1.46.1). */
+const DRAG_PX = 4;
 // cursorul pentru selecția pe un singur canal: linia de text cu „S” / „D” (sau „L” / „R” în engleză) lângă ea
 const chCursors = {};
 function channelCursor(ch) {
@@ -1196,8 +1198,12 @@ export class EditorView {
       this.selCh = this.channelZone(e.clientY - r.top);
     }
     this.dragging = true;
+    // 1.46.1: un clic nu mai face o selecție; selecția începe abia după ce mouse-ul a mers câțiva pixeli
+    // (tremurul mâinii la clic făcea o selecție foarte scurtă, iar Play reda doar bucățica aceea)
+    this.press = { x: e.clientX, moved: e.shiftKey, playing: this.player.playing };
     this.canvas.setPointerCapture(e.pointerId);
-    this.setSelection(this.anchor, f);
+    if (e.shiftKey) this.setSelection(this.anchor, f);
+    else if (!this.press.playing) this.setCursor(f); // în timpul redării: la ridicare, redarea continuă de aici
   }
 
   onMove(e) {
@@ -1212,6 +1218,11 @@ export class EditorView {
     }
     const r = this.canvas.getBoundingClientRect();
     const x = e.clientX - r.left;
+    const pr = this.press;
+    if (pr && !pr.moved) {
+      if (Math.abs(e.clientX - pr.x) < DRAG_PX) return; // încă un clic
+      pr.moved = true;
+    }
     // la margine (sau dincolo de ea) vederea curge singură, și cu mouse-ul nemișcat (edgescroll.js)
     this.dragEv = e;
     this.edge.update(x);
@@ -1236,6 +1247,20 @@ export class EditorView {
   onUp(e) {
     this.edge.stop();
     this.dragEv = null;
+    const pr = this.press;
+    this.press = null;
+    const click = this.dragging && pr && !pr.moved;
+    if (click && pr.playing && this.buf) {
+      // un clic în timpul redării: redarea sare acolo și continuă (ca în Multitrack)
+      this.dragging = false;
+      this.jump(this.anchor);
+      try {
+        this.canvas.releasePointerCapture(e.pointerId);
+      } catch {
+        /* ignorat */
+      }
+      return;
+    }
     if (this.dragging && this.buf && getSettings().snapZero) this.adjustToZero(true);
     this.dragging = false;
     try {
