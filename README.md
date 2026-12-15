@@ -1,12 +1,35 @@
-# Studio Master
+<p align="center"><img src="docs/img/banner-en.jpg" alt="Studio Master — audio editor for radio shows and spoken word" width="100%"></p>
 
-**[Citește în română](README.ro.md)**
+<p align="center">
+  <a href="https://github.com/ProblemSolver007/Studio-master/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ProblemSolver007/Studio-master?label=release&color=2f81f7"></a>
+  <img alt="Linux · Windows" src="https://img.shields.io/badge/platform-Linux%20%C2%B7%20Windows-3fb950">
+  <a href="LICENSE"><img alt="LGPL-3.0" src="https://img.shields.io/badge/license-LGPL--3.0-8957e5"></a>
+  <img alt="Works offline" src="https://img.shields.io/badge/works-offline-555">
+</p>
+
+<p align="center">
+  <a href="https://github.com/ProblemSolver007/Studio-master/releases/latest"><img alt="Download for Linux (AppImage)" src="https://img.shields.io/badge/%E2%AC%87%20Linux-AppImage-238636?style=for-the-badge"></a>
+  <a href="#linux"><img alt="Flatpak" src="https://img.shields.io/badge/Linux-Flatpak-30363d?style=for-the-badge"></a>
+  <a href="https://github.com/ProblemSolver007/Studio-master/releases/latest"><img alt="Download for Windows" src="https://img.shields.io/badge/%E2%AC%87%20Windows-zip-30363d?style=for-the-badge"></a>
+</p>
+
+<p align="center"><b><a href="README.ro.md">Citește în română</a></b></p>
 
 An audio editor for Linux (and Windows), made for radio shows and spoken-word recordings. Edit a single file, or mix many files on tracks, in the spirit of Cool Edit Pro. It also has modern tools that clean up speech for you. Everything runs on your computer and works offline (it goes online only if you want, for updates and the speech model). The interface is in English and Romanian.
 
-**⬇ Download:** [Linux](#linux) · [Windows](#windows) — all files are on the [latest release](https://github.com/ProblemSolver007/Studio-master/releases/latest).
+> [!NOTE]
+> **New in 1.47:** it checks for a new version every time it starts · the Flatpak updates itself, without commands · you can go back to the previous version from Settings → Updates.
 
-![The Editor](docs/img/en/editor.jpg)
+<table>
+<tr>
+<td width="50%"><img src="docs/img/en/editor.jpg" alt="The Editor"><br><b>Editor</b> — one file: cut, effects, markers, spectral view, “Find problems”</td>
+<td width="50%"><img src="docs/img/en/multitrack.jpg" alt="The Multitrack"><br><b>Multitrack</b> — many tracks, automation, automatic ducking, mixdown</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/img/en/cleanup.jpg" alt="Speech cleanup"><br><b>Speech cleanup</b> — finds pauses, “umm”s and repeats, and learns how you edit</td>
+<td width="50%"><img src="docs/img/en/guide.jpg" alt="The guide"><br><b>A guide that shows you</b> — chapters, “What does a button do?”, guided tours</td>
+</tr>
+</table>
 
 ## What it does
 
@@ -33,13 +56,11 @@ An audio editor for Linux (and Windows), made for radio shows and spoken-word re
 - **Speech recognition on your computer** (whisper.cpp). The program asks before it downloads the language model, once.
 - **Finds the spots to cut:** long and short pauses, hesitations (“umm”), repeats and stutters, coughs and thumps. You check them one by one on the waveform, with “listen” and “how it sounds after the cut”.
 - **Learns how you edit:** give it a raw recording and your finished version. It also learns from your choices.
-- **Start and end of the recording** *(new in 1.44)*:
+- **Start and end of the recording**:
   - the first and last phrases, with their text: click a phrase to cut it or keep it;
   - the silence at the edges is cut automatically;
   - an ending where the voice stays on one note (a chanted blessing, for example) is suggested for cutting, marked with ⚠.
 - **Assemble:** puts together the intro, the speech, a song of your choice in place of a sung part found in the raw recording, the rest of the speech and the closing song. Everything lands on tracks in the Multitrack.
-
-![Cleaning up speech](docs/img/en/cleanup.jpg)
 
 ![Start and end of the recording](docs/img/en/ends.jpg)
 
@@ -62,11 +83,7 @@ An audio editor for Linux (and Windows), made for radio shows and spoken-word re
 - A guide by chapters, with screenshots of the program.
 - **“What does a button do?”** (Shift+F1), for any button or window.
 - Guided tours on the real program.
-- **Animated points** *(new in 1.44)*: for each point of the guide, the picture zooms to the right place and a cursor “clicks” it. The keys appear one by one, with what they do.
-
-![The guide](docs/img/en/guide.jpg)
-
-![The Multitrack](docs/img/en/multitrack.jpg)
+- **Animated points**: for each point of the guide, the picture zooms to the right place and a cursor “clicks” it. The keys appear one by one, with what they do.
 
 ### Look and files
 - Modern and Classic themes, dark or light, our own jazz-club themes, colour choices and your own background picture.
@@ -84,14 +101,15 @@ All files are on the [latest release](https://github.com/ProblemSolver007/Studio
 
 ### Linux
 
-Studio Master is made for Linux (tested on Bazzite, with KDE). Choose **one** of the two files:
+Studio Master is made for Linux (tested on Bazzite, with KDE). Choose **one** of these:
 
-| File | How to install |
+| What | How to install |
 |---|---|
-| `Studio-Master-<version>-x86_64.AppImage` **(recommended)** | Open it with **Gear Lever**, press **Unlock**, then **Move to the app menu**. |
-| `Studio-Master-<version>-x86_64.flatpak` | In a terminal: `flatpak install --user Studio-Master-<version>-x86_64.flatpak`. Isolated like the apps from Flathub (Studio Master itself is not on Flathub); it updates by itself from the signed Studio Master Flatpak repository. |
+| **AppImage** (recommended): `Studio-Master-<version>-x86_64.AppImage` | Open it with **Gear Lever**, press **Unlock**, then **Move to the app menu**. |
+| **Flatpak**, in one command | `flatpak install --user -y https://problemsolver007.github.io/Studio-master/studio-master.flatpakref` |
+| **Flatpak** as a file: `Studio-Master-<version>-x86_64.flatpak` | In a terminal: `flatpak install --user Studio-Master-<version>-x86_64.flatpak` |
 
-Flatpak without downloading anything first (the same signed repository): `flatpak install --user -y https://problemsolver007.github.io/Studio-master/studio-master.flatpakref`
+The Flatpak is isolated like the apps from Flathub (Studio Master itself is not on Flathub) and updates itself from the signed Studio Master repository.
 
 ### Windows
 

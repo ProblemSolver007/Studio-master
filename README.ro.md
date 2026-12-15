@@ -1,12 +1,35 @@
-# Studio Master
+<p align="center"><img src="docs/img/banner-ro.jpg" alt="Studio Master — editor audio pentru emisiuni de radio și vorbire" width="100%"></p>
 
-**[Read in English](README.md)**
+<p align="center">
+  <a href="https://github.com/ProblemSolver007/Studio-master/releases/latest"><img alt="Ultima versiune" src="https://img.shields.io/github/v/release/ProblemSolver007/Studio-master?label=versiunea&color=2f81f7"></a>
+  <img alt="Linux · Windows" src="https://img.shields.io/badge/platform-Linux%20%C2%B7%20Windows-3fb950">
+  <a href="LICENSE"><img alt="LGPL-3.0" src="https://img.shields.io/badge/licen%C8%9Ba-LGPL--3.0-8957e5"></a>
+  <img alt="Merge fără internet" src="https://img.shields.io/badge/merge-f%C4%83r%C4%83%20internet-555">
+</p>
+
+<p align="center">
+  <a href="https://github.com/ProblemSolver007/Studio-master/releases/latest"><img alt="Descarcă pentru Linux (AppImage)" src="https://img.shields.io/badge/%E2%AC%87%20Linux-AppImage-238636?style=for-the-badge"></a>
+  <a href="#linux"><img alt="Flatpak" src="https://img.shields.io/badge/Linux-Flatpak-30363d?style=for-the-badge"></a>
+  <a href="https://github.com/ProblemSolver007/Studio-master/releases/latest"><img alt="Descarcă pentru Windows" src="https://img.shields.io/badge/%E2%AC%87%20Windows-zip-30363d?style=for-the-badge"></a>
+</p>
+
+<p align="center"><b><a href="README.md">Read in English</a></b></p>
 
 Editor audio pentru Linux (și Windows), făcut pentru emisiuni de radio și înregistrări vorbite. Editezi un singur fișier sau combini mai multe pe piste, în spiritul lui Cool Edit Pro. Are și unelte noi care curăță vorbirea pentru tine. Totul rulează pe calculatorul tău și merge fără internet (iese pe internet doar dacă vrei, pentru actualizări și modelul de vorbire). Interfața e în română și în engleză.
 
-**⬇ Descarcă:** [Linux](#linux) · [Windows](#windows) — toate fișierele sunt în [ultima versiune](https://github.com/ProblemSolver007/Studio-master/releases/latest).
+> [!NOTE]
+> **Nou în 1.47:** caută o versiune nouă la fiecare pornire · Flatpak-ul se actualizează singur, fără comenzi · te poți întoarce la versiunea de dinainte din Setări → Actualizări.
 
-![Editorul](docs/img/ro/editor.jpg)
+<table>
+<tr>
+<td width="50%"><img src="docs/img/ro/editor.jpg" alt="Editorul"><br><b>Editor</b> — un fișier: tăieturi, efecte, markere, vedere spectrală, „Caută probleme”</td>
+<td width="50%"><img src="docs/img/ro/multitrack.jpg" alt="Multitrack"><br><b>Multitrack</b> — mai multe piste, automatizare, ducking automat, mixdown</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/img/ro/cleanup.jpg" alt="Curățarea vorbirii"><br><b>Curățarea vorbirii</b> — găsește pauzele, „ăăă”-urile și repetările și învață cum editezi</td>
+<td width="50%"><img src="docs/img/ro/guide.jpg" alt="Ghidul"><br><b>Un ghid care îți arată</b> — capitole, „Ce face?”, tururi pe program</td>
+</tr>
+</table>
 
 ## Ce face
 
@@ -33,13 +56,11 @@ Editor audio pentru Linux (și Windows), făcut pentru emisiuni de radio și în
 - **Recunoașterea vorbirii pe calculatorul tău** (whisper.cpp). Programul te întreabă înainte să descarce modelul de limbă, o singură dată.
 - **Găsește locurile de tăiat:** pauze lungi și scurte, ezitări („ăăă”), repetări și bâlbe, tuse și bufnituri. Le verifici una câte una pe undă, cu „ascultă” și „cum sună după tăiere”.
 - **Învață cum editezi tu:** îi dai înregistrarea brută și varianta ta finală. Învață și din alegerile tale.
-- **Capetele înregistrării** *(nou în 1.44)*:
+- **Capetele înregistrării**:
   - primele și ultimele fraze, cu textul lor: clic pe o frază = o tai sau o lași;
   - liniștea de la margini se taie singură;
   - un sfârșit în care vocea stă pe o notă (de exemplu o binecuvântare spusă pe ton) e propus pentru tăiere, cu semnul ⚠.
 - **Asamblează:** pune cap la cap cortina, vorbirea, o cântare aleasă de tine în locul unei părți cântate găsite în brut, restul vorbirii și cântarea de final. Totul ajunge pe piste, în Multitrack.
-
-![Curățarea vorbirii](docs/img/ro/cleanup.jpg)
 
 ![Capetele înregistrării](docs/img/ro/ends.jpg)
 
@@ -62,11 +83,7 @@ Editor audio pentru Linux (și Windows), făcut pentru emisiuni de radio și în
 - Ghid pe capitole, cu poze din program.
 - **„Ce face butonul?”** (Shift+F1), pentru orice buton sau fereastră.
 - Tururi „Arată-mi pe program”.
-- **Puncte animate** *(nou în 1.44)*: pentru fiecare punct din ghid, poza se apropie de locul lui și un cursor „apasă” acolo. Tastele apar pe rând, cu ce fac.
-
-![Ghidul](docs/img/ro/guide.jpg)
-
-![Multitrack](docs/img/ro/multitrack.jpg)
+- **Puncte animate**: pentru fiecare punct din ghid, poza se apropie de locul lui și un cursor „apasă” acolo. Tastele apar pe rând, cu ce fac.
 
 ### Aspect și fișiere
 - Teme Modern și Clasic, închise sau deschise, teme de club de jazz făcute de noi, culori la alegere și poza ta de fundal.
@@ -84,14 +101,15 @@ Toate fișierele sunt în pagina [ultimei versiuni](https://github.com/ProblemSo
 
 ### Linux
 
-Studio Master e făcut pentru Linux (încercat pe Bazzite, cu KDE). Alege **unul** dintre cele două fișiere:
+Studio Master e făcut pentru Linux (încercat pe Bazzite, cu KDE). Alege **una** dintre variante:
 
-| Fișierul | Cum se instalează |
+| Ce | Cum instalezi |
 |---|---|
-| `Studio-Master-<versiune>-x86_64.AppImage` **(recomandat)** | Îl deschizi cu **Gear Lever**, apeși **Unlock**, apoi **Move to the app menu**. |
-| `Studio-Master-<versiune>-x86_64.flatpak` | În terminal: `flatpak install --user Studio-Master-<versiune>-x86_64.flatpak`. Izolat ca aplicațiile de pe Flathub (Studio Master nu e pe Flathub); se actualizează singur din depozitul Flatpak semnat al programului. |
+| **AppImage** (recomandat): `Studio-Master-<versiune>-x86_64.AppImage` | Îl deschizi cu **Gear Lever**, apeși **Unlock**, apoi **Move to the app menu**. |
+| **Flatpak**, cu o singură comandă | `flatpak install --user -y https://problemsolver007.github.io/Studio-master/studio-master.flatpakref` |
+| **Flatpak** ca fișier: `Studio-Master-<versiune>-x86_64.flatpak` | În terminal: `flatpak install --user Studio-Master-<versiune>-x86_64.flatpak` |
 
-Flatpak fără să descarci nimic înainte (același depozit semnat): `flatpak install --user -y https://problemsolver007.github.io/Studio-master/studio-master.flatpakref`
+Flatpak-ul e izolat ca aplicațiile de pe Flathub (Studio Master nu e pe Flathub) și se actualizează singur din depozitul semnat al programului.
 
 ### Windows
 
