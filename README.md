@@ -18,7 +18,7 @@
 An audio editor for Linux (and Windows), made for radio shows and spoken-word recordings. Edit a single file, or mix many files on tracks, in the spirit of Cool Edit Pro. It also has modern tools that clean up speech for you. Everything runs on your computer and works offline (it goes online only if you want, for updates and the speech model). The interface is in English and Romanian.
 
 > [!NOTE]
-> **New in 1.47:** it checks for a new version every time it starts · the Flatpak updates itself, without commands · you can go back to the previous version from Settings → Updates.
+> **New in 1.48:** 66 themes on plain black, with no glow · 20 clock styles · 20 ways to draw the waveform · a new theme workshop where you can change everything, buttons included · on first start you pick your theme, clock and waveform.
 
 <table>
 <tr>
@@ -88,8 +88,11 @@ An audio editor for Linux (and Windows), made for radio shows and spoken-word re
 ### Look and files
 - Modern and Classic themes, dark or light, our own jazz-club themes, colour choices and your own background picture.
 - **Styles:** 56 themes that recall the look of other systems and programs: Windows 98 to 11, macOS, iOS, Android and Linux desktops; audio programs (Audition, Audacity, Pro Tools, Logic, Reaper, Cubase, FL Studio, Ableton…); video editors (Filmora, Premiere, DaVinci Resolve, Final Cut, Kdenlive, OBS…); apps like Winamp, VLC, Spotify or VS Code; plus retro, wood, tape deck, pastel and high-contrast looks. Each has our own name, with the style it recalls written underneath. Colours and shapes are drawn by us; nothing is taken from those programs, and their names belong to their owners.
-- **Themes in groups** that fold open one at a time (Settings → Look), and the **Theme workshop**: start from any theme, change its colours, corners and lettering, take parts from other themes, save it under “My themes”, export it as a `.smtheme` file or import one.
-- **A bright playback line** with a glow, in the theme’s colour, easy to follow while playing or recording.
+- **On black:** 66 themes on a plain black background with no glow, in the colours of well-known code editor themes (Dracula, Nord, Gruvbox, Catppuccin…), of apps (Blender, Slack, YouTube, Telegram…) and a few styles of our own (amber, oscilloscope, DJ booth…). Again our own names, with the style written underneath.
+- **Themes in groups** that fold open one at a time (Settings → Look), and the **Theme workshop**, in tabs: 16 simple colours that each make a whole theme, then every part on its own — 28 colours (buttons, pressed and hovered buttons, fields, selection, grid, markers, clock, level meter, top bar…), corners, border thickness, lettering, size and glow; take parts from other themes, save it under “My themes”, export it as a `.smtheme` file or import one.
+- **20 clock styles** (LCD, alarm clock, pocket calculator, Nixie tubes, flip cards, tape counter, dot matrix, radio studio clock, dial…), each in its own colour or in the theme’s, and **20 ways to draw the waveform** (filled, bars, rounded bars, outline, dots, with an RMS core, coloured by level, mirrored, smooth, LED blocks…).
+- **First start:** you pick your theme, then your clock and waveform, then how to begin.
+- **A bright playback line** with a glow, in the theme’s colour, easy to follow while playing or recording (no glow on the black themes).
 - Opens WAV, MP3, FLAC, OGG, Opus, M4A/AAC and AIFF.
 - Exports WAV and MP3.
 - Projects (`.smproj`) find their files again even if you move the folder.

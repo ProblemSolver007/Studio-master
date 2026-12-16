@@ -1,7 +1,9 @@
 // Pornirea programului: antetul cu file (Multitrack / Editor), scurtături, drag & drop, închidere.
 
-import { h, btn, icon, modal, toast, menuIsOpen, initTooltips } from './ui/dom.js';
-import { applyTheme, ACCENTS, BACKGROUNDS, CLASSIC_VARIANTS, MODERN_THEMES, STYLE_THEMES, STYLE_GROUPS, modernTone, themeThumb, PLAIN_COLORS, shrinkPhoto } from './ui/theme.js';
+import { h, btn, icon, modal, toast, menuIsOpen, initTooltips, fitCanvas, css as cssVar } from './ui/dom.js';
+import { CLOCK_TYPES, drawClock, clockType } from './ui/clocks.js';
+import { WAVE_STYLES, WAVE_STYLE_INFO, waveStyleKey, drawWaveSample } from './ui/wavestyles.js';
+import { applyTheme, ACCENTS, BACKGROUNDS, CLASSIC_VARIANTS, MODERN_THEMES, STYLE_THEMES, STYLE_GROUPS, modernTone, themeThumb, PLAIN_COLORS, shrinkPhoto, toHex } from './ui/theme.js';
 import { applyToolbarStyle, customizeToolbar } from './ui/toolbar.js';
 import { actionFor, statusHint, ACTIONS } from './keymap.js';
 import { shortcutsDialog } from './ui/keysdialog.js';
@@ -42,7 +44,7 @@ import { Updater, updateSettings, updateAvailable } from './ui/updater.js';
 import { themeWorkshop } from './ui/themeworkshop.js';
 import { _t, lang, LANGS } from './i18n.js';
 
-const VERSION = '1.47.0';
+const VERSION = '1.48.0';
 
 class App {
   constructor() {
@@ -827,6 +829,17 @@ class App {
           setSettings({ customThemes: list });
         },
         remove: (id) => setSettings({ customThemes: customs().filter((x) => x.id !== id) }),
+        // 1.48: felul undei din Setări (tema ta îl folosește când nu are felul ei)
+        waveDefault: () => waveStyleKey(draft.waveStyle),
+        // 1.48: ceasul se alege și din Atelier (pentru tot programul; se păstrează la „Salvează” din Setări)
+        clock: {
+          get: () => ({ type: draft.clock, own: draft.clockOwn }),
+          set: ({ type, own }) => {
+            draft.clock = type;
+            draft.clockOwn = own;
+            paintClocks();
+          },
+        },
       });
       if (res && res !== 'deleted') {
         draft.mode = 'custom';
@@ -987,6 +1000,90 @@ class App {
       draft.strength = Number(strength.value);
       preview();
     });
+    // 1.48: ceasul — 20 de tipuri (toate alese de proprietar), cu miniaturi; implicit fiecare în culoarea lui
+    const clockCards = [];
+    const clockThumb = (cv, k) => {
+      const ctx = fitCanvas(cv, 150, 30);
+      drawClock(k, ctx, { W: 150, H: 30, main: '02:47.381', probe: '00:00.000', total: '', sec: 167.381, on: toHex(cssVar('--seg-on')) || '#3dff6e', bg: toHex(cssVar('--clock-bg')) || '#020403', line: '#333333', glow: document.documentElement.dataset.glow !== 'off', own: draft.clockOwn !== false, compact: true });
+    };
+    const paintClocks = () => {
+      for (const c of clockCards) {
+        clockThumb(c.cv, c.k);
+        const on = clockType(draft.clock) === c.k;
+        c.el.classList.toggle('on', on);
+        c.el.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+    };
+    const clockGrid = h(
+      'div',
+      { class: 'clock-grid', 'data-role': 'clock-grid' },
+      ...Object.entries(CLOCK_TYPES).map(([k, T]) => {
+        const cv = h('canvas', { class: 'cc-prev', 'aria-hidden': 'true' });
+        const el = h('button', { type: 'button', class: 'clock-card', 'data-role': `clock-${k}`, 'aria-pressed': 'false', 'data-tip': `${T.name} — ${T.sub}` }, cv, h('span', { class: 'cc-name' }, T.name));
+        el.addEventListener('click', () => {
+          draft.clock = k;
+          preview();
+          paintClocks();
+        });
+        clockCards.push({ k, el, cv });
+        return el;
+      }),
+    );
+    const clockOwnSel = h(
+      'select',
+      { class: 'input', 'data-role': 'clock-own' },
+      h('option', { value: 'own', selected: draft.clockOwn !== false || null }, _t('Culoarea lui (roșu, portocaliu…)')),
+      h('option', { value: 'theme', selected: draft.clockOwn === false || null }, _t('În culoarea temei')),
+    );
+    clockOwnSel.addEventListener('change', () => {
+      draft.clockOwn = clockOwnSel.value !== 'theme';
+      preview();
+      paintClocks();
+    });
+    // 1.48: felul undei — 20, cu miniaturi; o temă din Atelier poate avea felul ei (atunci scrie aici)
+    const waveCards = [];
+    const ownWave = () => {
+      if (draft.mode !== 'custom') return null;
+      const ct = customs().find((x) => x.id === draft.custom);
+      return ct && ct.parts && WAVE_STYLES.includes(ct.parts.waveStyle) ? ct.parts.waveStyle : null;
+    };
+    const waveNote = h('p', { class: 'muted small', 'data-role': 'wave-style-note', hidden: true });
+    const paintWaves = () => {
+      const col = toHex(cssVar('--wave')) || '#b7a0ff';
+      const bg = toHex(cssVar('--wave-bg')) || '#000000';
+      for (const c of waveCards) {
+        const ctx = fitCanvas(c.cv, 150, 34);
+        drawWaveSample(ctx, { w: 150, h: 34, style: c.k, color: col, bg });
+        const on = waveStyleKey(draft.waveStyle) === c.k;
+        c.el.classList.toggle('on', on);
+        c.el.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+      const own = ownWave();
+      waveNote.hidden = !own;
+      if (own) waveNote.textContent = _t('Tema ta din Atelier își are felul ei de undă: „{0}”. Alegerea de aici e pentru celelalte teme.', WAVE_STYLE_INFO[own].name);
+    };
+    const waveGrid = h(
+      'div',
+      { class: 'clock-grid', 'data-role': 'wave-style-grid' },
+      ...WAVE_STYLES.map((k) => {
+        const cv = h('canvas', { class: 'cc-prev', 'aria-hidden': 'true' });
+        const el = h('button', { type: 'button', class: 'clock-card', 'data-role': `wave-style-${k}`, 'aria-pressed': 'false', 'data-tip': `${WAVE_STYLE_INFO[k].name} — ${WAVE_STYLE_INFO[k].sub}` }, cv, h('span', { class: 'cc-name' }, WAVE_STYLE_INFO[k].name));
+        el.addEventListener('click', () => {
+          draft.waveStyle = k;
+          preview();
+          paintWaves();
+        });
+        waveCards.push({ k, el, cv });
+        return el;
+      }),
+    );
+    // miniaturile urmează tema aleasă (culoarea temei, strălucirea); după închiderea Setărilor nu mai ascultă
+    const onTheme = () => {
+      if (!clockGrid.isConnected) return window.removeEventListener('themechange', onTheme);
+      paintClocks();
+      paintWaves();
+    };
+    window.addEventListener('themechange', onTheme);
     // fundalul, poza și cât de vizibil e: doar la temele moderne (cele clasice au panouri opace)
     const bgRows = [
       h('label', { class: 'field' }, h('span', {}, _t('Fundal')), bgSel),
@@ -995,10 +1092,20 @@ class App {
     ];
     paintCards();
     syncRows();
+    requestAnimationFrame(() => {
+      paintClocks();
+      paintWaves();
+    });
     return [
       h('h3', {}, _t('Aspect')),
       h('div', { class: 'tg-tools' }, h('h4', { class: 'tg-title' }, _t('Teme')), workshopBtn),
       themeGroups,
+      h('div', { class: 'tg-tools' }, h('h4', { class: 'tg-title' }, _t('Ceasul'))),
+      clockGrid,
+      h('label', { class: 'field' }, h('span', {}, _t('Culoarea ceasului')), clockOwnSel),
+      h('div', { class: 'tg-tools' }, h('h4', { class: 'tg-title' }, _t('Felul undei'))),
+      waveGrid,
+      waveNote,
       accentRow,
       bgRows[0],
       plainRow,

@@ -5,6 +5,9 @@ import { h, btn, fitCanvas, setTip, css, showMenu } from './dom.js';
 import { _t, dec } from '../i18n.js';
 import { getSettings, setSettings } from '../settings.js';
 import { TIME_FORMATS, fmtTime, parseTimeFmt } from '../audio/timefmt.js';
+import { glowOff } from './playhead.js';
+import { drawClock, clockType } from './clocks.js';
+import { toHex } from './theme.js';
 
 // butoanele „SYNC” de sub ceasul mare (1.33), din Editor și din Multitrack: starea lor o scrie ui/sync.js
 export const syncButtons = new Set();
@@ -82,7 +85,7 @@ function drawDigit(ctx, x, y, dw, dh, t, lit, on, off) {
   for (const [k, s] of Object.entries(segs)) {
     const isOn = lit.includes(k);
     ctx.fillStyle = isOn ? on : off;
-    ctx.shadowBlur = isOn ? t * 1.6 : 0;
+    ctx.shadowBlur = isOn && !glowOff() ? t * 1.6 : 0; // 1.48: fără lumină la temele „pe negru”
     segPath(ctx, s[0], s[1], s[2], s[3], t);
   }
   ctx.shadowBlur = 0;
@@ -103,7 +106,7 @@ export function drawSevenSeg(ctx, text, x, y, dh, on = null, off = null, measure
       const w = dh * 0.22;
       if (!measureOnly) {
         ctx.fillStyle = on;
-        ctx.shadowBlur = t * 1.2;
+        ctx.shadowBlur = glowOff() ? 0 : t * 1.2;
         const r = t * 0.55;
         const dx = cx + w / 2 - gap / 3;
         if (ch === ':') {
@@ -392,6 +395,27 @@ export class TransportPanel {
     const ctx = fitCanvas(this.timer, W, H);
     ctx.fillStyle = css('--clock-bg') || '#020403';
     ctx.fillRect(0, 0, W, H);
+    // 1.48: celelalte tipuri de ceas (Setări → Aspect → Ceasul); „Cifre LCD” rămâne desenat ca până acum
+    const root = document.documentElement;
+    const type = clockType(root.dataset.clock);
+    if (type !== 'lcd') {
+      drawClock(type, ctx, {
+        W,
+        H,
+        main: text,
+        probe: pr,
+        total: this.total || pr,
+        sec: Math.max(0, time),
+        on: toHex(css('--seg-on')) || '#3dff6e',
+        bg: toHex(css('--clock-bg')) || '#020403',
+        line: toHex(css('--clock-border')) || '#1d3a24',
+        label: _t('TOTAL'),
+        glow: !glowOff(),
+        rec: !!rec,
+        own: root.dataset.clockOwn !== 'theme',
+      });
+      return;
+    }
     const tw = drawSevenSeg(ctx, text, 0, 0, dh, undefined, undefined, true);
     drawSevenSeg(ctx, text, mainW + 14 - tw, (H - dh) / 2, dh, on, off);
     if (rec) {

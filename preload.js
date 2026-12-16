@@ -1,8 +1,10 @@
 // Puntea sigură dintre fereastră și sistem: doar funcțiile de mai jos sunt disponibile paginii.
 
-const { contextBridge, ipcRenderer, webUtils } = require('electron');
+const { contextBridge, ipcRenderer, webUtils, webFrame } = require('electron');
 
 contextBridge.exposeInMainWorld('studio', {
+  // 1.48: mărimea interfeței aleasă în Atelierul de teme (90–120 %)
+  setZoom: (f) => webFrame.setZoomFactor(Math.max(0.9, Math.min(1.2, Number(f) || 1))),
   openAudioDialog: (multiple) => ipcRenderer.invoke('dialog:openAudio', !!multiple),
   openVideoDialog: () => ipcRenderer.invoke('dialog:openVideo'),
   openProjectDialog: () => ipcRenderer.invoke('dialog:openProject'),

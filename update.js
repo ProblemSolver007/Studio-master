@@ -165,11 +165,14 @@ function setupUpdate({ getWindow, tm, onBeforeExit }) {
       send({ flatpak: true, percent: 100, finished: true });
       if (noRelaunch) return { done: 'restart', version: latest || want };
       try {
-        if (onBeforeExit) onBeforeExit();
         await fu.relaunchLatest();
       } catch {
+        // n-a pornit versiunea nouă: programul rămâne deschis ca înainte (și întreabă de modificările nesalvate)
         return { done: 'installed', version: latest || want };
       }
+      // 1.48: abia după ce noua versiune a pornit se închide fără întrebări (înainte, o repornire eșuată lăsa
+      // programul fără întrebarea despre modificările nesalvate)
+      if (onBeforeExit) onBeforeExit();
       setTimeout(() => app.exit(0), 300);
       return { done: 'restart', version: latest || want };
     } catch (e) {

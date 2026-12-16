@@ -6,6 +6,20 @@ import { h, fitCanvas, css } from './dom.js';
 import { getMeterAnalysers, onPlay } from '../audio/engine.js';
 import { _t } from '../i18n.js';
 
+// 1.48: culorile nivelului (verde, galben, roșu), din temă; se citesc o dată, până la următoarea schimbare a temei
+let meterCache = null;
+if (typeof window !== 'undefined') window.addEventListener('themechange', () => (meterCache = null));
+function meterColors() {
+  if (meterCache) return meterCache;
+  const pick = (n, d) => (/^#[0-9a-f]{6}$/i.test(css(n)) ? css(n).toLowerCase() : d);
+  const dim = (hex) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.19).toString(16).padStart(2, '0')).join('');
+  const lo = pick('--meter-lo', '#30e05a');
+  const mid = pick('--meter-mid', '#ffd60a');
+  const hi = pick('--meter-hi', '#ff3b30');
+  meterCache = { lo, mid, hi, loOff: lo === '#30e05a' ? '#0f2e17' : dim(lo), midOff: mid === '#ffd60a' ? '#3a3208' : dim(mid), hiOff: hi === '#ff3b30' ? '#3a1210' : dim(hi) };
+  return meterCache;
+}
+
 const MIN_DB = -60;
 const FALL_DB_PER_S = 24;
 const HOLD_MS = 1600;
@@ -121,10 +135,12 @@ export class LevelMeter {
     const ys = [4, 4 + barH + 3];
     const xOf = (db) => left + ((Math.max(MIN_DB, Math.min(0, db)) - MIN_DB) / -MIN_DB) * bw;
     const seg = 4;
+    // 1.48: culorile nivelului pot fi alese în Atelier (--meter-lo/mid/hi); stinse = aceeași culoare, foarte închisă
+    const mc = meterColors();
     const colorAt = (db, on) => {
-      if (db > -3) return on ? '#ff3b30' : '#3a1210';
-      if (db > -12) return on ? '#ffd60a' : '#3a3208';
-      return on ? '#30e05a' : '#0f2e17';
+      if (db > -3) return on ? mc.hi : mc.hiOff;
+      if (db > -12) return on ? mc.mid : mc.midOff;
+      return on ? mc.lo : mc.loOff;
     };
     ctx.font = '600 9px Inter, system-ui, sans-serif';
     ctx.textBaseline = 'middle';

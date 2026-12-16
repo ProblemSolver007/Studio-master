@@ -9,6 +9,11 @@ export const PLAYHEAD_W = 3;
 /** Cât de mare e lumina din jurul liniei (pixeli de estompare). */
 export const PLAYHEAD_GLOW = 12;
 
+/** 1.48: temele „pe negru” sunt fără strălucire (`data-glow="off"` pe <html>). */
+export function glowOff() {
+  return typeof document !== 'undefined' && !!document.documentElement && document.documentElement.dataset.glow === 'off';
+}
+
 /** Culoarea ca #rrggbb (pentru contrast); culorile rgb()/rgba() sunt citite și ele. */
 export function hexOf(color) {
   const c = String(color || '').trim();
@@ -33,13 +38,16 @@ export function drawPlayhead(ctx, x, top, h, color) {
   // conturul: câte un pixel de o parte și de alta
   ctx.fillStyle = out;
   ctx.fillRect(X - half - 1, top, PLAYHEAD_W + 2, h);
-  // linia, de două ori cu lumină (haloul se vede mai bine)
-  ctx.shadowColor = color;
-  ctx.shadowBlur = PLAYHEAD_GLOW;
+  // linia, de două ori cu lumină (haloul se vede mai bine); la temele „pe negru” (1.48), fără lumină
   ctx.fillStyle = color;
-  ctx.fillRect(X - half, top, PLAYHEAD_W, h);
-  ctx.fillRect(X - half, top, PLAYHEAD_W, h);
-  ctx.shadowBlur = 0;
+  if (glowOff()) ctx.fillRect(X - half, top, PLAYHEAD_W, h);
+  else {
+    ctx.shadowColor = color;
+    ctx.shadowBlur = PLAYHEAD_GLOW;
+    ctx.fillRect(X - half, top, PLAYHEAD_W, h);
+    ctx.fillRect(X - half, top, PLAYHEAD_W, h);
+    ctx.shadowBlur = 0;
+  }
   // capul de sus (un triunghi în jos)
   triangle(ctx, X + 0.5, top, 7, 8, color, out);
   ctx.restore();

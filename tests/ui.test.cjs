@@ -787,10 +787,10 @@ test('Ghidul (1.44): fiecare punct are animația lui (cameră, cursor, chenar, t
   await q.close();
 });
 
-test('Stilurile (1.45, 1.46): 56 de stiluri, cu numele nostru și „în stilul …” dedesubt; alese, se văd și rămân după repornire', async (c) => {
+test('Stilurile (1.45, 1.46, 1.48): 122 de stiluri, cu numele nostru și „în stilul …” dedesubt; alese, se văd și rămân după repornire', async (c) => {
   const p = await c.open('ro');
   await p.locator('[data-action="settings"]').click();
-  assert.equal(await p.locator('[data-theme^="style:"]').count(), 56);
+  assert.equal(await p.locator('[data-theme^="style:"]').count(), 122);
   await p.locator('[data-role="theme-group-os"]').click();
   const grid = p.locator('[data-role="themes-os"]');
   await grid.scrollIntoViewIfNeeded();
@@ -826,15 +826,15 @@ test('Stilurile (1.45, 1.46): 56 de stiluri, cu numele nostru și „în stilul 
   assert.deepEqual(p.errors, []);
 });
 
-test('Temele în grupe (1.46, varianta A): 9 grupe care se strâng (prima, „Temele mele”); se deschide doar una, la început cea cu tema ta', async (c) => {
+test('Temele în grupe (1.46, varianta A; 1.48: +3 pe negru): 12 grupe care se strâng (prima, „Temele mele”); se deschide doar una, la început cea cu tema ta', async (c) => {
   const p = await c.open('ro');
   await p.locator('[data-action="settings"]').click();
   const heads = p.locator('.tg-head');
-  assert.equal(await heads.count(), 9);
+  assert.equal(await heads.count(), 12);
   const names = await p.locator('.tg-name').allTextContents();
-  assert.deepEqual(names, ['Temele mele', 'Moderne închise', 'Moderne deschise', 'Clasice', 'Sisteme de operare', 'Programe audio', 'Programe video', 'Alte aplicații', 'Alte stiluri']);
+  assert.deepEqual(names, ['Temele mele', 'Moderne închise', 'Moderne deschise', 'Clasice', 'Sisteme de operare', 'Programe audio', 'Programe video', 'Alte aplicații', 'Alte stiluri', 'Pe negru · editoare de cod', 'Pe negru · aplicații', 'Pe negru · stiluri']);
   const counts = (await p.locator('.tg-count').allTextContents()).map(Number);
-  assert.deepEqual(counts, [0, 13, 10, 18, 18, 12, 10, 8, 8]);
+  assert.deepEqual(counts, [0, 13, 10, 18, 18, 12, 10, 8, 8, 40, 17, 9]);
   const open = () => p.evaluate(() => [...document.querySelectorAll('.theme-group.open')].map((g) => g.dataset.group));
   // tema implicită e „Închisă” → e deschisă grupa „Moderne închise”; restul arată doar câteva miniaturi
   assert.deepEqual(await open(), ['mdark']);
@@ -868,7 +868,258 @@ test('Temele în grupe (1.46, varianta A): 9 grupe care se strâng (prima, „Te
   // în engleză: numele grupelor traduse
   const q = await c.open('en');
   await q.locator('[data-action="settings"]').click();
-  assert.deepEqual(await q.locator('.tg-name').allTextContents(), ['My themes', 'Modern dark', 'Modern light', 'Classic', 'Operating systems', 'Audio programs', 'Video programs', 'Other apps', 'Other styles']);
+  assert.deepEqual(await q.locator('.tg-name').allTextContents(), ['My themes', 'Modern dark', 'Modern light', 'Classic', 'Operating systems', 'Audio programs', 'Video programs', 'Other apps', 'Other styles', 'On black · code editors', 'On black · apps', 'On black · styles']);
+  assert.deepEqual(p.errors, []);
+  assert.deepEqual(q.errors, []);
+});
+
+// ------------------------------------------------------------------ 1.48: Atelierul pe file, ceasurile, felurile undei
+/** Ce iese din fereastra Atelierului sau se suprapune, în fila deschisă (gol = curat). */
+const workshopProblems = (p, tab) => p.evaluate((tab) => {
+  const res = [];
+  const box = document.querySelector('.tw-modal');
+  const mb = box.getBoundingClientRect();
+  const vis = (e) => e.offsetParent && e.getClientRects().length;
+  for (const e of box.querySelectorAll('button, select, input, .tw-k, .tw-hex, .tw-val, .tw-h, .tw-tab')) {
+    if (!vis(e)) continue;
+    const r = e.getBoundingClientRect();
+    if (r.right > mb.right + 1 || r.left < mb.left - 1 || r.bottom > mb.bottom + 1) res.push(`${tab}: iese din fereastră: ${e.dataset.role || e.textContent.trim().slice(0, 25)}`);
+    if (e.matches('.tw-k, .tw-tab, button') && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== 'ellipsis') res.push(`${tab}: text tăiat: ${e.textContent.trim().slice(0, 30)}`);
+  }
+  // fiecare lucru din stânga stă în coloana lui (nu intră peste previzualizare)
+  const col = box.querySelector('.tw-left').getBoundingClientRect();
+  for (const e of box.querySelectorAll('.tw-left button, .tw-left select, .tw-left input, .tw-left .tw-k, .tw-left .tw-hex, .tw-left .tw-val')) {
+    if (!vis(e)) continue;
+    const r = e.getBoundingClientRect();
+    if (r.right > col.right + 1 || r.left < col.left - 1) res.push(`${tab}: iese din coloana ei: ${e.dataset.role || e.textContent.trim().slice(0, 25)}`);
+  }
+  const ctrls = [...box.querySelectorAll('button, select, input, .tw-k, .tw-hex, .tw-val, .tw-prev')].filter(vis);
+  for (let i = 0; i < ctrls.length; i++) for (let j = i + 1; j < ctrls.length; j++) {
+    if (ctrls[i].contains(ctrls[j]) || ctrls[j].contains(ctrls[i])) continue;
+    const a = ctrls[i].getBoundingClientRect(), b = ctrls[j].getBoundingClientRect();
+    if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) res.push(`${tab}: peste: ${ctrls[i].dataset.role || ctrls[i].textContent.trim().slice(0, 18)} / ${ctrls[j].dataset.role || ctrls[j].textContent.trim().slice(0, 18)}`);
+  }
+  return res;
+}, tab);
+
+test('Atelierul de teme (1.48, pe file): nimic suprapus, ieșit din fereastră sau tăiat — română și engleză, 1280 și 1707 px, pe toate filele', async (c) => {
+  for (const [lang, w, hh] of [['ro', 1707, 960], ['en', 1707, 960], ['ro', 1280, 720], ['en', 1280, 720]]) {
+    const p = await c.open(lang, { w, h: hh });
+    await p.locator('[data-action="settings"]').click();
+    await p.locator('[data-role="theme-workshop"]').click();
+    const probs = [];
+    for (const tab of ['base', 'btn', 'wave', 'clock', 'shape']) {
+      await p.locator(`[data-role="tw-tab-${tab}"]`).click();
+      assert.equal(await p.locator(`[data-role="tw-pane-${tab}"]`).isVisible(), true);
+      probs.push(...(await workshopProblems(p, tab)));
+    }
+    assert.deepEqual(probs, [], `${lang} ${w}`);
+    assert.deepEqual(p.errors, []);
+  }
+});
+
+test('Atelierul de teme (1.48): culorile simple, butoanele, colțurile, marginile, strălucirea, felul undei și ceasul — se văd pe loc și rămân', async (c) => {
+  const p = await c.open('ro');
+  await c.load(p, makeWav(6, { sr: 8000, ch: 1, fn: (i) => [Math.sin(i * 0.05) * 0.6] }), 'ton.wav');
+  await p.locator('[data-action="settings"]').click();
+  await p.locator('[data-role="theme-workshop"]').click();
+  // o culoare simplă: o temă întreagă (roșu → panouri roșiatice, accent deschis)
+  await p.locator('[data-role="tw-simple-red"]').click();
+  await p.locator('[data-role="tw-tab-base"]').click();
+  const panel = await p.locator('[data-role="tw-hex-panel"]').textContent();
+  assert.match(panel, /^#[0-9a-f]{6}$/);
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(panel.slice(i, i + 2), 16));
+  assert.ok(r > g && r > b, `panouri roșiatice: ${panel}`);
+  assert.equal(await p.locator('[data-role="tw-from"]').inputValue(), '');
+  // negrul: fără strălucire
+  await p.locator('[data-role="tw-simple-black"]').click();
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.glow), 'off');
+  // butoanele: fond, text, apăsat
+  await p.locator('[data-role="tw-tab-btn"]').click();
+  await p.locator('[data-role="tw-btn"]').fill('#123456');
+  await p.locator('[data-role="tw-btnText"]').fill('#fedcba');
+  const btnLook = () => p.evaluate(() => { const b = document.querySelector('.toolbar .btn:not(.ghost):not(.primary):not(.on)'); const cs = getComputedStyle(b); return [cs.backgroundColor, cs.color, cs.borderRadius, cs.borderTopWidth]; });
+  let L = await btnLook();
+  assert.deepEqual(L.slice(0, 2), ['rgb(18, 52, 86)', 'rgb(254, 220, 186)']);
+  // colțurile, marginile, strălucirea
+  await p.locator('[data-role="tw-tab-shape"]').click();
+  await p.locator('[data-role="tw-radius"]').fill('14');
+  await p.locator('[data-role="tw-border"]').fill('2');
+  L = await btnLook();
+  assert.deepEqual(L.slice(2), ['14px', '2px']);
+  assert.equal(await p.locator('[data-role="tw-radius-val"]').textContent(), '14 px');
+  await p.locator('[data-role="tw-radius"]').fill('20');
+  assert.equal(await p.locator('[data-role="tw-shape-pill"]').getAttribute('aria-pressed'), 'true', 'la capăt: pastilă');
+  await p.locator('[data-role="tw-glow"]').selectOption('on');
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.glow || ''), '');
+  // ceasul (pentru tot programul) și felul undei (al temei)
+  await p.locator('[data-role="tw-clock-type"]').selectOption('flip');
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.clock), 'flip');
+  await p.locator('[data-role="tw-tab-wave"]').click();
+  await p.locator('[data-role="tw-wave-style"]').selectOption('bars');
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.wave), 'bars');
+  assert.equal(await p.locator('[data-role="tw-preview-wave"]').getAttribute('data-style'), 'bars');
+  await p.locator('[data-role="tw-name"]').fill('Tot a mea');
+  await p.locator('[data-role="tw-save"]').click();
+  await p.waitForFunction(() => document.querySelectorAll('.modal-back').length === 1);
+  const saved = await savedThemes(p);
+  assert.equal(saved.length, 1);
+  const P = saved[0].parts;
+  assert.deepEqual([P.btn, P.btnText, P.radius, P.border, P.waveStyle, P.glow], ['#123456', '#fedcba', 20, 2, 'bars', undefined]);
+  await p.locator('.modal-foot .primary').click();
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  assert.deepEqual(await p.evaluate(() => [document.documentElement.dataset.wave, document.documentElement.dataset.clock, document.documentElement.dataset.style]), ['bars', 'flip', 'custom']);
+  // „Ca la început” și „Renunță”: ceasul revine
+  await p.locator('[data-action="settings"]').click();
+  await p.locator('[data-role="theme-workshop"]').first().click();
+  await p.locator('[data-role="tw-tab-shape"]').click();
+  await p.locator('[data-role="tw-clock-type"]').selectOption('nixie');
+  await p.locator('.modal-back').last().locator('.modal-foot button', { hasText: 'Renunță' }).click();
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.clock), 'flip');
+  assert.deepEqual(p.errors, []);
+});
+
+test('Ceasul (1.48): 20 de tipuri în Setări; alegi unul, se vede în ceasul din Editor și Multitrack, rămâne; culoarea lui sau a temei', async (c) => {
+  const p = await c.open('ro');
+  await c.load(p, makeWav(30, { sr: 8000, ch: 1, fn: () => [0] }), 'liniste.wav');
+  const reds = () => p.evaluate(() => {
+    const cv = [...document.querySelectorAll('.timer-box canvas')].find((e) => e.offsetParent);
+    const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] < 80 && d[i + 2] < 80) n++;
+    return n;
+  });
+  assert.equal(await reds(), 0, 'cifrele LCD, în culoarea temei');
+  await p.locator('[data-action="settings"]').click();
+  assert.equal(await p.locator('[data-role="clock-grid"] .clock-card').count(), 20);
+  assert.equal(await p.locator('[data-role="clock-lcd"]').getAttribute('aria-pressed'), 'true');
+  await p.locator('[data-role="clock-led"]').click();
+  assert.equal(await p.locator('[data-role="clock-led"]').getAttribute('aria-pressed'), 'true');
+  assert.ok((await reds()) > 50, 'ceasul deșteptător e roșu (culoarea lui)');
+  await p.locator('[data-role="clock-own"]').selectOption('theme');
+  assert.equal(await reds(), 0, 'în culoarea temei');
+  await p.locator('[data-role="clock-own"]').selectOption('own');
+  await p.locator('.modal-foot .primary').click();
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  await c.load(p, makeWav(30, { sr: 8000, ch: 1, fn: () => [0] }), 'liniste.wav');
+  assert.ok((await reds()) > 50, 'rămâne după repornire');
+  await p.locator('.tab[data-tab="multitrack"]').click();
+  await p.waitForTimeout(200);
+  assert.ok((await reds()) > 50, 'și în Multitrack');
+  assert.deepEqual(p.errors, []);
+});
+
+test('Felul undei (1.48): 20 în Setări; se vede în Editor (bare cu spații), rămâne; tema din Atelier poate avea felul ei', async (c) => {
+  const p = await c.open('ro');
+  await c.load(p, makeWav(6, { sr: 8000, ch: 1, fn: (i) => [Math.sin(i * 0.05) * 0.8] }), 'ton.wav');
+  // câte coloane de pe mijlocul undei au culoarea undei (la „Bare” sunt goluri între bare)
+  const filledCols = () => p.evaluate(() => {
+    const cv = document.querySelector('.wave-canvas');
+    const ctx = cv.getContext('2d');
+    const y = Math.round(cv.height / 2) - 3;
+    const d = ctx.getImageData(0, y, cv.width, 1).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] > 300) n++;
+    return n / (d.length / 4);
+  });
+  const full = await filledCols();
+  assert.ok(full > 0.78, `plină: ${full}`);
+  await p.locator('[data-action="settings"]').click();
+  assert.equal(await p.locator('[data-role="wave-style-grid"] .clock-card').count(), 20);
+  await p.locator('[data-role="wave-style-bars"]').click();
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.wave), 'bars');
+  const bars = await filledCols();
+  assert.ok(bars < 0.7 && bars > 0.2, `bare cu spații: ${bars}`);
+  await p.locator('.modal-foot .primary').click();
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.wave), 'bars');
+  // o temă din Atelier cu felul ei („Neon”): trece peste Setări, iar Setările spun asta
+  await p.evaluate(() => {
+    const s = JSON.parse(localStorage.getItem('studio-master.settings.v1'));
+    s.customThemes = [{ id: 'cwave1', name: 'Neonul meu', parts: { bg: '#000000', panel: '#111111', text: '#ffffff', accent: '#ff00aa', wave: '#00ffee', playhead: '#ffffff', head: '#000000', shape: 'soft', font: 'Inter', waveStyle: 'neon' } }];
+    s.appearance.mode = 'custom';
+    s.appearance.custom = 'cwave1';
+    localStorage.setItem('studio-master.settings.v1', JSON.stringify(s));
+  });
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.wave), 'neon');
+  await p.locator('[data-action="settings"]').click();
+  assert.match(await p.locator('[data-role="wave-style-note"]').textContent(), /Neon/);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Bun venit (1.48, trei pași): tema din orice grupă, apoi ceasul și unda, apoi cum începi — rămân; „Sari peste” lasă tema de dinainte; o culoare simplă devine tema ta', async (c) => {
+  const p = await c.open('ro');
+  const openWelcome = async () => {
+    await p.locator('[data-action="help"]').click();
+    await p.locator('[data-role="tut-welcome"]').click();
+    await p.locator('.welcome-modal').waitFor();
+  };
+  const settings = () => p.evaluate(() => JSON.parse(localStorage.getItem('studio-master.settings.v1') || '{}'));
+  await openWelcome();
+  assert.match(await p.locator('[data-role="wl-stepno"]').textContent(), /Pasul 1 din 3/);
+  // toate grupele: 11 + culorile simple
+  assert.equal(await p.locator('[data-role="wl-groups"] .wl-g').count(), 12);
+  await p.locator('[data-role="wl-group-bcode"]').click();
+  assert.equal(await p.locator('[data-role="wl-themes-bcode"] .theme-card').count(), 40);
+  await p.locator('[data-role="wl-themes-bcode"] [data-theme="style:ndracula"]').click();
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.style), 'ndracula', 'se vede pe loc');
+  await p.locator('[data-role="wl-next"]').click();
+  assert.match(await p.locator('[data-role="wl-stepno"]').textContent(), /Pasul 2 din 3/);
+  assert.equal(await p.locator('[data-role="wl-clocks"] .clock-card').count(), 20);
+  assert.equal(await p.locator('[data-role="wl-waves"] .clock-card').count(), 20);
+  await p.locator('[data-role="wl-clock-nixie"]').click();
+  await p.locator('[data-role="wl-wave-pills"]').click();
+  assert.deepEqual(await p.evaluate(() => [document.documentElement.dataset.clock, document.documentElement.dataset.wave]), ['nixie', 'pills']);
+  await p.locator('[data-role="wl-next"]').click();
+  assert.match(await p.locator('[data-role="wl-stepno"]').textContent(), /Pasul 3 din 3/);
+  await p.locator('[data-role="wl-alone"]').click();
+  await p.waitForFunction(() => !document.querySelector('.welcome-modal'));
+  let s = await settings();
+  assert.deepEqual([s.appearance.mode, s.appearance.style, s.appearance.clock, s.appearance.waveStyle, s.welcomeDone], ['style', 'ndracula', 'nixie', 'pills', true]);
+  await p.keyboard.press('Escape');
+  // „Sari peste” la pasul 1: tema de dinainte se întoarce
+  await openWelcome();
+  await p.locator('[data-role="wl-group-classic"]').click();
+  await p.locator('[data-role="wl-themes-classic"] .theme-card').nth(2).click();
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.mode), 'classic');
+  await p.locator('[data-role="wl-skip"]').click();
+  await p.waitForFunction(() => !document.querySelector('.welcome-modal'));
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.style), 'ndracula');
+  assert.equal((await settings()).appearance.style, 'ndracula');
+  await p.keyboard.press('Escape');
+  // o culoare simplă: devine o temă a ta, aleasă
+  await openWelcome();
+  await p.locator('[data-role="wl-group-simple"]').click();
+  assert.equal(await p.locator('[data-role="wl-themes-simple"] .theme-card').count(), 16);
+  await p.locator('[data-role="wl-themes-simple"] [data-theme="simple:teal"]').click();
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.style), 'custom');
+  await p.locator('[data-role="wl-next"]').click();
+  s = await settings();
+  assert.equal(s.customThemes.length, 1);
+  assert.equal(s.customThemes[0].name, 'Turcoaz');
+  assert.deepEqual([s.appearance.mode, s.appearance.custom], ['custom', s.customThemes[0].id]);
+  // „Înapoi” la pasul 1: tema ta e cea aleasă; închis de aici, nu se dublează
+  await p.locator('[data-role="wl-back"]').click();
+  assert.match(await p.locator('[data-role="wl-stepno"]').textContent(), /Pasul 1 din 3/);
+  await p.locator('.welcome-modal .modal-foot [data-role="wl-skip"]').click();
+  await p.waitForFunction(() => !document.querySelector('.welcome-modal'));
+  assert.equal((await settings()).customThemes.length, 1);
+  // în engleză: grupele și pașii traduși, nimic ieșit din fereastră la 1280 px
+  const q = await c.open('en', { w: 1280, h: 720 });
+  await q.locator('[data-action="help"]').click();
+  await q.locator('[data-role="tut-welcome"]').click();
+  await q.locator('.welcome-modal').waitFor();
+  assert.match(await q.locator('[data-role="wl-stepno"]').textContent(), /Step 1 of 3/);
+  const out = await q.evaluate(() => {
+    const m = document.querySelector('.welcome-modal').getBoundingClientRect();
+    return [...document.querySelectorAll('.welcome-modal button')].filter((b) => b.offsetParent).filter((b) => { const r = b.getBoundingClientRect(); return r.right > m.right + 1 || r.left < m.left - 1; }).map((b) => b.textContent.trim().slice(0, 20));
+  });
+  assert.deepEqual(out, []);
   assert.deepEqual(p.errors, []);
   assert.deepEqual(q.errors, []);
 });
@@ -1343,6 +1594,84 @@ test('Linia de redare (1.46, „cu halou”): groasă, cu contur și lumină, ca
   assert.deepEqual(p.errors, []);
 });
 
+test('Teme pe negru (1.48, varianta A): 66 în 3 grupe; fundal negru simplu, fără strălucire la linie, ceas și butoane; rămân în Atelier; înapoi la o temă obișnuită revine lumina', async (c) => {
+  const p = await c.open('ro');
+  await c.load(p, makeWav(10, { sr: 8000, ch: 1, fn: () => [0] }), 'liniste.wav');
+  await p.locator('[data-action="settings"]').click();
+  for (const [g, n] of [['bcode', 40], ['bapps', 17], ['bstyle', 9]]) {
+    await p.locator(`[data-role="theme-group-${g}"]`).click();
+    assert.equal(await p.locator(`[data-role="themes-${g}"] .theme-card`).count(), n, g);
+  }
+  await p.locator('[data-role="theme-group-bcode"]').click();
+  const card = p.locator('[data-theme="style:ndracula"]');
+  assert.equal(await card.locator('.tc-name').textContent(), 'Liliac de noapte');
+  assert.equal(await card.locator('.tc-like').textContent(), 'Dracula');
+  await card.click();
+  await p.locator('.modal-foot .primary').click();
+  await p.waitForFunction(() => !document.querySelector('.modal-back'));
+  const look = () => p.evaluate(() => {
+    const r = document.documentElement;
+    const bg = document.querySelector('.app-bg') || document.body.firstElementChild;
+    return {
+      glow: r.dataset.glow || '',
+      bgImg: getComputedStyle(bg.firstChild).backgroundImage,
+      bgCol: getComputedStyle(bg.firstChild).backgroundColor,
+      timer: getComputedStyle(document.querySelector('.timer-box')).boxShadow,
+      playhead: getComputedStyle(r).getPropertyValue('--playhead').trim(),
+    };
+  });
+  let L = await look();
+  assert.equal(L.glow, 'off');
+  assert.equal(L.bgImg, 'none', 'fără degradeu sau poză');
+  assert.equal(L.bgCol, 'rgb(0, 0, 0)', 'fundal negru');
+  assert.ok(!/\d+px \d+px (1[0-9]|2[0-9])px/.test(L.timer), `ceasul fără lumină: ${L.timer}`);
+  assert.equal(L.playhead, '#f1fa8c');
+  // linia de redare: culoarea temei în mijloc, iar la 5 px de ea e negru curat (fără halou)
+  const probe = () => p.evaluate(() => {
+    const e = window.app.editor;
+    e.setCursor(4 * e.buf.sampleRate); e.draw();
+    const cv = document.querySelector('.wave-canvas');
+    const k = cv.width / cv.clientWidth;
+    const x = (e.cursor - e.scrollF) / e.fpp;
+    const y = cv.clientHeight * 0.3;
+    const ctx = cv.getContext('2d');
+    const at = (dx) => Array.from(ctx.getImageData(Math.round((x + dx) * k), Math.round(y * k), 1, 1).data.slice(0, 3));
+    return { mid: at(0), glow: at(5), far: at(80) };
+  });
+  let r = await probe();
+  assert.ok(Math.hypot(r.mid[0] - 0xf1, r.mid[1] - 0xfa, r.mid[2] - 0x8c) < 40, `linia: ${JSON.stringify(r)}`);
+  assert.deepEqual(r.glow, r.far, `fără halou: ${JSON.stringify(r)}`);
+  // butonul apăsat (Repetă) nu „respiră”
+  await p.locator('.tog-loop:visible').first().click();
+  const on = p.locator('.tog-loop.on:visible').first();
+  assert.equal(await on.count(), 1, 'Repetă e apăsat');
+  assert.equal(await on.evaluate((el) => getComputedStyle(el).animationName), 'none');
+  await p.locator('.tog-loop:visible').first().click();
+  // în Atelier, pornind de la ea, tema ta rămâne fără strălucire
+  await p.locator('[data-action="settings"]').click();
+  await p.locator('[data-role="theme-workshop"]').click();
+  await p.locator('[data-role="tw-name"]').fill('Liliacul meu');
+  await p.locator('[data-role="tw-save"]').click();
+  await p.waitForTimeout(300);
+  const saved = await savedThemes(p);
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].parts.glow, false);
+  await p.locator('.modal-foot .primary').click();
+  await p.waitForFunction(() => !document.querySelector('.modal-back'));
+  assert.equal((await look()).glow, 'off', 'tema ta din Atelier');
+  // înapoi la tema închisă obișnuită: lumina revine
+  await p.locator('[data-action="settings"]').click();
+  await p.locator('[data-role="theme-group-mdark"]').click();
+  await p.locator('[data-role="mode-dark"]').click();
+  await p.locator('.modal-foot .primary').click();
+  await p.waitForFunction(() => !document.querySelector('.modal-back'));
+  L = await look();
+  assert.equal(L.glow, '');
+  r = await probe();
+  assert.notDeepEqual(r.glow, r.far, `haloul revine: ${JSON.stringify(r)}`);
+  assert.deepEqual(p.errors, []);
+});
+
 // ------------------------------------------------------------------ Atelierul de teme (1.46, varianta C)
 const rootVar = (p, v) => p.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), v);
 const savedThemes = (p) => p.evaluate(() => (JSON.parse(localStorage.getItem('studio-master.settings.v1') || '{}').customThemes || []));
@@ -1357,27 +1686,33 @@ test('Atelierul de teme (1.46): pornești de la tema ta, schimbi culori, iei pă
   const w = p.locator('[data-role="tw-body"]');
   await w.waitFor();
   assert.equal(await p.locator('[data-role="tw-from"]').inputValue(), 'modern:dark', 'pornește de la tema aleasă acum');
-  // o culoare schimbată: se vede pe loc pe tot programul
+  // o culoare schimbată: se vede pe loc pe tot programul (1.48: culorile sunt pe file)
+  await p.locator('[data-role="tw-tab-btn"]').click();
   await p.locator('[data-role="tw-accent"]').fill('#ff00aa');
   assert.equal(await rootVar(p, '--accent'), '#ff00aa');
   assert.equal(await p.evaluate(() => document.documentElement.dataset.style), 'custom');
   // „Ia de la…”: unda de la „Listă de redare” (Spotify), colțurile de la „Bomboane”, literele de la „Editor de cod”
+  await p.locator('[data-role="tw-tab-wave"]').click();
   await p.locator('[data-role="tw-take-wave"]').selectOption('style:sspot');
   assert.equal(await p.locator('[data-role="tw-hex-wave"]').textContent(), '#1ed760');
   assert.equal(await rootVar(p, '--wave'), '#1ed760');
   assert.equal(await p.locator('[data-role="tw-take-wave"]').inputValue(), '', 'alegerea revine la „Ia de la…”');
+  await p.locator('[data-role="tw-tab-shape"]').click();
   await p.locator('[data-role="tw-take-shape"]').selectOption('style:spastel');
   assert.equal(await p.locator('[data-role="tw-shape-pill"]').getAttribute('aria-pressed'), 'true');
   assert.equal(await p.evaluate(() => document.documentElement.dataset.shape), 'pill');
   await p.locator('[data-role="tw-take-font"]').selectOption('style:svscode');
   assert.equal(await p.locator('[data-role="tw-font"]').inputValue(), 'mono');
   // bara de sus de la XP: un degradeu
+  await p.locator('[data-role="tw-tab-clock"]').click();
   await p.locator('[data-role="tw-take-head"]').selectOption('style:sxp');
   assert.equal(await p.locator('[data-role="tw-hex-head"]').textContent(), 'degradeu');
   // linia de redare
+  await p.locator('[data-role="tw-tab-wave"]').click();
   await p.locator('[data-role="tw-playhead"]').fill('#00ffff');
   assert.equal(await rootVar(p, '--playhead'), '#00ffff');
   // textul care nu se citește: avertisment; apoi la loc
+  await p.locator('[data-role="tw-tab-base"]').click();
   assert.equal(await p.locator('[data-role="tw-warn"]').isHidden(), true);
   const text0 = await p.locator('[data-role="tw-text"]').inputValue();
   await p.locator('[data-role="tw-text"]').fill('#202428');
@@ -1410,6 +1745,7 @@ test('Atelierul de teme (1.46): pornești de la tema ta, schimbi culori, iei pă
   assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('.theme-group.open')].map((g) => g.dataset.group)), ['mine']);
   // „Renunță” în Atelier: nimic nu se schimbă
   await p.locator('[data-role="theme-workshop"]').first().click();
+  await p.locator('[data-role="tw-tab-btn"]').click();
   await p.locator('[data-role="tw-accent"]').fill('#123456');
   assert.equal(await rootVar(p, '--accent'), '#123456');
   await p.locator('.modal-back').last().locator('.modal-foot button', { hasText: 'Renunță' }).click();
@@ -1434,8 +1770,10 @@ test('Atelierul de teme (1.46): modifici cu creionul, exporți, imporți (și re
   // creionul: modifici tema ta (pornește de la ea)
   await p.locator('[data-theme="custom:cprobe1"] [data-role="theme-edit"]').click();
   assert.equal(await p.locator('[data-role="tw-from"]').inputValue(), 'custom:cprobe1');
+  await p.locator('[data-role="tw-tab-btn"]').click();
   assert.equal(await p.locator('[data-role="tw-accent"]').inputValue(), '#ff7a00');
   await p.locator('[data-role="tw-name"]').fill('Probe 2');
+  await p.locator('[data-role="tw-tab-wave"]').click();
   await p.locator('[data-role="tw-wave"]').fill('#33ff66');
   // exportă: fișierul .smtheme
   const [dl] = await Promise.all([p.waitForEvent('download'), p.locator('[data-role="tw-export"]').click()]);
@@ -1459,6 +1797,7 @@ test('Atelierul de teme (1.46): modifici cu creionul, exporți, imporți (și re
   [ch] = await Promise.all([p.waitForEvent('filechooser'), p.locator('[data-role="tw-import"]').click()]);
   await ch.setFiles([{ name: 'a.smtheme', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ ...file, name: 'Imported' })) }]);
   await p.waitForFunction(() => document.querySelector('[data-role="tw-name"]').value === 'Imported');
+  await p.locator('[data-role="tw-tab-wave"]').click();
   assert.equal(await p.locator('[data-role="tw-wave"]').inputValue(), '#33ff66');
   await p.locator('[data-role="tw-save"]').click();
   await p.waitForFunction(() => document.querySelectorAll('.modal-back').length === 1);

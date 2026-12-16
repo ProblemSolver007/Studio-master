@@ -105,6 +105,19 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
     assert.equal(await win.evaluate(() => typeof window.require + typeof window.process), 'undefinedundefined', 'pagina nu are Node');
   });
 
+  await test('mărimea din Atelier (1.48): zoom-ul ferestrei 90–120 %, cu limite; înapoi la 100 %', async () => {
+    const w0 = await win.evaluate(() => window.innerWidth);
+    await win.evaluate(() => window.studio.setZoom(1.2));
+    await win.waitForFunction((w) => window.innerWidth < w * 0.9, w0);
+    const w1 = await win.evaluate(() => window.innerWidth);
+    assert.ok(Math.abs(w1 * 1.2 - w0) < 4, `la 120 %: ${w0} → ${w1}`);
+    await win.evaluate(() => window.studio.setZoom(5)); // peste limită: rămâne 120 %
+    await new Promise((r) => setTimeout(r, 200));
+    assert.ok(Math.abs((await win.evaluate(() => window.innerWidth)) - w1) < 3, 'limita de sus');
+    await win.evaluate(() => window.studio.setZoom(1));
+    await win.waitForFunction((w) => Math.abs(window.innerWidth - w) < 3, w0);
+  });
+
   await test('exemple: se citesc din pachet (OggS); un nume străin e refuzat', async () => {
     const r = await win.evaluate(async () => { const u = await window.studio.readExample('exemplu-jazz-fragment.ogg'); return { n: u.length, magic: String.fromCharCode(...u.slice(0, 4)) }; });
     assert.ok(r.n > 100000, 'exemplu prea mic: ' + r.n); assert.equal(r.magic, 'OggS');

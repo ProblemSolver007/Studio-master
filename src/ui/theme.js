@@ -3,6 +3,8 @@
 
 import { getSettings } from '../settings.js';
 import { _t } from '../i18n.js';
+import { clockType } from './clocks.js';
+import { WAVE_STYLES } from '../audio/peaks.js';
 
 export const ACCENTS = {
   green: { name: _t('Verde (clasic)'), dark: '#3ddc68', wave: '#2ee860', light: '#127d40' },
@@ -213,7 +215,29 @@ export const STYLE_GROUPS = {
   video: { name: _t('Programe video'), sub: _t('Editoare video și transmisiuni') },
   apps: { name: _t('Alte aplicații'), sub: _t('Playere, chat, cod, poze, jocuri') },
   more: { name: _t('Alte stiluri'), sub: _t('Retro, lemn, casetofon, pastel, contrast mare') },
+  // 1.48: temele „pe negru” (varianta A „Negru curat”, aleasă de proprietar)
+  bcode: { name: _t('Pe negru · editoare de cod'), sub: _t('Teme cunoscute din editoarele de cod, pe fundal negru, fără strălucire') },
+  bapps: { name: _t('Pe negru · aplicații'), sub: _t('Culorile unor programe și aplicații cunoscute, pe negru') },
+  bstyle: { name: _t('Pe negru · stiluri'), sub: _t('Chihlimbar, osciloscop, DJ, neon și altele, pe negru') },
 };
+
+/** Fundalul și panourile temelor „pe negru” (1.48): negru curat, panouri aproape negre, neutre. */
+export const BLACK_BG = '#000000';
+export const BLACK_PANEL = '#111111';
+const BLACK_FONT = "'Inter', 'Noto Sans', system-ui, sans-serif";
+
+/**
+ * O temă „pe negru” (1.48): fundal negru simplu (fără degradeu, fără poză), panouri aproape negre, bara de sus neagră;
+ * culorile temei apar doar la litere, accent, undă și linia de redare. `glow: false` = fără strălucire nicăieri
+ * (linia de redare, ceasul, butoanele apăsate). [text, accent, undă, linia de redare]
+ */
+function onBlack(group, name, like, [text, acc, wave, playhead]) {
+  return {
+    th: BLACK_BG, name, like, base: 'dark', group, shape: 'soft', black: true, glow: false,
+    tone: { base: BLACK_BG, panel: BLACK_PANEL, text, muted: mix(text, BLACK_PANEL, 0.3), dim: mix(text, BLACK_PANEL, 0.5) },
+    acc, wave, playhead, head: BLACK_BG, bg: BLACK_BG, font: BLACK_FONT,
+  };
+}
 
 export const STYLE_THEMES = {
   s98: {
@@ -539,6 +563,73 @@ export const STYLE_THEMES = {
     acc: '#1f8a4c', wave: '#1f6f9a', head: '#e6f2ea',
     bg: 'repeating-linear-gradient(0deg, #f2f8f4 0 19px, #d4e8da 19px 20px), repeating-linear-gradient(90deg, transparent 0 19px, #d4e8da 19px 20px)', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
   },
+  // 1.48: pe negru — numele sunt ale noastre; dedesubt, mic, „în stilul …” (doar culorile, fără sigle sau fonturi)
+  ndracula: onBlack('bcode', _t('Liliac de noapte'), 'Dracula', ['#f8f8f2', '#bd93f9', '#ff79c6', '#f1fa8c']),
+  nnord: onBlack('bcode', _t('Fiord înghețat'), 'Nord', ['#eceff4', '#88c0d0', '#81a1c1', '#ebcb8b']),
+  ngruvbox: onBlack('bcode', _t('Toamnă caldă'), 'Gruvbox', ['#ebdbb2', '#fe8019', '#b8bb26', '#fabd2f']),
+  nmocha: onBlack('bcode', _t('Cafea cu lapte'), 'Catppuccin Mocha', ['#cdd6f4', '#cba6f7', '#89b4fa', '#f9e2af']),
+  nsolar: onBlack('bcode', _t('Soare pe mare'), 'Solarized Dark', ['#93a1a1', '#268bd2', '#2aa198', '#b58900']),
+  nmonokai: onBlack('bcode', _t('Neon de birou'), 'Monokai', ['#f8f8f2', '#a6e22e', '#66d9ef', '#f92672']),
+  nonedark: onBlack('bcode', _t('Seara programatorului'), 'One Dark', ['#abb2bf', '#61afef', '#98c379', '#e5c07b']),
+  ntokyo: onBlack('bcode', _t('Luminile orașului'), 'Tokyo Night', ['#c0caf5', '#7aa2f7', '#bb9af7', '#e0af68']),
+  nrosepine: onBlack('bcode', _t('Grădină de seară'), 'Rosé Pine', ['#e0def4', '#c4a7e7', '#ebbcba', '#f6c177']),
+  neverforest: onBlack('bcode', _t('Pădure de brazi'), 'Everforest', ['#d3c6aa', '#a7c080', '#83c092', '#dbbc7f']),
+  nkanagawa: onBlack('bcode', _t('Marele val'), 'Kanagawa', ['#dcd7ba', '#7e9cd8', '#957fb8', '#e6c384']),
+  nayu: onBlack('bcode', _t('Nisip de noapte'), 'Ayu Dark', ['#bfbdb6', '#e6b450', '#39bae6', '#aad94c']),
+  nnightowl: onBlack('bcode', _t('Bufnița'), 'Night Owl', ['#d6deeb', '#82aaff', '#c792ea', '#addb67']),
+  ncobalt: onBlack('bcode', _t('Albastru cobalt'), 'Cobalt2', ['#ffffff', '#ffc600', '#9effff', '#ff9d00']),
+  npalenight: onBlack('bcode', _t('Violet pal'), 'Palenight', ['#a6accd', '#c792ea', '#82aaff', '#ffcb6b']),
+  ngithub: onBlack('bcode', _t('Depozit de noapte'), 'GitHub Dark', ['#e6edf3', '#2f81f7', '#3fb950', '#d29922']),
+  noceanic: onBlack('bcode', _t('Larg de mare'), 'Oceanic Next', ['#d8dee9', '#6699cc', '#5fb3b3', '#fac863']),
+  ntomorrow: onBlack('bcode', _t('Mină de creion'), 'Tomorrow Night', ['#c5c8c6', '#81a2be', '#b5bd68', '#f0c674']),
+  nzenburn: onBlack('bcode', _t('Grădină zen'), 'Zenburn', ['#dcdccc', '#8cd0d3', '#7f9f7f', '#f0dfaf']),
+  nhorizon: onBlack('bcode', _t('Orizont la apus'), 'Horizon', ['#d5d8da', '#e95678', '#25b0bc', '#fab795']),
+  npoimandres: onBlack('bcode', _t('Mentă rece'), 'Poimandres', ['#a6accd', '#5de4c7', '#89ddff', '#fffac2']),
+  nmoonlight: onBlack('bcode', _t('Lună plină'), 'Moonlight', ['#c8d3f5', '#82aaff', '#c099ff', '#ffc777']),
+  npurple: onBlack('bcode', _t('Mov și aur'), 'Shades of Purple', ['#ffffff', '#fad000', '#a599e9', '#ff9d00']),
+  niceberg: onBlack('bcode', _t('Ghețar'), 'Iceberg', ['#c6c8d1', '#84a0c6', '#89b8c2', '#e2a478']),
+  noxocarbon: onBlack('bcode', _t('Carbon'), 'Oxocarbon', ['#f2f4f8', '#78a9ff', '#ee5396', '#08bdba']),
+  nsnazzy: onBlack('bcode', _t('Pastel electric'), 'Snazzy', ['#eff0eb', '#57c7ff', '#ff6ac1', '#f3f99d']),
+  nandromeda: onBlack('bcode', _t('Galaxie'), 'Andromeda', ['#d5ced9', '#00e8c6', '#c74ded', '#ffe66d']),
+  npanda: onBlack('bcode', _t('Bambus'), 'Panda', ['#e6e6e6', '#19f9d8', '#ff75b5', '#ffb86c']),
+  nflexoki: onBlack('bcode', _t('Hârtie și cerneală'), 'Flexoki', ['#cecdc3', '#da702c', '#3aa99f', '#d0a215']),
+  nnightfox: onBlack('bcode', _t('Lac de munte'), 'Nightfox', ['#cdcecf', '#719cd6', '#63cdcf', '#dbc074']),
+  nvesper: onBlack('bcode', _t('Ceas de seară'), 'Vesper', ['#ffffff', '#ffc799', '#99ffe4', '#ff8080']),
+  nmelange: onBlack('bcode', _t('Cafenea'), 'Melange', ['#ece1d7', '#e49b5d', '#89b3b6', '#ebc06d']),
+  nsonokai: onBlack('bcode', _t('Petrecere'), 'Sonokai', ['#e2e2e3', '#fc5d7c', '#76cce0', '#e7c664']),
+  ngotham: onBlack('bcode', _t('Oraș întunecat'), 'Gotham', ['#99d1ce', '#33859e', '#2aa889', '#edb443']),
+  njelly: onBlack('bcode', _t('Drajeuri'), 'Jellybeans', ['#e8e8d3', '#8197bf', '#99ad6a', '#fad07a']),
+  ndarcula: onBlack('bcode', _t('Cafea neagră'), 'Darcula (JetBrains)', ['#a9b7c6', '#cc7832', '#6a8759', '#ffc66d']),
+  nxcode: onBlack('bcode', _t('Atelier de aplicații'), 'Xcode', ['#ffffff', '#5dd8ff', '#fc5fa3', '#d0bf69']),
+  neighties: onBlack('bcode', _t('Calculator vechi'), 'Base16 Eighties', ['#d3d0c8', '#6699cc', '#99cc99', '#ffcc66']),
+  ntwilight: onBlack('bcode', _t('Înserare'), 'Twilight', ['#f8f8f8', '#cda869', '#8f9d6a', '#f9ee98']),
+  nfleet: onBlack('bcode', _t('Port noaptea'), 'Fleet', ['#d6d6dd', '#87c3ff', '#82d2ce', '#ebc88d']),
+  nblender: onBlack('bapps', _t('Atelier 3D'), 'Blender', ['#e6e6e6', '#e87d0d', '#6d9bd8', '#5a8ee0']),
+  nfigma: onBlack('bapps', _t('Planșetă'), 'Figma', ['#ffffff', '#0d99ff', '#9747ff', '#ffc700']),
+  nslack: onBlack('bapps', _t('Canal de echipă'), 'Slack', ['#d1d2d3', '#36c5f0', '#2eb67d', '#ecb22e']),
+  nobsidian: onBlack('bapps', _t('Piatră vulcanică'), 'Obsidian', ['#dadada', '#8b6cef', '#a68af9', '#e0de71']),
+  nyoutube: onBlack('bapps', _t('Canal video'), 'YouTube', ['#f1f1f1', '#ff0033', '#3ea6ff', '#ffffff']),
+  ntwitch: onBlack('bapps', _t('Pe viu'), 'Twitch', ['#efeff1', '#9146ff', '#bf94ff', '#eb0400']),
+  ntelegram: onBlack('bapps', _t('Avion de hârtie'), 'Telegram', ['#f5f5f5', '#5288c1', '#6ab3f3', '#f5c242']),
+  nwhatsapp: onBlack('bapps', _t('Mesaje verzi'), 'WhatsApp', ['#e9edef', '#00a884', '#53bdeb', '#ffd279']),
+  ntiktok: onBlack('bapps', _t('Clipuri scurte'), 'TikTok', ['#ffffff', '#fe2c55', '#25f4ee', '#ffffff']),
+  nsoundcloud: onBlack('bapps', _t('Nor portocaliu'), 'SoundCloud', ['#ffffff', '#ff5500', '#ff7a1a', '#ffffff']),
+  nnetflix: onBlack('bapps', _t('Seară de film'), 'Netflix', ['#e5e5e5', '#e50914', '#f40612', '#ffffff']),
+  nxbox: onBlack('bapps', _t('Consolă verde'), 'Xbox', ['#ffffff', '#2ca243', '#9bf00b', '#ffffff']),
+  nplaystation: onBlack('bapps', _t('Consolă albastră'), 'PlayStation', ['#ffffff', '#0070d1', '#4ea1ff', '#ffffff']),
+  nwterm: onBlack('bapps', _t('Linie de comandă'), 'Windows Terminal', ['#cccccc', '#3b78ff', '#16c60c', '#f9f1a5']),
+  nnotion: onBlack('bapps', _t('Caiet de notițe'), 'Notion', ['#d4d4d4', '#2383e2', '#529cca', '#dfab01']),
+  napplemusic: onBlack('bapps', _t('Note roz'), 'Apple Music', ['#ffffff', '#fa2d48', '#fa586a', '#ffffff']),
+  ndeezer: onBlack('bapps', _t('Ritm mov'), 'Deezer', ['#ffffff', '#a238ff', '#c77dff', '#ffffff']),
+  nmono: onBlack('bstyle', _t('Doar alb'), _t('alb-negru, fără culori'), ['#ffffff', '#e0e0e0', '#d0d0d0', '#ffffff']),
+  namber: onBlack('bstyle', _t('Monitor de chihlimbar'), _t('ecranele monocrome de altădată'), ['#ffb000', '#ffb000', '#ffb000', '#ffe08a']),
+  nscope: onBlack('bstyle', _t('Osciloscop'), _t('aparat de laborator'), ['#b8ffcc', '#39ff14', '#4dff6a', '#ffffff']),
+  ndj: onBlack('bstyle', _t('Cabină de DJ'), _t('programe de DJ'), ['#e6eaf2', '#ff8a00', '#1e9bff', '#ff3b30']),
+  ndarkroom: onBlack('bstyle', _t('Lumină roșie'), _t('cameră obscură, pentru noapte'), ['#ff6b6b', '#ff3030', '#ff2020', '#ffb0b0']),
+  ncyber: onBlack('bstyle', _t('Oraș de neon'), _t('cyberpunk'), ['#e0f7ff', '#ff00c8', '#00f0ff', '#f8f000']),
+  ngold: onBlack('bstyle', _t('Sală de concert'), _t('auriu pe negru'), ['#f3e5c0', '#d4af37', '#e6c35c', '#ffffff']),
+  nice: onBlack('bstyle', _t('Gheață'), _t('albastru rece'), ['#e0f4ff', '#7fd4ff', '#a8e6ff', '#ffffff']),
+  ntracker: onBlack('bstyle', _t('Modul de muzică'), _t('trackerele din anii ’90'), ['#c8d0e8', '#ffd040', '#50e0a0', '#ff5050']),
 };
 
 /** Variabilele de accent pentru o culoare oarecare (la stiluri, accentul e al temei). */
@@ -583,7 +674,36 @@ export function styleVarsOf(d) {
     vars['--playhead'] = d.playhead;
     vars['--overview-box'] = d.playhead;
   }
+  // 1.48: culorile alese una câte una în Atelier (câmpuri, linii, selecție, ceas…) trec peste cele calculate
+  if (d.vars) Object.assign(vars, d.vars);
   return vars;
+}
+
+/** 1.48: mărimea interfeței (literele și butoanele), prin zoom-ul ferestrei; în browser nu face nimic. */
+export function setUiSize(pct) {
+  const f = Math.max(0.9, Math.min(1.2, (+pct || 100) / 100));
+  try {
+    if (typeof window !== 'undefined' && window.studio && typeof window.studio.setZoom === 'function') window.studio.setZoom(f);
+  } catch {
+    /* fără zoom: rămâne cum e */
+  }
+  return f;
+}
+
+/** 1.48: colțurile, marginile, butoanele și mărimea alese în Atelier (sau nimic, la celelalte teme). */
+function applyTw(root, d) {
+  if (d && d.tw) root.dataset.tw = '1';
+  else delete root.dataset.tw;
+  if (d && d.radius != null) {
+    root.style.setProperty('--tw-r', d.radius >= 20 ? '999px' : `${d.radius}px`);
+    root.style.setProperty('--tw-r2', `${Math.min(22, d.radius + 6)}px`);
+    root.dataset.twR = '1';
+  } else delete root.dataset.twR;
+  if (d && d.border != null) {
+    root.style.setProperty('--tw-bw', `${d.border}px`);
+    root.dataset.twBw = '1';
+  } else delete root.dataset.twBw;
+  setUiSize(d && d.size);
 }
 
 /** Tonul modern pentru o alegere (cel implicit al modului, dacă alegerea lipsește sau e din celălalt mod). */
@@ -819,7 +939,7 @@ export function themeThumb(kind, key, accent = 'violet', ct = null) {
   const btn = classic
     ? `<rect x="5" y="48" width="26" height="9" fill="${base}" stroke="${v['--bevel-dark']}"/><path d="M5 57V48h26" fill="none" stroke="${v['--bevel-hi']}"/>`
     : `<rect x="5" y="48" width="26" height="9" rx="4.5" fill="${v['--accent']}"/>`;
-  return `<svg viewBox="0 0 120 62" width="120" height="62" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="62" fill="${base}"/>${top}<rect x="5" y="17" width="26" height="27" ${classic ? '' : 'rx="3"'} fill="${p3}"/><rect x="8" y="21" width="18" height="2.5" fill="${text}" opacity=".55"/><rect x="8" y="27" width="14" height="2.5" fill="${text}" opacity=".4"/><rect x="36" y="18" width="79" height="39" ${classic ? '' : 'rx="3"'} fill="${wbg}"/>${bevel}<path d="${d}" fill="none" stroke="${v['--wave']}" stroke-width="1.3"/>${btn}</svg>`;
+  return `<svg viewBox="0 0 120 62" width="120" height="62" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><rect width="120" height="62" fill="${base}"/>${top}<rect x="5" y="17" width="26" height="27" ${classic ? '' : 'rx="3"'} fill="${p3}"/><rect x="8" y="21" width="18" height="2.5" fill="${text}" opacity=".55"/><rect x="8" y="27" width="14" height="2.5" fill="${text}" opacity=".4"/><rect x="36" y="18" width="79" height="39" ${classic ? '' : 'rx="3"'} fill="${wbg}"/>${bevel}<path d="${d}" fill="none" stroke="${v['--wave']}" stroke-width="1.3"/>${S && S.black && S.playhead ? `<rect x="88" y="18" width="1.6" height="39" fill="${S.playhead}"/>` : ''}${btn}</svg>`;
 }
 
 // ---------------------------------------------------------------- fundaluri
@@ -989,6 +1109,11 @@ function applyStyleDef(d, key, s) {
   // 1.46: forma butoanelor și a ferestrelor (round, pill, soft, square); fără formă, atributul lipsește de tot
   if (d.shape) root.dataset.shape = d.shape;
   else delete root.dataset.shape;
+  // 1.48: temele „pe negru” sunt fără strălucire (linia de redare, ceasul, butoanele apăsate)
+  if (d.glow === false) root.dataset.glow = 'off';
+  else delete root.dataset.glow;
+  applyTw(root, d);
+  if (d.waveStyle) root.dataset.wave = d.waveStyle; // 1.48: tema ta își are felul ei de undă
   root.dataset.classic = d.base === 'classic' ? key : '';
   root.dataset.tone = '';
   root.dataset.clips = s.clipColors === 'accent' ? 'accent' : 'track';
@@ -1007,6 +1132,11 @@ function applyStyleDef(d, key, s) {
 /** Aplică aspectul din setări (sau `override`, pentru previzualizare în Setări). */
 export function applyTheme(override = null) {
   const s = { ...(getSettings().appearance || {}), ...(override || {}) };
+  // 1.48: ceasul (tipul și culoarea: implicit a lui), pentru orice temă; ceasul îl citește de pe <html>
+  document.documentElement.dataset.clock = clockType(s.clock);
+  document.documentElement.dataset.clockOwn = s.clockOwn === false ? 'theme' : 'own';
+  // 1.48: felul undei pentru toate temele (o temă din Atelier poate avea felul ei, pus mai jos, în applyStyleDef)
+  document.documentElement.dataset.wave = WAVE_STYLES.includes(s.waveStyle) ? s.waveStyle : 'filled';
   if (s.mode === 'style') return applyStyle(STYLE_THEMES[s.style] ? s.style : 's98', s);
   if (s.mode === 'custom') {
     // 1.46: o temă din Atelier (din „Temele mele”, sau cea la care lucrezi, pentru previzualizare)
@@ -1032,6 +1162,8 @@ export function applyTheme(override = null) {
   root.dataset.mode = mode;
   root.dataset.style = '';
   delete root.dataset.shape;
+  delete root.dataset.glow;
+  applyTw(root, null);
   root.dataset.classic = mode === 'classic' ? classic : '';
   root.dataset.tone = tone;
   root.dataset.clips = s.clipColors === 'accent' ? 'accent' : 'track'; // undele din Multitrack: în culoarea pistei (implicit din 1.8) sau a temei
@@ -1105,6 +1237,101 @@ export const THEME_FONTS = {
 export const THEME_SHAPES = ['square', 'soft', 'round', 'pill'];
 /** Culorile pe care le alegi, în ordinea din Atelier. */
 export const THEME_COLORS = ['bg', 'panel', 'text', 'accent', 'wave', 'playhead', 'head'];
+/**
+ * 1.48 (Atelierul pe file, varianta A): toate culorile, pe file. Primele 7 (THEME_COLORS) sunt cele de la 1.46;
+ * celelalte sunt nou-venite și pot lipsi dintr-o temă mai veche (atunci se iau din tema de bază, ca până acum).
+ */
+export const TW_COLORS = {
+  base: ['bg', 'panel', 'field', 'line', 'text', 'muted'],
+  btn: ['btn', 'btnText', 'btnLine', 'btnHover', 'btnOn', 'accent', 'accentText', 'rec'],
+  wave: ['waveBg', 'wave', 'waveSel', 'sel', 'grid', 'playhead', 'marker'],
+  clock: ['clock', 'clockBg', 'meterLo', 'meterMid', 'meterHi', 'head', 'headText'],
+};
+export const TW_KEYS = Object.values(TW_COLORS).flat();
+/** Culorile noi (1.48), fără cele 7 vechi. */
+export const TW_NEW = TW_KEYS.filter((k) => !THEME_COLORS.includes(k));
+/** Colțurile în pixeli pentru formele de la 1.46 (20 = pastilă: butoane complet rotunde). */
+export const SHAPE_RADIUS = { square: 2, soft: 4, round: 8, pill: 20 };
+/** Limitele: colțuri 0–20 px, margini 0–3 px, mărimea 90–120 %. */
+export const TW_LIMITS = { radius: [0, 20], border: [0, 3], size: [90, 120] };
+const clampInt = (v, [lo, hi]) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.max(lo, Math.min(hi, Math.round(+v))) : null);
+
+/** O culoare (și rgba) pusă peste alta, ca #rrggbb: așa se vede pe ecran. */
+export function solidOver(c, under = '#000000') {
+  const t = String(c || '').trim();
+  const m = t.match(/rgba\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)[ ,/]+([\d.]+)\s*\)/i);
+  if (!m) return toHex(t);
+  const a = Math.max(0, Math.min(1, +m[4]));
+  const u = hex2rgb(toHex(under) || '#000000');
+  return rgb2hex(...[m[1], m[2], m[3]].map((x, i) => Math.round(+x * a + u[i] * (1 - a))));
+}
+
+/** 1.48: culorile simple din Atelier — un clic și ai o temă întreagă dintr-o singură culoare. */
+export const SIMPLE_COLORS = [
+  ['black', _t('Negru'), '#000000'],
+  ['graphite', _t('Grafit'), '#2b2f33'],
+  ['navy', _t('Bleumarin'), '#14233f'],
+  ['blue', _t('Albastru'), '#1e5fd6'],
+  ['teal', _t('Turcoaz'), '#0f8f8a'],
+  ['green', _t('Verde'), '#1f7a3a'],
+  ['olive', _t('Măsliniu'), '#5d6a2a'],
+  ['brown', _t('Maro'), '#5b3a22'],
+  ['wine', _t('Vișiniu'), '#6b1630'],
+  ['red', _t('Roșu'), '#c62828'],
+  ['orange', _t('Portocaliu'), '#e8730c'],
+  ['yellow', _t('Galben'), '#e9c21a'],
+  ['pink', _t('Roz'), '#d6408f'],
+  ['purple', _t('Mov'), '#6a3fd1'],
+  ['silver', _t('Gri deschis'), '#d9dde1'],
+  ['white', _t('Alb'), '#ffffff'],
+];
+
+/** O temă întreagă (toate părțile Atelierului) dintr-o singură culoare: închisă sau deschisă, după culoare. */
+export function simpleTheme(c) {
+  const col = toHex(c) || '#000000';
+  const common = { shape: 'round', radius: 8, border: 1, size: 100, font: UI_FONT, rec: '#ff4a3d', meterLo: '#30e05a', meterMid: '#ffd60a', meterHi: '#ff3b30', marker: '#ff66cc' };
+  if (col === '#000000') {
+    return { ...common, bg: '#000000', panel: '#111111', field: '#0a0a0a', line: '#2a2a2a', text: '#f2f2f2', muted: '#a8a8a8', btn: '#161616', btnText: '#f2f2f2', btnLine: '#2e2e2e', btnHover: '#222222', btnOn: '#e6e6e6', accent: '#e6e6e6', accentText: '#000000', waveBg: '#000000', wave: '#d8d8d8', waveSel: '#ffffff', sel: '#2a2a2a', grid: '#161616', playhead: '#ffd84a', clock: '#ffffff', clockBg: '#000000', head: '#000000', headText: '#f2f2f2', glow: false };
+  }
+  if (luminance(col) > 0.3) {
+    const acc = col === '#ffffff' || luminance(col) > 0.6 ? '#2563eb' : mix(col, '#000000', 0.55);
+    return { ...common, bg: mix(col, '#ffffff', 0.35), panel: mix(col, '#ffffff', 0.7), field: '#ffffff', line: mix(col, '#000000', 0.2), text: '#15181b', muted: '#4c535a', btn: mix(col, '#ffffff', 0.55), btnText: '#15181b', btnLine: mix(col, '#000000', 0.22), btnHover: mix(col, '#ffffff', 0.4), btnOn: acc, accent: acc, accentText: inkFor(acc) === 'dark' ? '#000000' : '#ffffff', waveBg: '#ffffff', wave: acc, waveSel: '#000000', sel: mix(acc, '#ffffff', 0.78), grid: mix(col, '#ffffff', 0.45), playhead: '#d97706', clock: mix(acc, '#000000', 0.15), clockBg: mix(col, '#ffffff', 0.85), head: mix(col, '#ffffff', 0.5), headText: '#15181b' };
+  }
+  const acc = mix(col, '#ffffff', 0.45);
+  return { ...common, bg: mix(col, '#000000', 0.78), panel: mix(col, '#000000', 0.62), field: mix(col, '#000000', 0.72), line: mix(col, '#000000', 0.3), text: '#eef1f3', muted: mix('#eef1f3', mix(col, '#000000', 0.62), 0.32), btn: mix(col, '#000000', 0.5), btnText: '#eef1f3', btnLine: mix(col, '#000000', 0.28), btnHover: mix(col, '#000000', 0.38), btnOn: acc, accent: acc, accentText: inkFor(acc) === 'dark' ? '#000000' : '#ffffff', waveBg: mix(col, '#000000', 0.88), wave: mix(col, '#ffffff', 0.55), waveSel: '#ffffff', sel: mix(col, '#000000', 0.35), grid: mix(col, '#000000', 0.7), playhead: '#ffd84a', clock: mix(col, '#ffffff', 0.6), clockBg: mix(col, '#000000', 0.9), head: mix(col, '#000000', 0.55), headText: '#eef1f3' };
+}
+
+/** Culorile noi (1.48) ale unei teme, din variabilele ei: ce vezi acum în program. */
+function derivedParts(v, d = null) {
+  const panel = solidOver(v['--panel'], '#000000') || toHex(v['--base']) || '#202020';
+  const base = toHex(v['--base']) || panel;
+  const waveBg = solidOver(v['--wave-bg'], base) || '#000000';
+  const text = toHex(v['--text']) || '#ffffff';
+  const head = d && d.head ? toHex(d.head) || panel : panel;
+  return {
+    field: solidOver(v['--field'], panel) || panel,
+    line: solidOver(v['--glass-border'] || v['--line'], panel) || mix(text, panel, 0.8),
+    muted: toHex(v['--text-muted']) || mix(text, panel, 0.3),
+    btn: solidOver(v['--panel-2'], panel) || panel,
+    btnText: text,
+    btnLine: solidOver(v['--glass-border'] || v['--line'], panel) || mix(text, panel, 0.8),
+    btnHover: solidOver(v['--panel-3'], panel) || panel,
+    btnOn: toHex(v['--accent']) || '#3b82f6',
+    accentText: toHex(v['--accent-ink']) || '#ffffff',
+    rec: '#ff4a3d',
+    waveBg,
+    waveSel: toHex(v['--wave-sel']) || '#ffffff',
+    sel: solidOver(v['--sel'], waveBg) || mix(text, waveBg, 0.75),
+    grid: solidOver(v['--grid'], waveBg) || mix(text, waveBg, 0.85),
+    marker: toHex(v['--marker']) || '#ff66cc',
+    clock: toHex(v['--seg-on']) || '#3dff6e',
+    clockBg: solidOver(v['--clock-bg'], '#000000') || '#020403',
+    meterLo: '#30e05a',
+    meterMid: '#ffd60a',
+    meterHi: '#ff3b30',
+    headText: inkFor(head) === 'dark' ? '#15181b' : '#f2f5f7',
+  };
+}
 
 /** O culoare CSS (#rgb, #rrggbb, rgb(), rgba(), sau prima culoare dintr-un degradeu) → #rrggbb, ori null. */
 export function toHex(c) {
@@ -1159,7 +1386,7 @@ export function themeParts(ref, customs = []) {
   const key = r.slice(i + 1);
   if (kind === 'custom') {
     const t = customs.find((x) => x.id === key);
-    return t ? { ...t.parts } : null;
+    return t ? fillParts({ ...t.parts }, styleVarsOf(customDef(t)), customDef(t)) : null;
   }
   let v;
   let d = null;
@@ -1174,7 +1401,7 @@ export function themeParts(ref, customs = []) {
   let head = panel;
   if (d && d.head) head = safeBackground(d.head) || toHex(d.head) || panel;
   else if (classic) head = safeBackground(`linear-gradient(90deg, ${toHex(v['--title-a'])}, ${toHex(v['--title-b'])})`) || panel;
-  return {
+  const out = {
     bg: d ? safeBackground(d.bg) || toHex(d.bg) || panel : toHex(v['--base']) || panel,
     panel,
     text: toHex(v['--text']) || '#ffffff',
@@ -1184,7 +1411,19 @@ export function themeParts(ref, customs = []) {
     head,
     shape: d && d.shape ? d.shape : classic ? 'square' : 'round',
     font: d && d.font ? safeFont(d.font) || UI_FONT : classic ? THEME_FONTS.tahoma.css : UI_FONT,
+    ...(d && d.glow === false ? { glow: false } : {}),
   };
+  return fillParts(out, v, d);
+}
+
+/** 1.48: părțile care lipsesc (o temă mai veche sau una din listă) se iau din ce se vede acum. */
+function fillParts(p, v, d) {
+  const der = derivedParts(v, d);
+  for (const k of TW_NEW) if (!p[k]) p[k] = der[k];
+  if (p.radius == null) p.radius = SHAPE_RADIUS[p.shape] ?? 8;
+  if (p.border == null) p.border = 1;
+  if (p.size == null) p.size = 100;
+  return p;
 }
 
 /** Tema din Atelier → descrierea ei, ca a unui stil (pe o bază închisă sau deschisă, după panouri). */
@@ -1194,7 +1433,46 @@ export function customDef(ct) {
   const dark = inkFor(panel) === 'light';
   const text = toHex(c.text) || (dark ? '#ffffff' : '#000000');
   const head = safeBackground(c.head) || panel;
+  // 1.48: culorile noi din Atelier ajung în variabilele programului (doar cele pe care tema le are)
+  const X = {};
+  const hx = (k) => (HEX.test(c[k] || '') ? c[k].toLowerCase() : null);
+  const set = (k, ...pairs) => {
+    const v = hx(k);
+    if (!v) return false;
+    for (let i = 0; i < pairs.length; i += 2) X[pairs[i]] = typeof pairs[i + 1] === 'function' ? pairs[i + 1](v) : v;
+    return true;
+  };
+  set('field', '--field', null);
+  set('line', '--line', null, '--glass-border', null, '--line-strong', (v) => mix(v, text, 0.3), '--clock-border', null);
+  set('muted', '--text-muted', null, '--text-dim', (v) => mix(v, panel, 0.35));
+  const tw = [
+    set('btn', '--tw-btn', null),
+    set('btnText', '--tw-btn-text', null),
+    set('btnLine', '--tw-btn-line', null),
+    set('btnHover', '--tw-btn-hover', null),
+    set('btnOn', '--tw-btn-on', null, '--tw-btn-on-text', (v) => (inkFor(v) === 'dark' ? '#000000' : '#ffffff')),
+    set('rec', '--tw-rec', null),
+    set('headText', '--tw-head-text', null, '--tw-head-muted', (v) => mix(v, toHex(head) || panel, 0.3)),
+  ].some(Boolean);
+  set('accentText', '--accent-ink', null);
+  set('waveBg', '--wave-bg', null);
+  set('waveSel', '--wave-sel', null);
+  set('sel', '--sel', null, '--sel-mt', (v) => rgba(v, 0.55), '--sel-strong', (v) => mix(v, text, 0.15), '--sel-edge', (v) => mix(v, text, 0.6));
+  set('grid', '--grid', null, '--grid-soft', (v) => rgba(v, 0.5));
+  set('marker', '--marker', null);
+  set('clock', '--seg-on', null, '--seg-off', (v) => rgba(v, 0.1));
+  set('clockBg', '--clock-bg', null);
+  set('meterLo', '--meter-lo', null);
+  set('meterMid', '--meter-mid', null);
+  set('meterHi', '--meter-hi', null);
+  for (const k of Object.keys(X)) if (X[k] === null) delete X[k];
   return {
+    vars: X,
+    tw,
+    waveStyle: WAVE_STYLES.includes(c.waveStyle) && c.waveStyle !== 'inherit' ? c.waveStyle : null,
+    radius: clampInt(c.radius, TW_LIMITS.radius),
+    border: clampInt(c.border, TW_LIMITS.border),
+    size: clampInt(c.size, TW_LIMITS.size),
     name: ct && ct.name,
     base: dark ? 'dark' : 'light',
     tone: { base: toHex(c.bg) || panel, panel, text, muted: mix(text, panel, 0.3), dim: mix(text, panel, 0.5) },
@@ -1206,6 +1484,7 @@ export function customDef(ct) {
     font: safeFont(c.font) || UI_FONT,
     shape: THEME_SHAPES.includes(c.shape) ? c.shape : 'round',
     playhead: toHex(c.playhead) || null,
+    ...(c.glow === false ? { glow: false } : {}),
   };
 }
 
@@ -1234,6 +1513,17 @@ export function sanitizeCustomTheme(obj) {
     font: safeFont(p.font) || UI_FONT,
   };
   if (Object.values(parts).some((v) => !v)) return null;
+  if (p.glow === false) parts.glow = false; // 1.48: fără strălucire (doar „false” contează; lipsa = cu strălucire)
+  // 1.48: culorile noi sunt de ales (o temă veche nu le are); se păstrează doar cele bune
+  for (const k of TW_NEW) {
+    const v = hex(k);
+    if (v) parts[k] = v;
+  }
+  for (const k of ['radius', 'border', 'size']) {
+    const v = clampInt(p[k], TW_LIMITS[k]);
+    if (v != null) parts[k] = v;
+  }
+  if (WAVE_STYLES.includes(p.waveStyle)) parts.waveStyle = p.waveStyle;
   const name = String(obj.name || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 40) || _t('Tema mea');
   const id = typeof obj.id === 'string' && /^c[a-z0-9]{4,24}$/.test(obj.id) ? obj.id : null;
   return { id, name, parts };

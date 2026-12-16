@@ -18,7 +18,7 @@
 Editor audio pentru Linux (și Windows), făcut pentru emisiuni de radio și înregistrări vorbite. Editezi un singur fișier sau combini mai multe pe piste, în spiritul lui Cool Edit Pro. Are și unelte noi care curăță vorbirea pentru tine. Totul rulează pe calculatorul tău și merge fără internet (iese pe internet doar dacă vrei, pentru actualizări și modelul de vorbire). Interfața e în română și în engleză.
 
 > [!NOTE]
-> **Nou în 1.47:** caută o versiune nouă la fiecare pornire · Flatpak-ul se actualizează singur, fără comenzi · te poți întoarce la versiunea de dinainte din Setări → Actualizări.
+> **Nou în 1.48:** 66 de teme pe negru simplu, fără strălucire · 20 de feluri de ceas · 20 de feluri de a desena unda · un Atelier de teme nou, în care schimbi tot, chiar și butoanele · la prima pornire îți alegi tema, ceasul și unda.
 
 <table>
 <tr>
@@ -88,8 +88,11 @@ Editor audio pentru Linux (și Windows), făcut pentru emisiuni de radio și în
 ### Aspect și fișiere
 - Teme Modern și Clasic, închise sau deschise, teme de club de jazz făcute de noi, culori la alegere și poza ta de fundal.
 - **Stiluri:** 56 de teme care amintesc de aspectul altor sisteme și programe: Windows de la 98 la 11, macOS, iOS, Android și Linux; programe audio (Audition, Audacity, Pro Tools, Logic, Reaper, Cubase, FL Studio, Ableton…); editoare video (Filmora, Premiere, DaVinci Resolve, Final Cut, Kdenlive, OBS…); aplicații ca Winamp, VLC, Spotify sau VS Code; plus stiluri retro, lemn, casetofon, pastel și contrast mare. Fiecare are un nume al nostru, iar dedesubt scrie stilul de care amintește. Culorile și formele sunt desenate de noi; nimic nu e luat din acele programe, iar numele lor aparțin proprietarilor.
-- **Temele în grupe** care se deschid pe rând (Setări → Aspect) și **Atelierul de teme**: pornești de la orice temă, îi schimbi culorile, colțurile și literele, iei părți din alte teme, o salvezi în „Temele mele”, o exporți ca fișier `.smtheme` sau imporți una.
-- **Linia de redare luminoasă**, cu halou, în culoarea temei, ușor de urmărit la redare și la înregistrare.
+- **Pe negru:** 66 de teme pe fundal negru simplu, fără strălucire, în culorile unor teme cunoscute din editoarele de cod (Dracula, Nord, Gruvbox, Catppuccin…), ale unor aplicații (Blender, Slack, YouTube, Telegram…) și câteva stiluri ale noastre (chihlimbar, osciloscop, cabină de DJ…). Tot cu nume ale noastre și stilul scris dedesubt.
+- **Temele în grupe** care se deschid pe rând (Setări → Aspect) și **Atelierul de teme**, pe file: 16 culori simple care fac fiecare o temă întreagă, apoi fiecare parte în parte — 28 de culori (butoanele, butonul apăsat și cel de sub mouse, câmpurile, selecția, grila, markerele, ceasul, nivelul, bara de sus…), colțuri, grosimea marginilor, litere, mărime și strălucire; iei părți din alte teme, o salvezi în „Temele mele”, o exporți ca fișier `.smtheme` sau imporți una.
+- **20 de feluri de ceas** (LCD, ceas deșteptător, calculator de buzunar, tuburi Nixie, plăcuțe rabatabile, contor de casetofon, matrice de puncte, ceas de studio radio, cadran…), fiecare în culoarea lui sau a temei, și **20 de feluri de a desena unda** (plină, bare, bare rotunjite, contur, puncte, cu miez RMS, colorată după nivel, cu reflexie, netedă, blocuri LED…).
+- **Prima pornire:** îți alegi tema, apoi ceasul și unda, apoi cum începi.
+- **Linia de redare luminoasă**, cu halou, în culoarea temei, ușor de urmărit la redare și la înregistrare (fără halou la temele pe negru).
 - Deschide WAV, MP3, FLAC, OGG, Opus, M4A/AAC și AIFF.
 - Salvează WAV și MP3.
 - Proiectele (`.smproj`) își găsesc fișierele și dacă muți folderul.
