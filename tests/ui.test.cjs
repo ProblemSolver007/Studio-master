@@ -1124,6 +1124,53 @@ test('Bun venit (1.48, trei pași): tema din orice grupă, apoi ceasul și unda,
   assert.deepEqual(q.errors, []);
 });
 
+test('Setările (1.48.1): late de 1000 px, fără derulare în lateral, niciun text tăiat sau ieșit din fereastră — română și engleză, 1280 și 1707 px; Scurtăturile și celelalte ferestre late au lățimea lor', async (c) => {
+  for (const [lang, w, hh] of [['ro', 1707, 960], ['en', 1280, 720], ['ro', 1280, 720]]) {
+    const p = await c.open(lang, { w, h: hh });
+    await p.locator('[data-action="settings"]').click();
+    await p.waitForTimeout(450); // după animația de deschidere (fereastra crește puțin)
+    const r = await p.evaluate(() => {
+      const m = document.querySelector('.settings-modal');
+      const mb = m.getBoundingClientRect();
+      const out = { w: m.offsetWidth, probs: [] }; // offsetWidth: fără mărirea din animația de deschidere
+      for (const e of m.querySelectorAll('*')) {
+        if (!e.offsetParent) continue;
+        const cs = getComputedStyle(e);
+        const b = e.getBoundingClientRect();
+        if (b.width && (b.right > mb.right + 1 || b.left < mb.left - 1)) out.probs.push('iese: ' + (e.dataset.role || e.className || e.tagName));
+        if (e.children.length === 0 && e.textContent.trim() && e.scrollWidth > e.clientWidth + 1 && cs.overflow !== 'visible' && cs.textOverflow !== 'ellipsis') out.probs.push('tăiat: ' + e.textContent.trim().slice(0, 30));
+        if (e.scrollWidth > e.clientWidth + 2 && /auto|scroll/.test(cs.overflowX)) out.probs.push('derulare în lateral: ' + (e.className || e.tagName));
+      }
+      return out;
+    });
+    assert.equal(r.w, Math.min(1000, w - 32), `${lang} ${w}: lățimea`);
+    assert.deepEqual([...new Set(r.probs)], [], `${lang} ${w}`);
+    // scurtăturile: tot lată, fără derulare în lateral
+    await p.locator('[data-role="edit-keys"]').click();
+    await p.waitForTimeout(450);
+    const k = await p.evaluate(() => {
+      const m = [...document.querySelectorAll('.keys-modal')].pop();
+      const body = m.querySelector('.modal-body');
+      return { w: m.offsetWidth, hs: body.scrollWidth > body.clientWidth + 2 };
+    });
+    assert.equal(k.w, Math.min(1000, w - 32), `${lang} ${w}: Scurtăturile`);
+    assert.equal(k.hs, false);
+    assert.deepEqual(p.errors, []);
+  }
+  // ferestrele late cu lățimea lor proprie nu mai rămân la 620 px (regula .modal.wide le bătea)
+  const p = await c.open('ro', { w: 1400, h: 800 });
+  const widths = await p.evaluate(() => Object.fromEntries(['batch', 'freq', 'keys', 'phase', 'problems', 'tb', 'settings'].map((n) => {
+    const d = document.createElement('div');
+    d.className = `modal wide ${n}-modal`;
+    d.style.visibility = 'hidden';
+    document.body.append(d);
+    const w = d.offsetWidth;
+    d.remove();
+    return [n, w];
+  })));
+  assert.deepEqual(widths, { batch: 720, freq: 720, keys: 1000, phase: 720, problems: 720, tb: 640, settings: 1000 });
+});
+
 // Actualizarea (1.45): în browser, procesul principal e înlocuit de un „stub” care se comportă ca GitHub.
 async function openWithUpdate(c, opts = {}) {
   const ctx = await c.browser.newContext({ viewport: { width: 1400, height: 900 } });

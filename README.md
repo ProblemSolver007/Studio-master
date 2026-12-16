@@ -18,6 +18,7 @@
 An audio editor for Linux (and Windows), made for radio shows and spoken-word recordings. Edit a single file, or mix many files on tracks, in the spirit of Cool Edit Pro. It also has modern tools that clean up speech for you. Everything runs on your computer and works offline (it goes online only if you want, for updates and the speech model). The interface is in English and Romanian.
 
 > [!NOTE]
+> **New in 1.48.1:** wider Settings and Keyboard shortcuts, so all the text fits, with no sideways scrolling.<br>
 > **New in 1.48:** 66 themes on plain black, with no glow · 20 clock styles · 20 ways to draw the waveform · a new theme workshop where you can change everything, buttons included · on first start you pick your theme, clock and waveform.
 
 <table>
@@ -28,6 +29,22 @@ An audio editor for Linux (and Windows), made for radio shows and spoken-word re
 <tr>
 <td width="50%"><img src="docs/img/en/cleanup.jpg" alt="Speech cleanup"><br><b>Speech cleanup</b> — finds pauses, “umm”s and repeats, and learns how you edit</td>
 <td width="50%"><img src="docs/img/en/guide.jpg" alt="The guide"><br><b>A guide that shows you</b> — chapters, “What does a button do?”, guided tours</td>
+</tr>
+</table>
+
+## Make it yours
+
+<p align="center"><img src="docs/img/en/looks.jpg" alt="Four looks of Studio Master: a black theme with Nixie tubes and rounded bars, the classic grey look, an amber theme with a dot-matrix clock, and a theme made in the Theme workshop"></p>
+<p align="center"><sub>Night Bat (in the style of Dracula) with Nixie tubes · Classic grey · Amber Monitor with a dot matrix · “My studio”, made in the Theme workshop</sub></p>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/en/workshop.jpg" alt="The Theme workshop"><br><b>Theme workshop</b> — simple colours, then every part on its own: buttons, fields, selection, clock, meters, corners, size and glow</td>
+<td width="50%"><img src="docs/img/en/welcome.jpg" alt="First start"><br><b>First start</b> — pick your theme, then your clock and your waveform</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/img/en/clocks.jpg" alt="Some of the 20 clock styles"><br><b>20 clock styles</b> — Nixie tubes, flip cards, alarm clock, radio studio clock, fluorescent display, tape counter, pocket calculator, dot matrix…</td>
+<td width="50%"><img src="docs/img/en/waves.jpg" alt="Some of the 20 waveform styles"><br><b>20 waveform styles</b> — filled, bars, rounded bars, with an RMS core, coloured by level, mirrored, outline, LED blocks…</td>
 </tr>
 </table>
 

@@ -44,7 +44,7 @@ import { Updater, updateSettings, updateAvailable } from './ui/updater.js';
 import { themeWorkshop } from './ui/themeworkshop.js';
 import { _t, lang, LANGS } from './i18n.js';
 
-const VERSION = '1.48.0';
+const VERSION = '1.48.1';
 
 class App {
   constructor() {
@@ -1213,6 +1213,7 @@ class App {
     const v = await modal({
       title: _t('Setări'),
       wide: true,
+      className: 'settings-modal',
       body: h(
         'div',
         { class: 'form settings' },

@@ -464,7 +464,7 @@ function previewEl(P, waveStyle) {
     h(
       'div',
       { class: 'tp-main' },
-      panel([h('div', { style: `color:${P.muted};font-size:.85em` }, _t('Fișiere')), field('Predica.wav'), field('Interviu.wav', true)], 'tp-side'),
+      panel([h('div', { style: `color:${P.muted};font-size:.85em` }, _t('Fișiere')), field(_t('Predica.wav')), field(_t('Interviu.wav'), true)], 'tp-side'),
       h(
         'div',
         { class: 'tp-right' },

@@ -2006,7 +2006,7 @@ select.input {
   border-color: var(--accent);
 }
 
-.freq-modal {
+.modal.freq-modal {
   width: min(720px, calc(100vw - 32px));
 }
 
@@ -2106,7 +2106,7 @@ html[data-tbstyle='icons'] .toolbar .btn > .ico ~ .ico {
   gap: 8px;
 }
 
-.tb-modal {
+.modal.tb-modal {
   width: min(640px, calc(100vw - 32px));
 }
 
@@ -2211,8 +2211,8 @@ html[data-tbstyle='icons'] .toolbar .btn > .ico ~ .ico {
 }
 
 /* 1.8: fereastra „Scurtături” */
-.keys-modal {
-  width: min(780px, calc(100vw - 32px));
+.modal.keys-modal {
+  width: min(1000px, calc(100vw - 32px));
 }
 
 .keys-list {
@@ -2313,7 +2313,7 @@ html[data-tbstyle='icons'] .toolbar .btn > .ico ~ .ico {
 }
 
 /* 1.8: procesare în serie */
-.batch-modal {
+.modal.batch-modal {
   width: min(720px, calc(100vw - 32px));
 }
 
@@ -2386,7 +2386,7 @@ html[data-tbstyle='icons'] .toolbar .btn > .ico ~ .ico {
 }
 
 /* 1.9: „Caută probleme” */
-.problems-modal {
+.modal.problems-modal {
   width: min(720px, calc(100vw - 32px));
 }
 
@@ -4066,7 +4066,7 @@ body.resizing-track * {
 }
 
 /* 1.18: analiza de fază (goniometru, corelația în timp) și notele din ferestrele efectelor */
-.phase-modal {
+.modal.phase-modal {
   width: min(720px, calc(100vw - 32px));
 }
 .phase-row {
@@ -8353,4 +8353,38 @@ body.help-mode .tooltip {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 1.48.1: Setările, mai late (cerut: „să fie mai lat totul… să nu mai fie scroll în dreapta și în stânga”). Până acum
+   rămâneau la 620 px (regula .modal.wide bătea lățimea lor), la fel Scurtăturile și alte 5 ferestre (vezi mai sus:
+   .modal.<nume>-modal). Fără derulare în lateral: nimic din fereastră nu e mai lat decât ea. */
+.modal.settings-modal {
+  width: min(1000px, calc(100vw - 32px));
+}
+.modal.settings-modal .modal-body,
+.modal.keys-modal .modal-body {
+  overflow-x: hidden;
+}
+.settings .field {
+  min-width: 0;
+}
+.settings .field > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.key-line {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) auto;
+}
+.key-line .key-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* lista cu mouse-ul din Setări: un rând pe comandă (tasta | ce face), ca textul să încapă pe un rând */
+.settings .keys {
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 14px;
+}
+.settings .key-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

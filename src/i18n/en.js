@@ -4419,4 +4419,6 @@ export default {
   "Pasul 1 din 3 · Tema": "Step 1 of 3 · Theme",
   "Pasul 2 din 3 · Ceasul și unda": "Step 2 of 3 · Clock and waveform",
   "Pasul 3 din 3 · Cum începi?": "Step 3 of 3 · How do you start?",
+  "Predica.wav": "Sermon.wav",
+  "Interviu.wav": "Interview.wav",
 };

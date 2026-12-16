@@ -18,6 +18,7 @@
 Editor audio pentru Linux (și Windows), făcut pentru emisiuni de radio și înregistrări vorbite. Editezi un singur fișier sau combini mai multe pe piste, în spiritul lui Cool Edit Pro. Are și unelte noi care curăță vorbirea pentru tine. Totul rulează pe calculatorul tău și merge fără internet (iese pe internet doar dacă vrei, pentru actualizări și modelul de vorbire). Interfața e în română și în engleză.
 
 > [!NOTE]
+> **Nou în 1.48.1:** Setările și Scurtăturile sunt mai late, ca tot textul să încapă, fără derulare în lateral.<br>
 > **Nou în 1.48:** 66 de teme pe negru simplu, fără strălucire · 20 de feluri de ceas · 20 de feluri de a desena unda · un Atelier de teme nou, în care schimbi tot, chiar și butoanele · la prima pornire îți alegi tema, ceasul și unda.
 
 <table>
@@ -28,6 +29,22 @@ Editor audio pentru Linux (și Windows), făcut pentru emisiuni de radio și în
 <tr>
 <td width="50%"><img src="docs/img/ro/cleanup.jpg" alt="Curățarea vorbirii"><br><b>Curățarea vorbirii</b> — găsește pauzele, „ăăă”-urile și repetările și învață cum editezi</td>
 <td width="50%"><img src="docs/img/ro/guide.jpg" alt="Ghidul"><br><b>Un ghid care îți arată</b> — capitole, „Ce face?”, tururi pe program</td>
+</tr>
+</table>
+
+## Fă-l al tău
+
+<p align="center"><img src="docs/img/ro/looks.jpg" alt="Patru înfățișări ale lui Studio Master: o temă pe negru cu tuburi Nixie și bare rotunjite, aspectul clasic gri, o temă chihlimbar cu ceas din puncte și o temă făcută în Atelierul de teme"></p>
+<p align="center"><sub>Liliac de noapte (în stilul Dracula) cu tuburi cu cifre · Clasic gri · Monitor de chihlimbar cu matrice de puncte · „My studio”, făcută în Atelierul de teme</sub></p>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/img/ro/workshop.jpg" alt="Atelierul de teme"><br><b>Atelierul de teme</b> — culori simple, apoi fiecare parte în parte: butoanele, câmpurile, selecția, ceasul, nivelul, colțurile, mărimea și strălucirea</td>
+<td width="50%"><img src="docs/img/ro/welcome.jpg" alt="Prima pornire"><br><b>Prima pornire</b> — îți alegi tema, apoi ceasul și unda</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/img/ro/clocks.jpg" alt="Câteva dintre cele 20 de ceasuri"><br><b>20 de feluri de ceas</b> — tuburi Nixie, plăcuțe rabatabile, ceas deșteptător, ceas de studio radio, afișaj fluorescent, contor de casetofon, calculator de buzunar, matrice de puncte…</td>
+<td width="50%"><img src="docs/img/ro/waves.jpg" alt="Câteva dintre cele 20 de feluri de undă"><br><b>20 de feluri de undă</b> — plină, bare, bare rotunjite, cu miez (RMS), colorată după nivel, cu reflexie, contur, blocuri LED…</td>
 </tr>
 </table>
 
