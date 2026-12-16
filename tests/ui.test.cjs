@@ -826,15 +826,15 @@ test('Stilurile (1.45, 1.46, 1.48): 122 de stiluri, cu numele nostru și „în 
   assert.deepEqual(p.errors, []);
 });
 
-test('Temele în grupe (1.46, varianta A; 1.48: +3 pe negru): 12 grupe care se strâng (prima, „Temele mele”); se deschide doar una, la început cea cu tema ta', async (c) => {
+test('Temele în grupe (1.46, varianta A; 1.48: +3 pe negru; 1.49: + Curate): 13 grupe care se strâng (prima, „Temele mele”); se deschide doar una, la început cea cu tema ta', async (c) => {
   const p = await c.open('ro');
   await p.locator('[data-action="settings"]').click();
   const heads = p.locator('.tg-head');
-  assert.equal(await heads.count(), 12);
+  assert.equal(await heads.count(), 13);
   const names = await p.locator('.tg-name').allTextContents();
-  assert.deepEqual(names, ['Temele mele', 'Moderne închise', 'Moderne deschise', 'Clasice', 'Sisteme de operare', 'Programe audio', 'Programe video', 'Alte aplicații', 'Alte stiluri', 'Pe negru · editoare de cod', 'Pe negru · aplicații', 'Pe negru · stiluri']);
+  assert.deepEqual(names, ['Temele mele', 'Moderne închise', 'Moderne deschise', 'Clasice', 'Sisteme de operare', 'Programe audio', 'Programe video', 'Alte aplicații', 'Alte stiluri', 'Pe negru · editoare de cod', 'Pe negru · aplicații', 'Pe negru · stiluri', 'Curate']);
   const counts = (await p.locator('.tg-count').allTextContents()).map(Number);
-  assert.deepEqual(counts, [0, 13, 10, 18, 18, 12, 10, 8, 8, 40, 17, 9]);
+  assert.deepEqual(counts, [0, 13, 10, 18, 18, 12, 10, 8, 8, 40, 17, 9, 163]);
   const open = () => p.evaluate(() => [...document.querySelectorAll('.theme-group.open')].map((g) => g.dataset.group));
   // tema implicită e „Închisă” → e deschisă grupa „Moderne închise”; restul arată doar câteva miniaturi
   assert.deepEqual(await open(), ['mdark']);
@@ -868,7 +868,7 @@ test('Temele în grupe (1.46, varianta A; 1.48: +3 pe negru): 12 grupe care se s
   // în engleză: numele grupelor traduse
   const q = await c.open('en');
   await q.locator('[data-action="settings"]').click();
-  assert.deepEqual(await q.locator('.tg-name').allTextContents(), ['My themes', 'Modern dark', 'Modern light', 'Classic', 'Operating systems', 'Audio programs', 'Video programs', 'Other apps', 'Other styles', 'On black · code editors', 'On black · apps', 'On black · styles']);
+  assert.deepEqual(await q.locator('.tg-name').allTextContents(), ['My themes', 'Modern dark', 'Modern light', 'Classic', 'Operating systems', 'Audio programs', 'Video programs', 'Other apps', 'Other styles', 'On black · code editors', 'On black · apps', 'On black · styles', 'Clean']);
   assert.deepEqual(p.errors, []);
   assert.deepEqual(q.errors, []);
 });
@@ -1169,6 +1169,79 @@ test('Setările (1.48.1): late de 1000 px, fără derulare în lateral, niciun t
     return [n, w];
   })));
   assert.deepEqual(widths, { batch: 720, freq: 720, keys: 1000, phase: 720, problems: 720, tb: 640, settings: 1000 });
+});
+
+test('Curate (1.49, varianta B): toate temele, zona mare și fundalul negre (sau albe), panouri pline, fără lumini; „Unde în fundal” le aduce înapoi; o temă obișnuită revine ca înainte', async (c) => {
+  const p = await c.open('ro');
+  await p.evaluate(() => localStorage.setItem('studio-master.settings.v1', JSON.stringify({ appearance: { mode: 'dark', tone: 'dark', accent: 'orange', bg: 'aurora' }, welcomeDone: true })));
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  const look = () => p.evaluate(() => {
+    const r = document.documentElement;
+    const img = document.querySelector('.app-bg-img');
+    const glass = getComputedStyle(r).getPropertyValue('--glass').trim();
+    return {
+      clean: r.dataset.clean || '',
+      zone: getComputedStyle(document.querySelector('.ed-body')).backgroundColor,
+      bgImg: getComputedStyle(img).backgroundImage,
+      bgCol: getComputedStyle(img).backgroundColor,
+      glass,
+      empty: getComputedStyle(document.querySelector('.empty-state')).backgroundImage,
+    };
+  });
+  let L = await look();
+  assert.equal(L.clean, '');
+  assert.match(L.bgImg, /gradient/, 'aurora, înainte');
+  assert.match(L.empty, /gradient/, 'lumina din spatele „Deschide un fișier audio”');
+  await p.locator('[data-action="settings"]').click();
+  await p.locator('[data-role="theme-group-clean"]').click();
+  // toate temele (moderne, clasice, stiluri)
+  const all = await p.evaluate(() => document.querySelectorAll('[data-role="theme-groups"] .theme-card[data-theme^="modern:"], [data-role="theme-groups"] .theme-card[data-theme^="classic:"], [data-role="theme-groups"] .theme-card[data-theme^="style:"]').length);
+  assert.equal(await p.locator('[data-role="themes-clean"] .theme-card').count(), all);
+  await p.locator('[data-role="themes-clean"] [data-theme="clean:modern:dark"]').click();
+  assert.equal(await p.locator('[data-role="themes-clean"] [data-theme="clean:modern:dark"]').getAttribute('aria-pressed'), 'true');
+  assert.equal(await p.locator('[data-theme="modern:dark"]').getAttribute('aria-pressed'), 'false', 'cea obișnuită nu e aleasă');
+  await p.locator('.modal-foot .primary').click();
+  await p.waitForFunction(() => !document.querySelector('.modal-back'));
+  L = await look();
+  assert.equal(L.clean, 'dark');
+  assert.equal(L.zone, 'rgb(0, 0, 0)', 'zona mare neagră');
+  assert.equal(L.bgImg, 'none', 'fără aurora / unde');
+  assert.equal(L.bgCol, 'rgb(0, 0, 0)', 'fundalul negru');
+  assert.match(L.glass, /^#[0-9a-f]{6}$/, `panouri pline: ${L.glass}`);
+  assert.equal(L.empty, 'none', 'fără lumina din spate');
+  // rămâne după repornire; unda se desenează pe negru plin
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  assert.equal((await look()).clean, 'dark');
+  await c.load(p, makeWav(4, { sr: 8000, ch: 1, fn: () => [0] }), 'liniste.wav');
+  const px = await p.evaluate(() => { const cv = document.querySelector('.wave-canvas'); return Array.from(cv.getContext('2d').getImageData(Math.round(cv.width * 0.6), 4, 1, 1).data.slice(0, 3)); });
+  assert.deepEqual(px, [0, 0, 0]);
+  // „Unde în fundal” 60 %: undele temei în spate, zona mare goală se lasă puțin văzută
+  await p.locator('[data-action="settings"]').click();
+  await p.locator('[data-role="clean-waves"]').fill('60');
+  assert.equal(await p.locator('[data-role="clean-waves-val"]').textContent(), '60 %');
+  L = await look();
+  assert.match(L.bgImg, /url\(/, 'undele, din nou');
+  assert.match(L.zone, /rgba\(0, 0, 0, 0\.6/, `zona puțin transparentă: ${L.zone}`);
+  await p.locator('.modal-foot .primary').click();
+  // o temă deschisă, curată: albă
+  await p.locator('[data-action="settings"]').click();
+  await p.locator('[data-role="themes-clean"] [data-theme="clean:modern:light"]').click();
+  await p.locator('[data-role="clean-waves"]').fill('0');
+  L = await look();
+  assert.deepEqual([L.clean, L.zone, L.bgCol], ['light', 'rgb(255, 255, 255)', 'rgb(255, 255, 255)']);
+  // înapoi la o temă obișnuită: lumina și aurora revin
+  await p.locator('[data-role="theme-group-mdark"]').click();
+  await p.locator('[data-theme="modern:dark"]').click();
+  L = await look();
+  assert.equal(L.clean, '');
+  assert.match(L.bgImg, /gradient/);
+  assert.notEqual(L.zone, 'rgb(0, 0, 0)');
+  await p.locator('.modal-foot .primary').click();
+  const st = await p.evaluate(() => JSON.parse(localStorage.getItem('studio-master.settings.v1')).appearance);
+  assert.equal(st.clean, false);
+  assert.deepEqual(p.errors, []);
 });
 
 // Actualizarea (1.45): în browser, procesul principal e înlocuit de un „stub” care se comportă ca GitHub.

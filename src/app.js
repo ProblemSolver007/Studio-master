@@ -3,7 +3,7 @@
 import { h, btn, icon, modal, toast, menuIsOpen, initTooltips, fitCanvas, css as cssVar } from './ui/dom.js';
 import { CLOCK_TYPES, drawClock, clockType } from './ui/clocks.js';
 import { WAVE_STYLES, WAVE_STYLE_INFO, waveStyleKey, drawWaveSample } from './ui/wavestyles.js';
-import { applyTheme, ACCENTS, BACKGROUNDS, CLASSIC_VARIANTS, MODERN_THEMES, STYLE_THEMES, STYLE_GROUPS, modernTone, themeThumb, PLAIN_COLORS, shrinkPhoto, toHex } from './ui/theme.js';
+import { applyTheme, ACCENTS, BACKGROUNDS, CLASSIC_VARIANTS, MODERN_THEMES, STYLE_THEMES, STYLE_GROUPS, modernTone, themeThumb, PLAIN_COLORS, shrinkPhoto, toHex, cleanWavesOf } from './ui/theme.js';
 import { applyToolbarStyle, customizeToolbar } from './ui/toolbar.js';
 import { actionFor, statusHint, ACTIONS } from './keymap.js';
 import { shortcutsDialog } from './ui/keysdialog.js';
@@ -44,7 +44,7 @@ import { Updater, updateSettings, updateAvailable } from './ui/updater.js';
 import { themeWorkshop } from './ui/themeworkshop.js';
 import { _t, lang, LANGS } from './i18n.js';
 
-const VERSION = '1.48.1';
+const VERSION = '1.49.0';
 
 class App {
   constructor() {
@@ -730,7 +730,9 @@ class App {
   appearanceSection(draft) {
     const preview = () => applyTheme(draft);
     // temele (1.17): două secțiuni, Modern și Clasic, cu câte o carte pentru fiecare temă (o mică previzualizare)
-    const isOn = (kind, key) =>
+    // 1.49: o carte din categoria „Curate” e aleasă doar când și tema e curată; una obișnuită, doar când nu e
+    const isOn = (kind, key, clean = false) => !!draft.clean === clean && isOnTheme(kind, key);
+    const isOnTheme = (kind, key) =>
       kind === 'custom'
         ? draft.mode === 'custom' && draft.custom === key
         : kind === 'style'
@@ -743,25 +745,26 @@ class App {
       const cl = draft.mode === 'classic';
       const st = draft.mode === 'style' || draft.mode === 'custom'; // 1.45: un stil (și tema ta, 1.46) își are culorile și fundalul lui
       for (const c of cards) {
-        const on = isOn(c.kind, c.key);
+        const on = isOn(c.kind, c.key, !!c.clean);
         c.el.classList.toggle('on', on);
         c.el.setAttribute('aria-pressed', on ? 'true' : 'false');
       }
-      for (const r of bgRows) r.hidden = cl || st;
+      for (const r of bgRows) r.hidden = cl || st || !!draft.clean;
       plainRow.hidden = st || (draft.bg !== 'plain' && !cl);
       accentRow.hidden = st;
     };
     const minis = []; // miniaturile din rândurile grupelor închise (1.46)
     const paintCards = () => {
-      for (const c of cards) c.prev.innerHTML = themeThumb(c.kind, c.key, draft.accent, c.ct);
-      for (const m of minis) m.el.innerHTML = themeThumb(m.kind, m.key, draft.accent);
+      for (const c of cards) c.prev.innerHTML = themeThumb(c.kind, c.key, draft.accent, c.ct, { clean: !!c.clean });
+      for (const m of minis) m.el.innerHTML = themeThumb(m.kind, m.key, draft.accent, m.ct, { clean: !!m.clean });
     };
-    const card = (kind, key, def) => {
-      const role = kind === 'classic' ? (key === 'gray' ? 'mode-classic' : null) : key === 'dark' || key === 'light' ? `mode-${key}` : null;
+    const card = (kind, key, def, clean = false) => {
+      const role = clean ? null : kind === 'classic' ? (key === 'gray' ? 'mode-classic' : null) : key === 'dark' || key === 'light' ? `mode-${key}` : null;
       const prev = h('span', { class: 'tc-prev', 'aria-hidden': 'true' });
       const tip = def.like ? _t('{0} — în stilul {1}', def.name, def.like) : def.name;
-      const el = h('button', { type: 'button', class: 'theme-card', 'data-theme': `${kind}:${key}`, 'data-role': role, 'aria-pressed': 'false', 'data-tip': tip }, prev, h('span', { class: 'tc-name' }, def.name), def.like ? h('span', { class: 'tc-like' }, def.like) : null);
+      const el = h('button', { type: 'button', class: 'theme-card', 'data-theme': `${clean ? 'clean:' : ''}${kind}:${key}`, 'data-role': role, 'aria-pressed': 'false', 'data-tip': clean ? _t('{0} — curată', tip) : tip }, prev, h('span', { class: 'tc-name' }, def.name), def.like ? h('span', { class: 'tc-like' }, def.like) : null);
       el.addEventListener('click', () => {
+        draft.clean = clean;
         if (kind === 'custom') {
           draft.mode = 'custom';
           draft.custom = key;
@@ -778,7 +781,7 @@ class App {
         syncRows();
         preview();
       });
-      cards.push({ kind, key, el, prev, ct: kind === 'custom' ? def : null });
+      cards.push({ kind, key, el, prev, ct: kind === 'custom' ? def : null, clean });
       return el;
     };
     // 1.46: temele în grupe care se strâng (varianta A aleasă de proprietar): câte un rând pentru fiecare grupă,
@@ -792,7 +795,16 @@ class App {
       { key: 'classic', name: _t('Clasice'), sub: _t('Panouri în relief, ca editoarele audio de altădată'), items: entries(CLASSIC_VARIANTS, 'classic') },
       ...Object.entries(STYLE_GROUPS).map(([g, G]) => ({ key: g, name: G.name, sub: G.sub, items: entries(STYLE_THEMES, 'style', (d) => d.group === g) })),
     ];
+    // 1.49: categoria „Curate” (varianta B): toate temele de mai sus (și ale tale), cu zona mare și fundalul negre sau albe
+    groupDefs.push({
+      key: 'clean',
+      name: _t('Curate'),
+      sub: _t('Toate temele, cu zona de lucru și fundalul negre (sau albe), fără lumini și fără unde'),
+      clean: true,
+      items: [...customs().map((t) => ['custom', t.id, t]), ...groupDefs.flatMap((G) => G.items)],
+    });
     const groupOf = () => {
+      if (draft.clean) return 'clean';
       if (draft.mode === 'custom' && customs().some((t) => t.id === draft.custom)) return 'mine';
       if (draft.mode === 'style') return (STYLE_THEMES[draft.style || 's98'] || {}).group || 'os';
       if (draft.mode === 'classic') return 'classic';
@@ -857,7 +869,7 @@ class App {
     let mineGrid = null;
     let mineCount = null;
     const fillMine = (first = false) => {
-      for (let i = cards.length - 1; i >= 0; i--) if (cards[i].kind === 'custom') cards.splice(i, 1);
+      for (let i = cards.length - 1; i >= 0; i--) if (cards[i].kind === 'custom' && !cards[i].clean) cards.splice(i, 1);
       const list = customs();
       const els = list.map((t) => {
         const el = card('custom', t.id, t);
@@ -879,12 +891,23 @@ class App {
       paintCards();
       syncRows();
     };
+    // 1.49: „Unde în fundal”, doar la temele curate: 0 % = curat de tot; mai mult = undele temei se văd din nou, cât vrei
+    const cleanWavesRow = () => {
+      const val = h('span', { class: 'tw-val', 'data-role': 'clean-waves-val' }, `${cleanWavesOf(draft)} %`);
+      const r = h('input', { type: 'range', class: 'tw-range', min: '0', max: '100', step: '5', value: String(cleanWavesOf(draft)), 'data-role': 'clean-waves', 'aria-label': _t('Unde în fundal') });
+      r.addEventListener('input', () => {
+        draft.cleanWaves = +r.value;
+        val.textContent = `${draft.cleanWaves} %`;
+        if (draft.clean) preview();
+      });
+      return h('div', { class: 'field clean-waves' }, h('span', {}, _t('Unde în fundal')), h('span', { class: 'clean-waves-ctl' }, r, val), h('p', { class: 'muted small' }, _t('La 0 % zona de lucru și fundalul sunt curate de tot. Mută cursorul dacă vrei să se vadă undele temei în spate.')));
+    };
     const groupEl = (G) => {
-      const grid = h('div', { class: 'theme-grid', 'data-role': `themes-${G.key}` }, ...G.items.map(([kind, k, d]) => card(kind, k, d)));
+      const grid = h('div', { class: 'theme-grid', 'data-role': `themes-${G.key}` }, ...G.items.map(([kind, k, d]) => card(kind, k, d, !!G.clean)));
       const sw = h('span', { class: 'tg-sw', 'aria-hidden': 'true' });
-      for (const [kind, k] of G.items.slice(0, 5)) {
+      for (const [kind, k, d] of G.items.slice(0, 5)) {
         const el = h('span', { class: 'tg-mini' });
-        minis.push({ el, kind, key: k });
+        minis.push({ el, kind, key: k, ct: kind === 'custom' ? d : null, clean: !!G.clean });
         sw.append(el);
       }
       const count = h('span', { class: 'tg-count' }, String(G.items.length));
@@ -901,7 +924,7 @@ class App {
         h('span', { class: 'tg-sub' }, G.sub),
         sw,
       );
-      const body = h('div', { class: 'tg-body' }, grid);
+      const body = h('div', { class: 'tg-body' }, G.clean ? cleanWavesRow() : null, grid);
       const el = h('div', { class: 'theme-group', 'data-group': G.key }, head, body);
       head.addEventListener('click', () => {
         openKey = openKey === G.key ? null : G.key; // a doua apăsare o strânge la loc

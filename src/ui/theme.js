@@ -915,17 +915,22 @@ function baseVars(mode, accent, bg, A) {
 
 // ---------------------------------------------------------------- previzualizarea din Setări (1.17)
 /** O mică imagine a temei (SVG): bara de sus, bara din stânga, o pistă cu undă și un buton în culoarea temei. */
-export function themeThumb(kind, key, accent = 'violet', ct = null) {
+export function themeThumb(kind, key, accent = 'violet', ct = null, opts = {}) {
   const S = kind === 'style' ? STYLE_THEMES[key] : kind === 'custom' ? customDef(ct) : null;
   const classic = kind === 'classic' || (S && S.base === 'classic');
   const T = MODERN_THEMES[key];
   const v = S ? styleVarsOf(S) : classic ? themeVars({ mode: 'classic', classic: key, accent }) : themeVars({ mode: T ? T.mode : 'dark', tone: key, accent, bg: 'plain' });
   const solid = (c) => (/^#/.test(c) ? c : null);
-  const base = v['--base'];
+  let base = v['--base'];
   const panel = solid(v['--panel']) || base;
   const p3 = solid(v['--panel-3']) || panel;
   const text = v['--text'];
-  const wbg = solid(v['--wave-bg']) || '#000000';
+  let wbg = solidOver(v['--wave-bg'], '#000000') || '#000000';
+  // 1.49: varianta curată — fundalul și zona undei negre (sau albe, unde zona undei e deschisă)
+  if (opts.clean) {
+    wbg = luminance(wbg) > 0.4 ? '#ffffff' : '#000000';
+    base = wbg;
+  }
   let d = '';
   for (let x = 0; x <= 76; x += 2) {
     const env = Math.sin((Math.PI * x) / 76);
@@ -1126,12 +1131,83 @@ function applyStyleDef(d, key, s) {
   img.style.inset = '0';
   img.style.background = d.bg || 'var(--base)';
   bgEl.lastChild.style.background = 'transparent';
-  window.dispatchEvent(new CustomEvent('themechange', { detail: { mode: d.base, style: key } }));
+  fireTheme({ mode: d.base, style: key });
 }
 
 /** Aplică aspectul din setări (sau `override`, pentru previzualizare în Setări). */
+// 1.49: anunțul „themechange” se dă o singură dată, după ce tema e pusă de tot (și curățată, la categoria „Curate”)
+let heldTheme = null;
+let holding = false;
+function fireTheme(detail) {
+  if (holding) heldTheme = detail;
+  else window.dispatchEvent(new CustomEvent('themechange', { detail }));
+}
+
+/** 1.49: cât de mult se văd undele în spate la temele curate (0 = deloc, implicit). */
+export const cleanWavesOf = (s) => Math.max(0, Math.min(100, Math.round(+(s && s.cleanWaves) || 0)));
+
+/**
+ * 1.49 — categoria „Curate” (varianta B, aleasă de proprietar): orice temă, cu zona mare de lucru (Editor, Multitrack)
+ * și fundalul programului negre curate — sau albe, unde tema are zona undei deschisă —, fără lumini (aurora, lumini,
+ * poză) și fără unde în spate; panourile rămân în culoarea temei, dar pline (fără transparență). Cursorul „Unde în
+ * fundal” (0–100 %, implicit 0) lasă undele să se vadă din nou, cât vrei, și prin zona mare goală.
+ */
+function applyClean(root, s) {
+  if (!s.clean) {
+    delete root.dataset.clean;
+    for (const k of ['--clean', '--clean-zone']) root.style.removeProperty(k);
+    return;
+  }
+  const cs = getComputedStyle(root);
+  const wbg = solidOver(cs.getPropertyValue('--wave-bg').trim(), '#000000') || '#000000';
+  const light = luminance(wbg) > 0.4;
+  const Z = light ? '#ffffff' : '#000000';
+  const k = cleanWavesOf(s) / 100;
+  root.dataset.clean = light ? 'light' : 'dark';
+  root.style.setProperty('--clean', Z);
+  // zona mare goală: plină; cu unde în fundal, se lasă puțin văzută prin ea
+  root.style.setProperty('--clean-zone', rgba(Z, 1 - 0.55 * k));
+  root.style.setProperty('--wave-bg', Z);
+  root.style.setProperty('--mt-empty', Z);
+  // panourile pline: culoarea lor, pusă peste negru/alb (fără transparență)
+  for (const n of ['--glass', '--panel', '--panel-2', '--panel-3', '--field']) {
+    const v = cs.getPropertyValue(n).trim();
+    const solid = solidOver(v, Z);
+    if (solid) root.style.setProperty(n, solid);
+  }
+  const gb = solidOver(cs.getPropertyValue('--glass-border').trim(), Z);
+  if (gb) root.style.setProperty('--glass-border', gb);
+  // fundalul programului: negru/alb, cu undele temei peste, cât arată cursorul
+  ensureBg();
+  const img = bgEl.firstChild;
+  const tint = bgEl.lastChild;
+  img.style.filter = '';
+  img.style.inset = '0';
+  const acc = ACCENTS[s.accent] ? s.accent : 'violet';
+  img.style.background = k > 0 ? wavesCss(light ? 'light' : 'dark', acc, light ? ['#ffffff', '#ffffff', '#ffffff'] : ['#000000', '#000000', '#000000']) : Z;
+  img.style.opacity = k > 0 ? String(Math.min(1, 0.25 + k)) : '1';
+  tint.style.background = 'transparent';
+  root.dataset.ink = '';
+}
+
 export function applyTheme(override = null) {
   const s = { ...(getSettings().appearance || {}), ...(override || {}) };
+  holding = true;
+  heldTheme = null;
+  // ce a pus o temă curată înainte se scoate, ca tema de acum să-și pună culorile ei
+  for (const n of ['--wave-bg', '--mt-empty', '--glass', '--panel', '--panel-2', '--panel-3', '--field', '--glass-border']) document.documentElement.style.removeProperty(n);
+  try {
+    applyThemeInner(s);
+  } finally {
+    holding = false;
+  }
+  const root = document.documentElement;
+  if (bgEl) bgEl.firstChild.style.opacity = '1';
+  applyClean(root, s);
+  window.dispatchEvent(new CustomEvent('themechange', { detail: { ...(heldTheme || {}), clean: !!s.clean } }));
+}
+
+function applyThemeInner(s) {
   // 1.48: ceasul (tipul și culoarea: implicit a lui), pentru orice temă; ceasul îl citește de pe <html>
   document.documentElement.dataset.clock = clockType(s.clock);
   document.documentElement.dataset.clockOwn = s.clockOwn === false ? 'theme' : 'own';
@@ -1189,13 +1265,13 @@ export function applyTheme(override = null) {
   const veil = T.base ? hex2rgb(T.base).join(', ') : mode === 'light' ? '238, 242, 245' : '6, 8, 10';
   if (mode === 'classic') {
     tint.style.background = 'transparent';
-    window.dispatchEvent(new CustomEvent('themechange', { detail: { mode, tone, classic, accent, bg } }));
+    fireTheme({ mode, tone, classic, accent, bg });
     return;
   }
   const minVeil = bg === 'photo' ? 0.35 : 0.0;
   if (plainColor) tint.style.background = 'transparent';
   else tint.style.background = `rgba(${veil}, ${(minVeil + (1 - minVeil) * (1 - strength) * 0.9).toFixed(3)})`;
-  window.dispatchEvent(new CustomEvent('themechange', { detail: { mode, tone, classic, accent, bg } }));
+  fireTheme({ mode, tone, classic, accent, bg });
 }
 
 /** Micșorează o poză aleasă (max. 1920 px, JPEG) ca să încapă în setări. */

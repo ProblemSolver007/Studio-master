@@ -8388,3 +8388,39 @@ body.help-mode .tooltip {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* 1.49: categoria „Curate” (varianta B): zona mare de lucru și fundalul negre/albe (--clean), fără lumini și fără
+   unde; panourile pline (culorile lor sunt puse ca #rrggbb în applyClean). „Unde în fundal” > 0: zona mare goală se
+   lasă puțin văzută (--clean-zone e atunci puțin transparentă), unda rămâne pe negru/alb plin. */
+:root[data-clean] .ed-body,
+:root[data-clean] .mt-main {
+  background: var(--clean-zone, var(--clean)) !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+:root[data-clean] .empty-state {
+  background: none;
+}
+:root[data-clean] .toolbar,
+:root[data-clean] .transport-panel,
+:root[data-clean] .org-panel,
+:root[data-clean] .meters,
+:root[data-clean] .statusbar,
+:root[data-clean] .modal {
+  backdrop-filter: none !important;
+}
+.clean-waves {
+  margin: 2px 0 10px;
+  flex-wrap: wrap;
+}
+.clean-waves-ctl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+.clean-waves > p {
+  flex-basis: 100%;
+  margin: 0;
+}

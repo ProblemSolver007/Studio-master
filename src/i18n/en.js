@@ -4421,4 +4421,9 @@ export default {
   "Pasul 3 din 3 · Cum începi?": "Step 3 of 3 · How do you start?",
   "Predica.wav": "Sermon.wav",
   "Interviu.wav": "Interview.wav",
+  "Curate": "Clean",
+  "Toate temele, cu zona de lucru și fundalul negre (sau albe), fără lumini și fără unde": "All themes, with the work area and background in black (or white), with no lights and no waves",
+  "Unde în fundal": "Waves in the background",
+  "La 0 % zona de lucru și fundalul sunt curate de tot. Mută cursorul dacă vrei să se vadă undele temei în spate.": "At 0 % the work area and background are completely clean. Move the slider if you want the theme’s waves to show behind.",
+  "{0} — curată": "{0} — clean",
 };
