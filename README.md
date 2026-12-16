@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/img/banner-en.jpg" alt="Studio Master — audio editor for radio shows and spoken word" width="100%"></p>
+<p align="center"><img src="docs/img/banner-en.jpg" alt="Studio Master — audio editor" width="100%"></p>
 
 <p align="center">
   <a href="https://github.com/ProblemSolver007/Studio-master/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/ProblemSolver007/Studio-master?label=release&color=2f81f7"></a>

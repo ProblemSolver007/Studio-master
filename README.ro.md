@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/img/banner-ro.jpg" alt="Studio Master — editor audio pentru emisiuni de radio și vorbire" width="100%"></p>
+<p align="center"><img src="docs/img/banner-ro.jpg" alt="Studio Master — editor audio" width="100%"></p>
 
 <p align="center">
   <a href="https://github.com/ProblemSolver007/Studio-master/releases/latest"><img alt="Ultima versiune" src="https://img.shields.io/github/v/release/ProblemSolver007/Studio-master?label=versiunea&color=2f81f7"></a>
