@@ -18,6 +18,7 @@
 An audio editor for Linux (and Windows), made for radio shows and spoken-word recordings. Edit a single file, or mix many files on tracks, in the spirit of Cool Edit Pro. It also has modern tools that clean up speech for you. Everything runs on your computer and works offline (it goes online only if you want, for updates and the speech model). The interface is in English and Romanian.
 
 > [!NOTE]
+> **New in 1.50:** faster — saving about twice as fast, undo and redo right away, WAV files open quicker · effects run in the background, so you can keep scrolling and listening (and cancel) · a **Pause** button (or P) for playback and recording · green Play, red Stop and Pause, a microphone that lights up green-yellow-red with your voice, a soft glow on the top-right buttons.<br>
 > **New in 1.49:** a **Clean** category with every theme, its work area and background in plain black (or white), with no lights or waves — and a slider to bring the waves back if you like · wider Settings and Keyboard shortcuts, so all the text fits.<br>
 > **New in 1.48:** 66 themes on plain black, with no glow · 20 clock styles · 20 ways to draw the waveform · a new theme workshop where you can change everything, buttons included · on first start you pick your theme, clock and waveform.
 

@@ -44,7 +44,7 @@ import { Updater, updateSettings, updateAvailable } from './ui/updater.js';
 import { themeWorkshop } from './ui/themeworkshop.js';
 import { _t, lang, LANGS } from './i18n.js';
 
-const VERSION = '1.49.0';
+const VERSION = '1.50.0';
 
 class App {
   constructor() {
@@ -457,6 +457,7 @@ class App {
     this.meter.onFrame((an) => {
       this.brand.frame(an); // sigla se mișcă după sunet (1.14.1)
       this.taskbarProgress(an); // progresul redării pe iconița din bara de activități (1.14.2, de probă)
+      this.micColors(an);
     });
     this.status = h(
       'footer',
@@ -472,6 +473,13 @@ class App {
     this.scriptBadge.addEventListener('click', () => stopScriptRecording(this));
     this.dropOverlay = h('div', { class: 'drop-overlay' }, h('div', { class: 'drop-box' }, icon('import', 40), h('div', {}, _t('Lasă fișierele aici'))));
     document.body.append(header, this.viewHost, this.meter.root, this.status, this.dropOverlay);
+  }
+
+  /** Microfonul din panoul de jos (1.50): cât se aude microfonul, culorile urcă după nivelul lui; altfel toate aprinse. */
+  micColors(an) {
+    const m = this.meter;
+    const db = an && m.input ? Math.max(m.level[0], m.level[1]) : null;
+    for (const v of [this.editor, this.multitrack]) if (v && v.transport) v.transport.micLevel(db);
   }
 
   showView(id) {

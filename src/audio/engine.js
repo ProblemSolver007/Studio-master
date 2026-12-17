@@ -3,6 +3,8 @@
 import { getSettings } from '../settings.js';
 import { isAiff, parseAiff } from './encoders/aiff.js';
 import { resampleAll } from './resample.js';
+import { makeYield } from './util.js';
+import { wavInfo, wavSamples } from './wav.js';
 
 let ctx = null;
 
@@ -80,6 +82,19 @@ export async function decodeAudio(arrayBuffer) {
     let chs = a.channels.slice(0, 2);
     if (a.sampleRate !== c.sampleRate) chs = resampleAll(chs, a.sampleRate, c.sampleRate);
     return { sampleRate: c.sampleRate, length: chs[0].length, channels: chs };
+  }
+  // 1.50: WAV-ul obișnuit, la rata proiectului, îl citim noi (de câteva ori mai repede; aceleași valori)
+  const wi = wavInfo(bytes);
+  if (wi && wi.sampleRate === c.sampleRate && wi.frames > 0) {
+    const ab = c.createBuffer(wi.channels, wi.frames, wi.sampleRate);
+    const chans = Array.from({ length: wi.channels }, (_, i) => ab.getChannelData(i));
+    const step = makeYield(30);
+    try {
+      await wavSamples(bytes, wi, chans, step);
+    } finally {
+      step.close();
+    }
+    return fromAudioBuffer(ab);
   }
   const ab = await c.decodeAudioData(arrayBuffer instanceof Uint8Array ? arrayBuffer.slice().buffer : arrayBuffer);
   const buf = fromAudioBuffer(ab);

@@ -7,7 +7,7 @@ const CHUNK = 4096;
 class StudioMasterRecorder extends AudioWorkletProcessor {
   constructor() {
     super();
-    this.state = 'idle'; // idle | armed | rec
+    this.state = 'idle'; // idle | armed | rec | paused | resuming
     this.startFrame = 0;
     this.nch = 0;
     this.buf = null;
@@ -20,6 +20,17 @@ class StudioMasterRecorder extends AudioWorkletProcessor {
         this.nch = 0;
         this.buf = null;
         this.n = 0;
+      } else if (m.cmd === 'pause') {
+        // 1.50: pauză — ce s-a strâns pleacă acum, apoi nu se mai culege nimic până la „resume”
+        if (this.state === 'rec') this.flush();
+        if (this.state === 'rec' || this.state === 'resuming') this.state = 'paused';
+        this.port.postMessage({ paused: true });
+      } else if (m.cmd === 'resume') {
+        // continuă exact la cadrul cerut (în Multitrack, odată cu redarea celorlalte piste)
+        if (this.state === 'paused') {
+          this.resumeFrame = m.atFrame || 0;
+          this.state = 'resuming';
+        }
       } else if (m.cmd === 'stop') {
         this.flush();
         this.state = 'idle';
@@ -38,9 +49,14 @@ class StudioMasterRecorder extends AudioWorkletProcessor {
 
   process(inputs) {
     const inp = inputs[0];
-    if (this.state === 'idle' || !inp || !inp.length) return true;
+    if (this.state === 'idle' || this.state === 'paused' || !inp || !inp.length) return true;
     const len = inp[0].length;
     let from = 0;
+    if (this.state === 'resuming') {
+      if (currentFrame + len <= this.resumeFrame) return true;
+      from = Math.max(0, this.resumeFrame - currentFrame);
+      this.state = 'rec';
+    }
     if (this.state === 'armed') {
       // începe exact la cadrul cerut
       if (currentFrame + len <= this.startFrame) return true;

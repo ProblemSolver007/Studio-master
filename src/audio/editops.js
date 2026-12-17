@@ -61,6 +61,9 @@ export function matchChannels(clip, n) {
 export function replace(buf, a, b, clip) {
   const [s, e] = range(buf, a, b);
   const ins = matchChannels(clip, buf.channels.length);
+  // 1.50: bucata nouă e tot sunetul (de ex. un efect pe tot fișierul): o folosim pe ea, fără încă o copie
+  const whole = (c) => c instanceof Float32Array && c.byteOffset === 0 && c.length * 4 === c.buffer.byteLength;
+  if (s === 0 && e === buf.length && ins.channels.every(whole)) return makeBuffer(buf.sampleRate, ins.channels);
   const out = emptyLike(buf, buf.length - (e - s) + ins.length);
   buf.channels.forEach((ch, i) => {
     out.channels[i].set(ch.subarray(0, s), 0);
@@ -81,9 +84,20 @@ function mapRange(buf, a, b, fn) {
   return out;
 }
 
-export const silence = (buf, a, b) => mapRange(buf, a, b, () => 0);
+/** 1.50: ca mapRange, dar `kernel(ch, s, e)` lucrează direct pe copie (bucle fără o funcție pe fiecare eșantion). */
+function withRange(buf, a, b, kernel) {
+  const [s, e] = range(buf, a, b);
+  const out = makeBuffer(buf.sampleRate, buf.channels.map((ch) => ch.slice()));
+  for (const ch of out.channels) kernel(ch, s, e);
+  return out;
+}
 
-export const gain = (buf, a, b, factor) => mapRange(buf, a, b, (v) => v * factor);
+export const silence = (buf, a, b) => withRange(buf, a, b, (ch, s, e) => ch.fill(0, s, e));
+
+export const gain = (buf, a, b, factor) =>
+  withRange(buf, a, b, (ch, s, e) => {
+    for (let i = s; i < e; i++) ch[i] *= factor;
+  });
 
 export function peak(buf, a = 0, b = buf.length) {
   const [s, e] = range(buf, a, b);
@@ -117,7 +131,10 @@ export const trimTo = (buf, a, b) => slice(buf, a, b);
 export const bufferBytes = (buf) => buf.channels.reduce((s, ch) => s + ch.byteLength, 0);
 
 /** Inversează faza (semnul) în [a, b). */
-export const invert = (buf, a, b) => mapRange(buf, a, b, (v) => -v);
+export const invert = (buf, a, b) =>
+  withRange(buf, a, b, (ch, s, e) => {
+    for (let i = s; i < e; i++) ch[i] = -ch[i];
+  });
 
 /** Întoarce bucata [a, b) de la coadă la cap. */
 export function reverse(buf, a, b) {

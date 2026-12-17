@@ -6,7 +6,10 @@ import { forEachMixBlock, measureMixPeak } from './mixer.js';
 import { wavHeader } from './wav.js';
 import { Mp3Encoder, MP3_RATES, MP3_BITRATES } from './mp3.js';
 import { projectDuration } from '../state/project.js';
-import { yieldToUi } from './util.js';
+import { makeYield } from './util.js';
+import { bufferedSink } from './sink.js';
+
+export { bufferedSink };
 import { wavMarkerChunks } from './markers.js';
 import { Resampler } from './resample.js';
 import { Quantizer, toPcm } from './quantize.js';
@@ -73,6 +76,7 @@ export async function mixdownProject(project, { masterDb = 0, range = null, onPr
   const L = new Float32Array(total);
   const R = new Float32Array(total);
   let peak = 0;
+  const breathe = makeYield();
   await forEachMixBlock(
     project,
     total,
@@ -87,10 +91,11 @@ export async function mixdownProject(project, { masterDb = 0, range = null, onPr
         if (b > peak) peak = b;
       }
       if (onProgress) onProgress((start + n) / total);
-      await yieldToUi();
+      await breathe();
     },
     { masterDb, signal, startFrame: first },
   );
+  breathe.close();
   return { channels: [L, R], peak };
 }
 
@@ -99,6 +104,7 @@ export async function mixdownProject(project, { masterDb = 0, range = null, onPr
  * finish() scrie coada (și completează antetul unde e nevoie). Markerele (în cadre) se păstrează doar în WAV.
  */
 export async function openWriter({ format, bits = 16, kbps = 192, rate = 0, dither = false, gain = 1, srcRate, channels, totalFrames, sink, markers = null, playlist = null }) {
+  sink = bufferedSink(sink);
   const info = FORMATS[format];
   if (!info) throw new Error(_t("Format necunoscut: {0}", format));
   const nch = format === 'mp3' || format === 'opus' ? Math.min(2, channels) : channels;
@@ -191,6 +197,7 @@ export async function openWriter({ format, bits = 16, kbps = 192, rate = 0, dith
 export async function writeProject(project, { format, bits = 16, kbps = 192, rate = 0, dither = false, gain = 1, masterDb = 0, range = null, sink, onProgress, signal }) {
   const [first, total] = frameRange(project, range);
   const w = await openWriter({ format, bits, kbps, rate, dither, gain, srcRate: project.sampleRate, channels: 2, totalFrames: total, sink });
+  const breathe = makeYield();
   try {
     await forEachMixBlock(
       project,
@@ -199,13 +206,14 @@ export async function writeProject(project, { format, bits = 16, kbps = 192, rat
       async (L, R, n, start) => {
         await w.push([L, R], n, 0);
         if (onProgress) onProgress((start + n) / total);
-        await yieldToUi();
+        await breathe();
       },
       { masterDb, signal, startFrame: first },
     );
     await w.finish();
   } finally {
     w.close();
+    breathe.close();
   }
 }
 
@@ -213,17 +221,19 @@ export async function writeProject(project, { format, bits = 16, kbps = 192, rat
 export async function writeBuffer(buf, { format, bits = 16, kbps = 192, rate = 0, dither = false, gain = 1, sink, onProgress, signal, markers = null, playlist = null }) {
   const total = buf.length;
   const w = await openWriter({ format, bits, kbps, rate, dither, gain, srcRate: buf.sampleRate, channels: buf.channels.length, totalFrames: total, sink, markers, playlist });
+  const breathe = makeYield();
   try {
     for (let s = 0; s < total; s += BLOCK) {
       if (signal && signal.aborted) throw new DOMException(_t('Anulat'), 'AbortError');
       const n = Math.min(BLOCK, total - s);
       await w.push(buf.channels, n, s);
       if (onProgress) onProgress((s + n) / total);
-      await yieldToUi();
+      await breathe();
     }
     await w.finish();
   } finally {
     w.close();
+    breathe.close();
   }
 }
 

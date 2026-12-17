@@ -18,6 +18,7 @@
 Editor audio pentru Linux (și Windows), făcut pentru emisiuni de radio și înregistrări vorbite. Editezi un singur fișier sau combini mai multe pe piste, în spiritul lui Cool Edit Pro. Are și unelte noi care curăță vorbirea pentru tine. Totul rulează pe calculatorul tău și merge fără internet (iese pe internet doar dacă vrei, pentru actualizări și modelul de vorbire). Interfața e în română și în engleză.
 
 > [!NOTE]
+> **Nou în 1.50:** mai rapid — salvarea de cam două ori mai repede, Anulează și Refă pe loc, fișierele WAV se deschid mai repede · efectele lucrează în fundal, deci poți derula și asculta (și anula) între timp · butonul **Pauză** (sau P) la redare și la înregistrare · Play verde, Stop și Pauză roșii, microfonul care se aprinde verde-galben-roșu după voce, o luminiță pe butoanele din dreapta sus.<br>
 > **Nou în 1.49:** categoria **Curate**, cu toate temele, cu zona de lucru și fundalul negre simple (sau albe), fără lumini și fără unde — și un cursor care aduce undele înapoi, dacă vrei · Setările și Scurtăturile mai late, ca tot textul să încapă.<br>
 > **Nou în 1.48:** 66 de teme pe negru simplu, fără strălucire · 20 de feluri de ceas · 20 de feluri de a desena unda · un Atelier de teme nou, în care schimbi tot, chiar și butoanele · la prima pornire îți alegi tema, ceasul și unda.
 

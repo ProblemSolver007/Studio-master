@@ -140,11 +140,13 @@ const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
     assert.equal(r.n, fs.statSync(wavPath).size); assert.equal(r.e, true); assert.equal(r.no, false);
   });
 
-  await test('deschide din cale, aplică Amplifică 50% și Salvează: fișierul de pe disc se rescrie', async () => {
+  await test('deschide din cale, aplică Amplifică 50% (în fundal) și Salvează: fișierul de pe disc se rescrie', async () => {
     await win.evaluate(async (p) => { const u = await window.studio.readFile(p); await window.app.editor.loadFile({ name: 'proba.wav', path: p, data: u.buffer.slice(u.byteOffset, u.byteOffset + u.byteLength) }); }, wavPath);
     await win.waitForFunction((p) => window.app.editor.doc.path === p, wavPath, { timeout: 10000 });
     await win.evaluate(() => window.app.editor.runEffect('amplify', { percent: 50 }));
     await win.waitForTimeout(600);
+    // 1.50: efectul a mers în firul de fundal (pornit dintr-un Blob, cum permite CSP-ul programului)
+    assert.ok((await win.evaluate(() => window.__smFxJobs || 0)) >= 1, 'efectul a rulat în fundal');
     const pk = await win.evaluate(() => { let m = 0; for (const c of window.app.editor.doc.buf.channels) for (let i = 0; i < c.length; i++) m = Math.max(m, Math.abs(c[i])); return m; });
     assert.ok(Math.abs(pk - 0.2) < 0.01, 'în program: ' + pk);
     await win.locator('[data-action="ed-quicksave"]').click();

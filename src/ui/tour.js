@@ -47,7 +47,7 @@ export const TOURS = {
   'ed-redare': {
     view: 'editor',
     needs: 'file',
-    steps: keys('ed-stop', 'ed-play', 'ed-rec', 'ed-loop', 'ed-monitor', 'ed-home', 'ed-rew', 'ed-ff', 'ed-end', 'ed-speed', 'ed-zoomin', 'ed-zoomout', 'ed-zoomsel', 'ed-fit', 'ed-vzoomin'),
+    steps: keys('ed-stop', 'ed-play', 'ed-pause', 'ed-rec', 'ed-loop', 'ed-monitor', 'ed-home', 'ed-rew', 'ed-ff', 'ed-end', 'ed-speed', 'ed-zoomin', 'ed-zoomout', 'ed-zoomsel', 'ed-fit', 'ed-vzoomin'),
   },
   'ed-selectie': {
     view: 'editor',
@@ -142,7 +142,7 @@ export const TOURS = {
       ...keys('mt-split', 'mt-mixdown', 'mt-export'),
     ],
   },
-  'mt-redare': { view: 'multitrack', steps: keys('mt-stop', 'mt-play', 'mt-rec', 'mt-loop', 'mt-metronome', 'mt-tempo', 'mt-speed', 'mt-zoomin', 'mt-fit') },
+  'mt-redare': { view: 'multitrack', steps: keys('mt-stop', 'mt-play', 'mt-pause', 'mt-rec', 'mt-loop', 'mt-metronome', 'mt-tempo', 'mt-speed', 'mt-zoomin', 'mt-fit') },
   'mt-volum': { view: 'multitrack', steps: keys('mt-env-vol', 'mt-env-pan', 'mt-env-edit', 'master-vol') },
   'mt-export': { view: 'multitrack', steps: keys('mt-mixdown', 'mt-export', 'mt-save') },
 };

@@ -19,11 +19,12 @@ import { drawLivePeaks, liveWindow } from './livewave.js';
 import { writeBuffer, FORMATS, describeFormat } from '../audio/export.js';
 import { audioFileInfo, savableFormat, saveOptions } from '../audio/fileinfo.js';
 import * as ops from '../audio/editops.js';
-import { EFFECTS, EFFECT_BY_ID, defaultParams } from '../audio/fx/index.js';
+import { EFFECTS, EFFECT_BY_ID, defaultParams, mapPosOf } from '../audio/fx/index.js';
+import { processInBackground } from '../audio/fx/runner.js';
 import { isLv2 } from '../audio/fx/lv2.js';
 import { noiseProfile } from '../audio/fx/denoise.js';
 import { makeTicker } from '../audio/fx/common.js';
-import { clamp, formatTime } from '../audio/util.js';
+import { clamp, formatTime, makeYield } from '../audio/util.js';
 import { shiftMarkers, trimMarkers, adjacentMarker, parseWavMarkers, scaleMarkers, isRegion, markerId } from '../audio/markers.js';
 import { cleanPlaylist, renderPlaylist, sourceAt, playlistRegions } from '../audio/playlist.js';
 import { playlistDialog } from './playlistdialog.js';
@@ -75,6 +76,8 @@ function channelCursor(ch) {
 const UNDO_BYTES = 2.5e9; // cât istoric păstrăm (aprox.)
 const PREVIEW_SECONDS = 6;
 let bufferVersion = 0;
+// 1.50: forma de undă a fiecărui sunet (cât timp sunetul există: în fișier sau în istoric)
+const PEAKS = new WeakMap();
 let untitled = 0;
 
 /** Starea unui fișier deschis în Editor (fiecare fișier are istoricul, selecția și vederea lui). */
@@ -271,6 +274,7 @@ export class EditorView {
       onVZoomIn: () => this.vzoomBy(1.5),
       onVZoomOut: () => this.vzoomBy(1 / 1.5),
       onRecord: () => this.toggleRecord(),
+      onPause: () => this.togglePause(),
       onTimedRecord: () => this.app.timedRecordDialog(this),
       onMonitor: () => this.app.multitrack.toggleMonitor(),
       onSpeed: (b) => this.app.speedMenu(b),
@@ -375,7 +379,7 @@ export class EditorView {
   }
 
   updateTransport() {
-    const extra = { recording: !!this.rec, monitoring: !!this.app.monitoring, loop: this.loop };
+    const extra = { recording: !!this.rec, monitoring: !!this.app.monitoring, loop: this.loop, paused: this.rec ? !!this.rec.paused : !!this.pausedPlay };
     if (this.rec) {
       const sr = getAudioContext().sampleRate;
       const got = recorder.frames || 0;
@@ -476,9 +480,55 @@ export class EditorView {
     if (!this.buf) this.drawRecordingOverlay();
   }
 
+  /** Câte cadre are înregistrarea de acum (pentru teste și pentru ceas). */
+  recFrames() {
+    return recorder.frames || 0;
+  }
+
+  /**
+   * Butonul Pauză (1.50): cât se redă, oprește pe loc (ca Play); cât se înregistrează, pune înregistrarea pe pauză.
+   * Apăsat din nou, continuă de acolo. Bucata de după pauză se lipește de cea de dinainte.
+   */
+  async togglePause() {
+    if (this.rec) {
+      const rec = this.rec;
+      if (rec.pausing) return;
+      rec.pausing = true;
+      try {
+        if (!rec.paused) {
+          if (!(await recorder.pause())) return;
+          rec.paused = true;
+        } else {
+          const ctx = getAudioContext();
+          recorder.resume(Math.round((ctx.currentTime + 0.05) * ctx.sampleRate));
+          rec.paused = false;
+        }
+      } finally {
+        rec.pausing = false;
+        this.updateTransport();
+        this.draw();
+      }
+      return;
+    }
+    if (this.player.playing) {
+      // ține minte locul exact (și cu o selecție, unde Play ar porni iar de la începutul ei)
+      const at = Math.round(this.playheadFrame);
+      this.stopPlay(false);
+      this.pausedPlay = { at };
+      this.updateTransport();
+      return;
+    }
+    if (this.pausedPlay) {
+      const { at } = this.pausedPlay;
+      const inSel = this.hasSel && at >= this.selA && at < this.selB && !this.loop;
+      return this.togglePlay(inSel || !this.hasSel ? at : null);
+    }
+  }
+
   async stopRecording() {
     const rec = this.rec;
     if (!rec) return;
+    this.pausedPlay = null;
     const res = await recorder.stop();
     this.rec = null;
     if (!this.app.monitoring) {
@@ -658,6 +708,7 @@ export class EditorView {
     if (!d || d === this.doc) return;
     if (this.rec) return toast(_t('Oprește întâi înregistrarea.')); // înregistrarea intră în fișierul de acum
     this.stopPlay(false);
+    this.pausedPlay = null;
     this.stopPreview();
     this.doc = d;
     this.updateState();
@@ -872,9 +923,46 @@ export class EditorView {
     }
   }
 
-  rebuildPeaks() {
-    this.peaks = this.buf ? this.buf.channels.map((_, i) => new PeakCache(this.buf, i)) : [];
+  /**
+   * Forma de undă a sunetului de acum (1.50): se păstrează pentru fiecare sunet (Ctrl+Z / Ctrl+Y nu o mai calculează
+   * din nou) și, după o editare cunoscută (`edit` = {a, b, len}, față de sunetul `from`), se face din cea veche, fără
+   * să citească tot sunetul; unde a ieșit aproximativă, se reface exact pe bucăți, cu fereastra liberă.
+   */
+  rebuildPeaks(edit = null, from = null) {
+    const buf = this.buf;
+    if (!buf) {
+      this.peaks = [];
+      this.bufVersion = ++bufferVersion;
+      return;
+    }
+    let pk = PEAKS.get(buf);
+    if (!pk) {
+      const old = from && edit && from.channels.length === buf.channels.length ? PEAKS.get(from) : null;
+      pk = buf.channels.map((_, i) => (old && old[i] ? new PeakCache(buf, i, { from: { cache: old[i], edit } }) : new PeakCache(buf, i)));
+      PEAKS.set(buf, pk);
+    }
+    this.peaks = pk;
     this.bufVersion = ++bufferVersion;
+    if (pk.some((p) => p.approx)) this.refinePeaks(buf, pk);
+  }
+
+  /** Reface exact, în fundal, unda aproximată după o editare; se oprește dacă între timp sunetul s-a schimbat. */
+  refinePeaks(buf, pk) {
+    if (pk.refining) return;
+    pk.refining = true;
+    const step = makeYield(8);
+    (async () => {
+      try {
+        for (const p of pk) if (!(await p.refine(step, () => this.buf !== buf))) return;
+        if (this.buf === buf) {
+          this.bufVersion = ++bufferVersion;
+          this.draw();
+        }
+      } finally {
+        pk.refining = false;
+        step.close();
+      }
+    })();
   }
 
   async confirmDiscard() {
@@ -1329,11 +1417,12 @@ export class EditorView {
   }
 
   // ---------------------------------------------------------------- redare
-  async togglePlay() {
+  async togglePlay(fromFrame = null) {
     if (!this.buf) return;
     if (this.player.playing) return this.stopPlay(false);
+    this.pausedPlay = null;
     this.stopPreview();
-    const from = this.hasSel ? this.selA : this.cursor >= this.buf.length ? 0 : this.cursor;
+    const from = fromFrame != null && fromFrame < this.buf.length ? fromFrame : this.hasSel ? this.selA : this.cursor >= this.buf.length ? 0 : this.cursor;
     const to = this.hasSel ? this.selB : this.buf.length;
     await this.player.play(this.buf, from, to, this.loop && this.hasSel, this.app.playSpeed);
     this.followOff = false;
@@ -1383,6 +1472,7 @@ export class EditorView {
 
   /** returnToStart: Stop duce cursorul înapoi unde a pornit redarea; altfel rămâne unde s-a oprit (pauză). */
   stopPlay(returnToStart = true) {
+    if (returnToStart) this.pausedPlay = null; // Stop (sau o editare) anulează pauza
     if (this.player.playing && !returnToStart && !this.hasSel) this.cursor = Math.round(this.playheadFrame);
     this.player.stop();
     if (this.plPlay) {
@@ -1449,7 +1539,7 @@ export class EditorView {
    * {a, b, len} = bucata [a, b) a devenit lungă de `len` cadre; {trim: [a, b]} = s-a păstrat doar [a, b);
    * {markers} = lista nouă de markere, deja mutată (de ex. după ștergerea pauzelor, cu multe tăieturi).
    */
-  apply(newBuf, selA, selB, label, edit = null) {
+  apply(newBuf, selA, selB, label, edit = null, span = null) {
     if (this.player.playing) this.stopPlay();
     // selecție doar pe un canal (1.18): o schimbare care nu mută timpul rămâne doar pe canalul acela
     const ch = this.oneCh;
@@ -1457,6 +1547,7 @@ export class EditorView {
       newBuf = ops.makeBuffer(newBuf.sampleRate, newBuf.channels.map((c, i) => (i === ch ? c : this.buf.channels[i])));
     }
     const entry = this.undoEntry();
+    const old = this.buf;
     if (edit && edit.markers) this.markers = edit.markers; // markerele noi, calculate de cel care editează
     else if (edit && edit.trim) this.markers = trimMarkers(this.markers, edit.trim[0], edit.trim[1]);
     else if (edit) this.markers = shiftMarkers(this.markers, edit.a, edit.b, edit.len);
@@ -1464,7 +1555,9 @@ export class EditorView {
     this.selA = clamp(selA, 0, newBuf.length);
     this.selB = clamp(selB, 0, newBuf.length);
     this.cursor = this.selA;
-    this.rebuildPeaks();
+    // ce s-a schimbat în sunet (pentru forma de undă): `span` dat de cel care editează, sau din `edit`
+    const pe = span || (edit && edit.a != null ? edit : edit && edit.trim ? { a: 0, b: edit.trim[0], len: 0 } : null);
+    this.rebuildPeaks(pe, old);
     this.pushUndo(entry);
     if (label) toast(label, 'ok', 1800);
   }
@@ -1598,7 +1691,7 @@ export class EditorView {
 
   silenceSel() {
     if (!this.needSel()) return;
-    this.apply(ops.silence(this.buf, this.selA, this.selB), this.selA, this.selB, _t('Liniște aplicată.'));
+    this.apply(ops.silence(this.buf, this.selA, this.selB), this.selA, this.selB, _t('Liniște aplicată.'), null, { a: this.selA, b: this.selB, len: this.selB - this.selA });
   }
 
   trimSel() {
@@ -1615,7 +1708,7 @@ export class EditorView {
     if (curve) setSettings({ [key]: curve });
     const c = curve || getSettings()[key] || 'lin';
     const fn = kind === 'in' ? ops.fadeIn : ops.fadeOut;
-    this.apply(fn(this.buf, this.selA, this.selB, c), this.selA, this.selB, _t("{0} aplicat, curba „{1}”.", kind === 'in' ? 'Fade in' : 'Fade out', curveLabel(c, kind)));
+    this.apply(fn(this.buf, this.selA, this.selB, c), this.selA, this.selB, _t("{0} aplicat, curba „{1}”.", kind === 'in' ? 'Fade in' : 'Fade out', curveLabel(c, kind)), null, { a: this.selA, b: this.selB, len: this.selB - this.selA });
     this.recordStep({ kind: 'fade', dir: kind, curve: c, name: `${kind === 'in' ? 'Fade in' : 'Fade out'} (${curveLabel(c, kind)})` });
   }
 
@@ -1634,11 +1727,11 @@ export class EditorView {
 
   instantOp(kind) {
     const [a, b] = this.rangeOrAll();
-    if (kind === 'invert') this.apply(ops.invert(this.buf, a, b), this.selA, this.selB, _t('Faza inversată.'));
-    else if (kind === 'reverse') this.apply(ops.reverse(this.buf, a, b), this.selA, this.selB, _t('Întors de la coadă la cap.'));
+    if (kind === 'invert') this.apply(ops.invert(this.buf, a, b), this.selA, this.selB, _t('Faza inversată.'), null, { a, b, len: b - a });
+    else if (kind === 'reverse') this.apply(ops.reverse(this.buf, a, b), this.selA, this.selB, _t('Întors de la coadă la cap.'), null, { a, b, len: b - a });
     else if (kind === 'swap') {
       if (this.buf.channels.length < 2) return toast(_t('Fișierul e mono: nu are stânga și dreapta.'));
-      this.apply(ops.swapChannels(this.buf, a, b), this.selA, this.selB, _t('Am schimbat stânga cu dreapta.'));
+      this.apply(ops.swapChannels(this.buf, a, b), this.selA, this.selB, _t('Am schimbat stânga cu dreapta.'), null, { a, b, len: b - a });
     } else if (kind === 'mono') {
       if (this.buf.channels.length === 1) return toast(_t('Fișierul e deja mono.'));
       this.apply(ops.toMono(this.buf), this.selA, this.selB, _t('Tot fișierul e acum mono.'));
@@ -1984,9 +2077,10 @@ export class EditorView {
     const pb = delayedProgress(fx.name.replace('…', ''), 250);
     this.busy = true;
     try {
-      const chs = pick(this.buf.channels).map((c) => c.subarray(a, b));
       const tick = makeTicker((f) => pb.set(f, 'Procesez…'), pb.signal);
-      let out = await fx.process(chs, sr, { ...params, profile: this.noiseProfile, impulse, span: { offset: 0, total: b - a } }, tick);
+      // 1.50: în firul de fundal — fereastra rămâne liberă (derulezi, asculți, apeși „Renunță”)
+      const wholeFile = a === 0 && b === this.buf.length && ch == null;
+      let out = await processInBackground(fx, pick(this.buf.channels), a, b, sr, { ...params, profile: this.noiseProfile, impulse, span: { offset: 0, total: b - a } }, { onProgress: (f) => pb.set(f, 'Procesez…'), signal: pb.signal, tick, withPeaks: wholeFile });
       if (ch != null) {
         if (out[0].length !== b - a) {
           pb.close();
@@ -1996,10 +2090,12 @@ export class EditorView {
       }
       const piece = ops.makeBuffer(sr, out);
       const newBuf = ops.replace(this.buf, a, b, piece);
+      // pe tot fișierul, forma de undă vine gata făcută din firul de fundal
+      if (wholeFile && out.peakBase && newBuf.channels.length === out.peakBase.length) PEAKS.set(newBuf, newBuf.channels.map((_, i) => PeakCache.fromBase(newBuf, i, out.peakBase[i])));
       const hadSel = this.hasSel;
       pb.close();
       const title = favName ? _t("Favorit „{0}”", favName) : fx.name.replace('…', '');
-      this.apply(newBuf, hadSel ? a : this.selA, hadSel ? a + piece.length : this.selB, `${title}: ${fx.report ? fx.report(out) : _t('aplicat')}.`, this.markerEdit(a, b, piece.length, out.mapPos));
+      this.apply(newBuf, hadSel ? a : this.selA, hadSel ? a + piece.length : this.selB, `${title}: ${fx.report ? fx.report(out) : _t('aplicat')}.`, this.markerEdit(a, b, piece.length, mapPosOf(out)), { a, b, len: piece.length });
       this.recordStep({ kind: 'fx', fx: id, params: cleanParams(params), name: favName || fx.name.replace('…', '') });
       // F2 = același efect încă o dată, cu aceleași setări (ca „Repeat Last Command” din Cool Edit Pro)
       this.app.lastFx = { id, params: cleanParams(params), name: favName || fx.name.replace('…', '') };
@@ -2524,7 +2620,8 @@ export class EditorView {
     const id = actionFor(e, 'editor'); // tastele se pot schimba din Setări → Scurtături
     if (this.rec) {
       e.preventDefault();
-      if (k === ' ' || k === 'Escape' || id === 'record') this.stopRecording();
+      if (id === 'pause') this.togglePause();
+      else if (k === ' ' || k === 'Escape' || id === 'record') this.stopRecording();
       return;
     }
     if (!id) {
@@ -2532,10 +2629,11 @@ export class EditorView {
       return;
     }
     // fără fișier deschis merg doar redarea, înregistrarea și deschiderea
-    if (!this.buf && !['play', 'record', 'open', 'ed.batch', 'ed.scriptRec', 'ed.clip1', 'ed.clip2', 'ed.clip3', 'ed.clip4', 'ed.clip5'].includes(id)) return;
+    if (!this.buf && !['play', 'pause', 'record', 'open', 'ed.batch', 'ed.scriptRec', 'ed.clip1', 'ed.clip2', 'ed.clip3', 'ed.clip4', 'ed.clip5'].includes(id)) return;
     e.preventDefault();
     const run = {
       play: () => this.togglePlay(),
+      pause: () => this.togglePause(),
       record: () => this.toggleRecord(),
       open: () => this.openDialog(),
       save: () => this.save(),

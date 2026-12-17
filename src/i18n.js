@@ -32,6 +32,11 @@ export function lang() {
   return current;
 }
 
+/** Limba dată din afară (1.50: în firul de fundal al efectelor, unde nu există fereastră). */
+export function useLanguage(l) {
+  if (LANGS[l]) current = l;
+}
+
 /** Textul în limba aleasă, cu {0}, {1}… înlocuite. */
 export function _t(key, ...args) {
   let s = key;

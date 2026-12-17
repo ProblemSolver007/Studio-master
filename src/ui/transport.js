@@ -125,6 +125,63 @@ export function drawSevenSeg(ctx, text, x, y, dh, on = null, off = null, measure
   return cx - x;
 }
 
+// ---------------------------------------------------------------- microfonul colorat (1.50)
+const MIC_STOPS = [
+  [0, '#2ecc40'],
+  [0.5, '#2ecc40'],
+  [0.62, '#ffd21f'],
+  [0.8, '#ffd21f'],
+  [0.88, '#ff3b30'],
+  [1, '#ff3b30'],
+];
+
+/** Locul pe iconiță (0 = jos, 1 = sus) pentru un nivel în dB, cu pragurile indicatoarelor (−12 dB galben, −3 dB roșu). */
+export function micFill(db) {
+  if (!isFinite(db) || db <= -60) return 0;
+  if (db <= -12) return ((db + 60) / 48) * 0.56;
+  if (db <= -3) return 0.56 + ((db + 12) / 9) * 0.28;
+  return Math.min(1, 0.84 + ((db + 3) / 3) * 0.16);
+}
+
+/** Un gradient în iconița microfonului (în coordonatele ei, 24×24: jos y = 21, sus y = 3); întoarce opririle lui. */
+function micGradient(button, id) {
+  const svg = button.querySelector('svg');
+  const NS = 'http://www.w3.org/2000/svg';
+  const defs = document.createElementNS(NS, 'defs');
+  const g = document.createElementNS(NS, 'linearGradient');
+  g.setAttribute('id', id);
+  g.setAttribute('gradientUnits', 'userSpaceOnUse');
+  for (const [k, v] of [['x1', 0], ['y1', 21], ['x2', 0], ['y2', 3]]) g.setAttribute(k, v);
+  const stops = [];
+  for (let i = 0; i < MIC_STOPS.length + 2; i++) {
+    const st = document.createElementNS(NS, 'stop');
+    g.appendChild(st);
+    stops.push(st);
+  }
+  defs.appendChild(g);
+  svg.insertBefore(defs, svg.firstChild);
+  svg.setAttribute('stroke', `url(#${id})`);
+  svg.classList.add('mic-grad');
+  return stops;
+}
+
+/** Culorile până la `f`, deasupra gri (opririle de peste `f` se strâng pe `f`, cum cere SVG-ul). */
+function setMicStops(stops, f) {
+  MIC_STOPS.forEach(([o, c], i) => {
+    stops[i].setAttribute('offset', String(Math.min(o, f)));
+    stops[i].setAttribute('stop-color', c);
+    stops[i].removeAttribute('stop-opacity');
+  });
+  const off = stops[MIC_STOPS.length];
+  const end = stops[MIC_STOPS.length + 1];
+  for (const st of [off, end]) {
+    st.setAttribute('stop-color', '#6b7280');
+    st.setAttribute('stop-opacity', f >= 1 ? '0' : '0.55');
+  }
+  off.setAttribute('offset', String(f));
+  end.setAttribute('offset', '1');
+}
+
 // ---------------------------------------------------------------- panoul
 export class TransportPanel {
   /**
@@ -150,6 +207,12 @@ export class TransportPanel {
       if (o.onTimedRecord) o.onTimedRecord();
     });
     this.monBtn = btn('mic', null, () => o.onMonitor(), { title: _t('Arată nivelul microfonului pe indicatoare (fără să înregistreze)'), class: 'tog-mon', action: `${p}-monitor`, size: 18 });
+    // 1.50 (varianta B): microfonul verde-galben-roșu; cât se aude microfonul, culorile urcă după nivel
+    this.micStops = micGradient(this.monBtn, `${p}-mic-grad`);
+    this.micLevel(null);
+    // 1.50 (varianta A): butonul Pauză, între Play și Înregistrare: pune pe pauză redarea sau înregistrarea
+    this.pauseBtn = btn('pause', null, () => o.onPause && o.onPause(), { title: _t('Pauză: oprește pe loc redarea sau înregistrarea; apeși din nou și continuă (P)'), class: 'tog-pause', action: `${p}-pause`, size: 18 });
+    this.pauseBtn.disabled = true;
     // viteza de redare (1.13): 0,5× … 3×, cu tonul vocii neschimbat
     this.speedBtn = btn(null, '1×', () => o.onSpeed && o.onSpeed(this.speedBtn), { title: _t('Viteza de redare (tonul vocii rămâne același) · [ și ] = mai încet / mai repede'), class: 'speed-btn', action: `${p}-speed` });
     // tempo și metronom (1.22, varianta A aleasă de proprietar: în panoul de jos, cu pictograma de metronom)
@@ -218,6 +281,7 @@ export class TransportPanel {
         { class: 'tp-group tp-transport' },
         btn('stop', null, () => o.onStop(), { title: 'Stop', action: `${p}-stop`, size: 18 }),
         this.playBtn,
+        this.pauseBtn,
         this.recBtn,
         this.loopBtn,
         this.monBtn,
@@ -328,7 +392,19 @@ export class TransportPanel {
     else if (key === 'sel-len') this.o.onSelEdit(sa, sa + v);
   }
 
-  /** s = {time, sel: [a,b] | null, view: [a,b], total, playing, loop} (secunde) */
+  /**
+   * Cât se aude microfonul (1.50): culorile urcă pe iconiță până la nivelul `db` (vârful, în dB). null = toate aprinse
+   * (microfonul nu se ascultă). Același prag ca indicatoarele: verde până la −12 dB, galben până la −3 dB, apoi roșu.
+   */
+  micLevel(db) {
+    const f = db == null ? 1 : micFill(db);
+    if (f === this.micF) return;
+    this.micF = f;
+    setMicStops(this.micStops, f);
+    this.monBtn.classList.toggle('mic-live', db != null);
+  }
+
+  /** s = {time, sel: [a,b] | null, view: [a,b], total, playing, loop, recording, paused} (secunde) */
   update(s) {
     const prev = this.last;
     this.last = s;
@@ -342,6 +418,14 @@ export class TransportPanel {
       this.timerBox.classList.toggle('recording', !!s.recording);
     }
     if (prev.monitoring !== s.monitoring) this.monBtn.classList.toggle('on', !!s.monitoring);
+    // 1.50: Pauza merge cât se redă / înregistrează și cât e pe pauză; aprinsă = pe pauză
+    const canPause = !!(s.playing || s.recording || s.paused);
+    if (this.pauseBtn.disabled === canPause) this.pauseBtn.disabled = !canPause;
+    if (prev.paused !== s.paused) {
+      this.pauseBtn.classList.toggle('on', !!s.paused);
+      this.recBtn.classList.toggle('paused', !!(s.paused && s.recording));
+      this.timerBox.classList.toggle('paused', !!s.paused);
+    }
     this.drawTimer(s.time, prev.recording !== s.recording);
     this.fill(false);
   }

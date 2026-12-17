@@ -69,7 +69,8 @@ function harness(title) {
     if (!pw) { console.log('Playwright nu e instalat (npm i playwright-core, sau NODE_PATH=/opt/npm-tools/node_modules). Testele din browser n-au rulat.'); process.exit(2); }
     const only = process.argv.slice(2);
     const { srv, url } = await serve();
-    const browser = await pw.chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--disable-gpu'] });
+    // 1.50: un microfon fals (un ton) pentru testele cu înregistrare
+    const browser = await pw.chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--disable-gpu', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });
     let pass = 0, fail = 0;
     const t0 = Date.now();
     for (const t of tests) {

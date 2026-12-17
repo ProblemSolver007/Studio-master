@@ -15,6 +15,7 @@ export const ACTIONS = [
 
   { id: 'play', scope: 'both', label: _t('Redă / pauză'), keys: ['Space'] },
   { id: 'record', scope: 'both', label: _t('Înregistrează / oprește înregistrarea'), keys: ['R'] },
+  { id: 'pause', scope: 'both', label: _t('Pauză: redarea sau înregistrarea (apeși din nou și continuă)'), keys: ['P'] },
   { id: 'home', scope: 'both', label: _t('La început'), keys: ['Home'] },
   { id: 'end', scope: 'both', label: _t('La sfârșit'), keys: ['End'] },
   { id: 'back', scope: 'both', label: _t('Înapoi 5 secunde'), keys: ['ArrowLeft'] },

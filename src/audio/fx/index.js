@@ -189,8 +189,9 @@ export const EFFECTS = [
       const cuts = planCuts(findPauses(lv, sr, { thresholdDb: th, minPause: p.minPause, minSound: p.minSound / 1000 }), lv.n, sr, p);
       await tick(0.7);
       const out = removeCuts(chs, cuts, Math.round(0.005 * sr));
-      // pentru markere: unde ajunge fiecare poziție din bucată
+      // pentru markere: unde ajunge fiecare poziție din bucată (`cuts` ajunge și din firul de fundal, `mapPos` nu)
       out.mapPos = (q) => mapThroughCuts(q, cuts);
+      out.cuts = cuts;
       out.info = { count: cuts.length, removed: (lv.n - out[0].length) / sr, threshold: th };
       return out;
     },
@@ -1996,6 +1997,14 @@ export const EFFECTS = [
     },
   },
 ];
+
+/** Cum se mută o poziție din bucată după efect (1.50: și pentru rezultatele venite din firul de fundal). */
+export function mapPosOf(out) {
+  if (!out) return null;
+  if (out.mapPos) return out.mapPos;
+  if (out.cuts) return (q) => mapThroughCuts(q, out.cuts);
+  return null;
+}
 
 export const EFFECT_BY_ID = Object.fromEntries(EFFECTS.map((e) => [e.id, e]));
 

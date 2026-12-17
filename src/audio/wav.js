@@ -73,6 +73,95 @@ export function floatToInt16(src, frames, gain = 1, startIndex = 0) {
   return out;
 }
 
+/**
+ * 1.50: citirea rapidă a unui WAV obișnuit (PCM pe 16 sau 24 de biți, sau virgulă mobilă pe 32), direct în tablourile
+ * date de `alloc(canale, cadre)` — fără decodorul browserului, care pentru o oră de sunet are nevoie de câteva secunde.
+ * Valorile sunt exact cele ale decodorului din Chromium (verificat pe toate cele 65 536 de valori pe 16 biți): la 16 biți
+ * negativele × 1/32768 și pozitivele × fround(1/32767); la 24 de biți x / 8388608. null = alt fel de WAV
+ * (8 biți, comprimat, mai mult de 2 canale…): atunci se folosește decodorul browserului, ca până acum.
+ * Întoarce {sampleRate, frames, channels} sau null.
+ */
+export function wavInfo(bytes) {
+  if (bytes.length < 44) return null;
+  const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const tag = (o) => String.fromCharCode(bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]);
+  if (tag(0) !== 'RIFF' || tag(8) !== 'WAVE') return null;
+  let p = 12;
+  let fmt = null;
+  while (p + 8 <= bytes.length) {
+    const id = tag(p);
+    const size = v.getUint32(p + 4, true);
+    if (id === 'fmt ' && size >= 16) {
+      let code = v.getUint16(p + 8, true);
+      if (code === 0xfffe && size >= 40) code = v.getUint16(p + 32, true); // WAVE_FORMAT_EXTENSIBLE: primii 2 octeți din GUID
+      fmt = { code, channels: v.getUint16(p + 10, true), sampleRate: v.getUint32(p + 12, true), bits: v.getUint16(p + 22, true), align: v.getUint16(p + 20, true) };
+    } else if (id === 'data') {
+      if (!fmt) return null;
+      const ok = (fmt.code === 1 && (fmt.bits === 16 || fmt.bits === 24)) || (fmt.code === 3 && fmt.bits === 32);
+      if (!ok || fmt.channels < 1 || fmt.channels > 2 || fmt.align !== (fmt.bits / 8) * fmt.channels) return null;
+      const start = p + 8;
+      const avail = bytes.length - start;
+      const n = size === 0 || size === 0xffffffff || size > avail ? avail : size; // înregistrări neterminate: cât e
+      return { ...fmt, dataStart: start, frames: Math.floor(n / fmt.align) };
+    }
+    if (size > bytes.length) return null;
+    p += 8 + size + (size & 1);
+  }
+  return null;
+}
+
+let LUT16 = null;
+
+/**
+ * Datele unui WAV citit de `wavInfo`, în `chans` (Float32Array, câte unul pe canal, de lungime `info.frames`).
+ * `step` (opțional): chemată între bucăți, ca fereastra să nu înghețe la fișierele lungi.
+ */
+export async function wavSamples(bytes, info, chans, step = null) {
+  const nch = info.channels;
+  const n = info.frames;
+  const o0 = bytes.byteOffset + info.dataStart;
+  const PIECE = 1 << 20; // cadre pe bucată
+  if (info.bits === 16) {
+    // un tabel cu toate cele 65 536 de valori (fără ramificare pe semn în buclă: de ~3 ori mai repede)
+    if (!LUT16) {
+      LUT16 = new Float32Array(65536);
+      const kn = 1 / 32768;
+      const kp = Math.fround(1 / 32767);
+      for (let x = -32768; x < 32768; x++) LUT16[x + 32768] = x < 0 ? x * kn : x * kp;
+    }
+    const L = LUT16;
+    // aliniat la 2 octeți: direct ca Int16Array; altfel o copie (antet ciudat)
+    const src = o0 % 2 === 0 ? new Int16Array(bytes.buffer, o0, n * nch) : new Int16Array(bytes.slice(info.dataStart, info.dataStart + n * nch * 2).buffer);
+    for (let s0 = 0; s0 < n; s0 += PIECE) {
+      const s1 = Math.min(n, s0 + PIECE);
+      for (let c = 0; c < nch; c++) {
+        const d = chans[c];
+        for (let i = s0, k = s0 * nch + c; i < s1; i++, k += nch) d[i] = L[src[k] + 32768];
+      }
+      if (step) await step();
+    }
+  } else if (info.bits === 32) {
+    const src = o0 % 4 === 0 ? new Float32Array(bytes.buffer, o0, n * nch) : new Float32Array(bytes.slice(info.dataStart, info.dataStart + n * nch * 4).buffer);
+    for (let s0 = 0; s0 < n; s0 += PIECE) {
+      const s1 = Math.min(n, s0 + PIECE);
+      for (let c = 0; c < nch; c++) {
+        const d = chans[c];
+        for (let i = s0, k = s0 * nch + c; i < s1; i++, k += nch) d[i] = src[k];
+      }
+      if (step) await step();
+    }
+  } else {
+    for (let s0 = 0; s0 < n; s0 += PIECE) {
+      const s1 = Math.min(n, s0 + PIECE);
+      for (let c = 0; c < nch; c++) {
+        const d = chans[c];
+        for (let i = s0, o = info.dataStart + (s0 * nch + c) * 3; i < s1; i++, o += nch * 3) d[i] = (((bytes[o] | (bytes[o + 1] << 8) | (bytes[o + 2] << 16)) << 8) >> 8) / 8388608;
+      }
+      if (step) await step();
+    }
+  }
+}
+
 /** Citește un WAV PCM 16/24 biți (folosit la teste). */
 export function parseWav(bytes) {
   const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

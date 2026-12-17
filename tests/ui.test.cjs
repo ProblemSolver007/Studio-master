@@ -2001,4 +2001,206 @@ test('Space pornește și oprește redarea (ceasul înaintează)', async (c) => 
   assert.ok(playing === true && stopped === true, `playing=${playing} stopped=${stopped}`);
 });
 
+test('Butoanele 1.50: lumina din dreapta sus, Play verde, Stop și Pauză roșii, Repeat albastru, microfonul colorat; Pauza oprește și continuă redarea de unde a rămas', async (c) => {
+  const p = await c.open('ro');
+  await p.evaluate(() => localStorage.setItem('studio-master.settings.v1', JSON.stringify({ appearance: { mode: 'dark', tone: 'dark', accent: 'orange', bg: 'aurora' }, welcomeDone: true })));
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  const look = () => p.evaluate(() => {
+    const cs = (sel) => getComputedStyle(document.querySelector(sel));
+    const hdr = [...document.querySelectorAll('.app-header > .btn.ghost')].filter((b) => !b.hidden);
+    return {
+      hdr: hdr.length,
+      hdrGlow: hdr.every((b) => /drop-shadow/.test(getComputedStyle(b.querySelector('svg')).filter)),
+      hdrBorder: getComputedStyle(hdr[0]).borderTopColor,
+      play: cs('[data-action="ed-play"]').color,
+      stop: cs('[data-action="ed-stop"]').color,
+      pause: cs('[data-action="ed-pause"]').color,
+      loop: cs('[data-action="ed-loop"]').color,
+      order: [...document.querySelector('[data-action="ed-play"]').parentElement.querySelectorAll('.btn')].slice(0, 6).map((b) => b.dataset.action),
+      pauseOff: document.querySelector('[data-action="ed-pause"]').disabled,
+      mic: document.querySelector('[data-action="ed-monitor"] svg').getAttribute('stroke'),
+      micStops: [...document.querySelectorAll('#ed-mic-grad stop')].map((s) => s.getAttribute('stop-color')),
+    };
+  });
+  let L = await look();
+  assert.ok(L.hdr >= 5, 'butoanele din dreapta sus: ' + L.hdr);
+  assert.ok(L.hdrGlow, 'au lumină');
+  assert.equal(L.play, 'rgb(34, 197, 94)', 'Play verde');
+  assert.equal(L.stop, 'rgb(255, 59, 48)', 'Stop roșu');
+  assert.equal(L.pause, 'rgb(255, 59, 48)', 'Pauză roșie');
+  assert.equal(L.loop, 'rgb(56, 189, 248)', 'Repeat albastru');
+  assert.deepEqual(L.order, ['ed-stop', 'ed-play', 'ed-pause', 'ed-rec', 'ed-loop', 'ed-monitor'], 'Pauza între Play și Înregistrare');
+  assert.equal(L.pauseOff, true, 'fără redare, Pauza e stinsă');
+  assert.equal(L.mic, 'url(#ed-mic-grad)');
+  assert.ok(L.micStops.includes('#2ecc40') && L.micStops.includes('#ffd21f') && L.micStops.includes('#ff3b30'), 'verde, galben, roșu: ' + L.micStops);
+  // cât se aude microfonul, culorile urcă după nivel; fără microfon, iar toate
+  const offs = () => p.evaluate(() => [...document.querySelectorAll('#ed-mic-grad stop')].map((s) => +s.getAttribute('offset')));
+  await p.evaluate(() => window.app.editor.transport.micLevel(-30));
+  let o = await offs();
+  assert.ok(Math.max(...o.slice(0, 6)) < 0.4 && o[6] < 0.4, 'la −30 dB doar verdele de jos: ' + o);
+  await p.evaluate(() => window.app.editor.transport.micLevel(-6));
+  o = await offs();
+  assert.ok(o[6] > 0.62 && o[6] < 0.84, 'la −6 dB până în galben: ' + o);
+  await p.evaluate(() => window.app.editor.transport.micLevel(null));
+  o = await offs();
+  assert.equal(o[6], 1, 'fără microfon: toate culorile');
+  // pe o temă fără strălucire (pe negru): conturul subțire în locul luminii
+  await p.evaluate(() => localStorage.setItem('studio-master.settings.v1', JSON.stringify({ appearance: { mode: 'style', style: 'nnord' }, welcomeDone: true })));
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  L = await look();
+  assert.ok(!L.hdrGlow, 'pe negru, fără lumină');
+  assert.notEqual(L.hdrBorder, 'rgba(0, 0, 0, 0)', 'pe negru, contur');
+  // Pauza la redare: se oprește pe loc, apoi continuă de acolo (și cu o selecție)
+  await c.load(p, makeWav(8));
+  await p.locator('[data-action="ed-play"]').click();
+  await p.waitForTimeout(1200);
+  assert.equal(await p.locator('[data-action="ed-pause"]').isDisabled(), false, 'cât redă, Pauza merge');
+  assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector('[data-action="ed-play"]')).backgroundColor), 'rgb(34, 197, 94)', 'cât redă, Play e verde plin');
+  await p.keyboard.press('p');
+  await p.waitForTimeout(150);
+  const at = await p.evaluate(() => ({ playing: window.app.editor.player.playing, at: window.app.editor.pausedPlay && window.app.editor.pausedPlay.at, sr: window.app.editor.buf.sampleRate }));
+  assert.equal(at.playing, false, 'tasta P a oprit redarea');
+  assert.ok(at.at > at.sr * 0.8, 'a ținut minte locul: ' + at.at);
+  assert.equal(await p.locator('[data-action="ed-pause"]').getAttribute('class').then((x) => /\bon\b/.test(x)), true, 'Pauza aprinsă');
+  await p.waitForTimeout(500);
+  await p.locator('[data-action="ed-pause"]').click();
+  await p.waitForTimeout(300);
+  const back = await p.evaluate(() => ({ playing: window.app.editor.player.playing, pos: window.app.editor.playheadFrame }));
+  assert.equal(back.playing, true, 'a continuat');
+  assert.ok(back.pos >= at.at && back.pos < at.at + at.sr * 0.8, `de unde a rămas: ${back.pos} față de ${at.at}`);
+  await p.locator('[data-action="ed-stop"]').click();
+  await p.waitForTimeout(150);
+  assert.equal(await p.locator('[data-action="ed-pause"]').isDisabled(), true, 'după Stop, Pauza e iar stinsă');
+});
+
+test('Pauză la înregistrare (1.50): în Editor înregistrarea se oprește pe pauză și continuă în același fișier; în Multitrack se opresc și pistele, apoi pornesc împreună de unde a rămas', async (c) => {
+  const p = await c.open('ro');
+  await p.evaluate(() => localStorage.setItem('studio-master.settings.v1', JSON.stringify({ welcomeDone: true, recFormatAsk: false })));
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  // Editor: fișier nou de la microfonul fals
+  await p.evaluate(() => window.app.editor.toggleRecord());
+  await p.waitForFunction(() => window.app.editor.rec && window.app.editor.transport && document.querySelector('[data-action="ed-rec"]').classList.contains('on'));
+  await p.waitForTimeout(1200);
+  assert.equal(await p.locator('[data-action="ed-pause"]').isDisabled(), false);
+  await p.keyboard.press('p');
+  await p.waitForFunction(() => window.app.editor.rec && window.app.editor.rec.paused);
+  const f1 = await p.evaluate(() => window.app.editor.recFrames());
+  assert.ok(f1 > 30000, 'a înregistrat înainte de pauză: ' + f1);
+  assert.match(await p.locator('[data-action="ed-rec"]').getAttribute('class'), /paused/, 'butonul roșu nu mai pulsează');
+  await p.waitForTimeout(900);
+  const f2 = await p.evaluate(() => window.app.editor.recFrames());
+  assert.equal(f2, f1, 'pe pauză nu se adaugă nimic');
+  await p.locator('[data-action="ed-pause"]').click();
+  await p.waitForFunction(() => window.app.editor.rec && !window.app.editor.rec.paused);
+  await p.waitForTimeout(900);
+  const f3 = await p.evaluate(() => window.app.editor.recFrames());
+  assert.ok(f3 > f2 + 20000, 'după pauză continuă: ' + f3);
+  await p.locator('[data-action="ed-stop"]').click();
+  await p.waitForFunction(() => !window.app.editor.rec && window.app.editor.buf);
+  const len = await p.evaluate(() => window.app.editor.buf.length);
+  assert.ok(Math.abs(len - f3) < 48000 * 0.4, `un singur fișier, fără pauza din mijloc: ${len} față de ${f3}`);
+  // Multitrack: o pistă cu un sunet, apoi înregistrare cu pauză
+  await p.evaluate(() => window.app.showView('multitrack'));
+  await p.evaluate(() => window.app.multitrack.toggleRecord());
+  await p.waitForFunction(() => window.app.multitrack.rec && window.app.multitrack.player.playing);
+  await p.waitForTimeout(1200);
+  await p.keyboard.press('p');
+  await p.waitForFunction(() => window.app.multitrack.rec && window.app.multitrack.rec.paused);
+  const m1 = await p.evaluate(() => ({ playing: window.app.multitrack.player.playing, frames: window.app.editor.recFrames(), sr: window.app.multitrack.project.sampleRate, start: window.app.multitrack.rec.start }));
+  assert.equal(m1.playing, false, 'pistele s-au oprit odată cu înregistrarea');
+  await p.waitForTimeout(700);
+  await p.locator('[data-action="mt-pause"]').click();
+  await p.waitForFunction(() => window.app.multitrack.rec && !window.app.multitrack.rec.paused && window.app.multitrack.player.playing);
+  await p.waitForTimeout(400);
+  const m2 = await p.evaluate(() => ({ pos: window.app.multitrack.player.position, frames: window.app.editor.recFrames() }));
+  const recPos = m1.start + m2.frames / m1.sr;
+  assert.ok(Math.abs(m2.pos - recPos) < 0.12, `redarea și înregistrarea merg împreună: redare ${m2.pos.toFixed(3)} s, înregistrare ${recPos.toFixed(3)} s`);
+  await p.locator('[data-action="mt-stop"]').click();
+  await p.waitForFunction(() => !window.app.multitrack.rec);
+  const clip = await p.evaluate(() => { const t = window.app.multitrack.project.tracks.find((x) => x.clips.length); return t && t.clips[0].duration; });
+  assert.ok(clip > 1.2 && clip < 3, 'clipul are doar ce s-a înregistrat, fără pauză: ' + clip);
+}, { timeout: 90000 });
+
+test('Deschiderea rapidă a WAV-ului (1.50): aceleași valori ca decodorul browserului, la 16, 24 și 32 de biți, mono și stereo; alt WAV merge ca înainte', async (c) => {
+  const p = await c.open('ro');
+  const mk = (bits, ch, frames, float = false, extensible = false) => {
+    const bps = bits / 8, align = bps * ch, data = Buffer.alloc(frames * align);
+    let s = 12345;
+    for (let i = 0; i < frames; i++) for (let k = 0; k < ch; k++) {
+      s = (s * 1103515245 + 12345) >>> 0;
+      const v = ((s / 4294967296) - 0.5) * 1.9;
+      const o = (i * ch + k) * bps;
+      if (float) data.writeFloatLE(i === 3 ? 1.5 : v, o);
+      else if (bits === 8) data.writeUInt8(Math.max(0, Math.min(255, Math.round(v * 127 + 128))), o);
+      else if (bits === 16) data.writeInt16LE(i === 0 ? -32768 : i === 1 ? 32767 : Math.round(v * 32767), o);
+      else data.writeIntLE(i === 0 ? -8388608 : i === 1 ? 8388607 : Math.round(v * 8388607), o, 3);
+    }
+    const fmtLen = extensible ? 40 : 16;
+    const h = Buffer.alloc(12 + 8 + fmtLen + 8);
+    h.write('RIFF', 0); h.writeUInt32LE(h.length - 8 + data.length, 4); h.write('WAVE', 8); h.write('fmt ', 12); h.writeUInt32LE(fmtLen, 16);
+    h.writeUInt16LE(extensible ? 0xfffe : float ? 3 : 1, 20); h.writeUInt16LE(ch, 22); h.writeUInt32LE(44100, 24); h.writeUInt32LE(44100 * align, 28); h.writeUInt16LE(align, 32); h.writeUInt16LE(bits, 34);
+    if (extensible) { h.writeUInt16LE(22, 36); h.writeUInt16LE(bits, 38); h.writeUInt32LE(ch === 2 ? 3 : 4, 40); Buffer.from([float ? 3 : 1, 0, 0, 0, 0, 0, 0x10, 0, 0x80, 0, 0, 0xaa, 0, 0x38, 0x9b, 0x71]).copy(h, 44); }
+    h.write('data', 20 + fmtLen); h.writeUInt32LE(data.length, 24 + fmtLen);
+    return Buffer.concat([h, data]);
+  };
+  const cases = [['16 stereo', mk(16, 2, 30001)], ['16 mono', mk(16, 1, 30000)], ['24 stereo', mk(24, 2, 30000)], ['24 mono impar', mk(24, 1, 29999)], ['32 virgulă mobilă', mk(32, 2, 30000, true)], ['24 extensible', mk(24, 2, 20000, false, true)], ['8 biți (decodorul browserului, ca înainte)', mk(8, 1, 20000)]];
+  for (const [name, buf] of cases) {
+    const r = await p.evaluate(async (b64) => {
+      const u = Uint8Array.from(atob(b64), (x) => x.charCodeAt(0));
+      const ctx = new OfflineAudioContext(1, 1, 44100);
+      const ref = await ctx.decodeAudioData(u.slice().buffer);
+      const t0 = performance.now();
+      await window.app.editor.loadFile({ name: 'w.wav', path: null, data: u.slice().buffer });
+      const ms = performance.now() - t0;
+      const got = window.app.editor.doc.buf;
+      let diff = 0;
+      for (let c = 0; c < ref.numberOfChannels; c++) { const a = ref.getChannelData(c), b = got.channels[c]; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) diff++; }
+      const res = { len: [ref.length, got.length], ch: [ref.numberOfChannels, got.channels.length], diff, ms };
+      await window.app.editor.closeDoc(window.app.editor.doc);
+      return res;
+    }, buf.toString('base64'));
+    assert.equal(r.len[0], r.len[1], name + ': lungimea');
+    assert.equal(r.ch[0], r.ch[1], name + ': canalele');
+    assert.equal(r.diff, 0, name + ': eșantioane diferite');
+  }
+});
+
+test('Efectele în fundal (1.50): fereastra rămâne liberă cât lucrează efectul, iar „Anulează” lasă fișierul neschimbat', async (c) => {
+  const p = await c.open('ro');
+  await c.load(p, makeWav(40, { sr: 44100, ch: 2, fn: (i) => [0.3 * Math.sin(i / 9) + 0.02 * Math.sin(i * 1.7), 0.3 * Math.cos(i / 11) + 0.02 * Math.sin(i * 2.3)] }));
+  const r = await p.evaluate(async () => {
+    const e = window.app.editor;
+    const before = window.__smFxJobs || 0;
+    const j = { max: 0, last: 0, on: true };
+    const f = (t) => { if (j.last) j.max = Math.max(j.max, t - j.last); j.last = t; if (j.on) requestAnimationFrame(f); };
+    requestAnimationFrame(f);
+    const old = e.buf;
+    await e.runEffect('dehiss', { amount: 60 });
+    j.on = false;
+    const got = e.buf;
+    return { jobs: (window.__smFxJobs || 0) - before, gap: j.max, changed: got !== old, len: [old.length, got.length] };
+  });
+  assert.equal(r.jobs, 1, 'efectul a mers în fundal');
+  assert.ok(r.changed, 'efectul s-a aplicat');
+  assert.equal(r.len[0], r.len[1]);
+  assert.ok(r.gap < 400, 'fereastra a rămas liberă: cea mai lungă pauză ' + Math.round(r.gap) + ' ms');
+  // „Anulează” în timp ce lucrează: fișierul rămâne cum era
+  await p.evaluate(() => window.app.editor.undo());
+  const keep = await p.evaluate(() => { window.__keep = window.app.editor.buf; return window.app.editor.buf.length; });
+  const run = p.evaluate(() => window.app.editor.runEffect('fullReverb', {}));
+  // butonul „Anulează” din fereastra de progres (nu cel din bara de sus, care e Undo)
+  const cancelBtn = '.modal-back .modal .modal-foot .btn';
+  await p.waitForFunction((sel) => [...document.querySelectorAll(sel)].some((b) => b.offsetParent && b.closest('.modal').querySelector('.progress')), cancelBtn, { timeout: 8000 });
+  await p.evaluate((sel) => [...document.querySelectorAll(sel)].find((b) => b.offsetParent && b.closest('.modal').querySelector('.progress')).click(), cancelBtn);
+  await run;
+  const after = await p.evaluate(() => ({ same: window.app.editor.buf === window.__keep, busy: window.app.editor.busy, toast: document.body.textContent.includes('Efect anulat') }));
+  assert.equal(after.same, true, 'fișierul neschimbat');
+  assert.equal(after.busy, false);
+  assert.ok(after.toast, 'mesajul „Efect anulat”');
+  assert.ok(keep > 0);
+}, { timeout: 90000 });
+
 run();

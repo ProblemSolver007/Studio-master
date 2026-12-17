@@ -231,6 +231,7 @@ export class MultitrackView {
       onVZoomIn: () => this.vzoomBy(1.5),
       onVZoomOut: () => this.vzoomBy(1 / 1.5),
       onRecord: () => this.toggleRecord(),
+      onPause: () => this.togglePause(),
       onTimedRecord: () => this.app.timedRecordDialog(this),
       onMonitor: () => this.toggleMonitor(),
       onSpeed: (b) => this.app.speedMenu(b),
@@ -1025,6 +1026,7 @@ export class MultitrackView {
       loop: this.loop,
       recording: !!this.rec,
       monitoring: !!this.app.monitoring,
+      paused: this.rec ? !!this.rec.paused : !!this.pausedPlay,
     });
     this.syncTempo();
   }
@@ -1216,9 +1218,57 @@ export class MultitrackView {
     this.player.refreshMetronome();
   }
 
+  /**
+   * Butonul Pauză (1.50). Cât se redă: oprește pe loc (ca Play), apăsat iar continuă. Cât se înregistrează: se opresc
+   * și înregistrarea, și redarea celorlalte piste; la continuare pornesc amândouă în același cadru, de unde a rămas
+   * înregistrarea, deci ce înregistrezi după pauză rămâne potrivit cu pistele. La punch-in nu se poate (se oprește singur).
+   */
+  async togglePause() {
+    if (this.rec) return this.toggleRecPause();
+    if (this.player.playing) {
+      this.cursor = this.player.stop();
+      cancelAnimationFrame(this.raf);
+      this.pausedPlay = true;
+      this.updatePlayButton();
+      this.draw();
+      return;
+    }
+    if (this.pausedPlay) return this.togglePlay();
+  }
+
+  async toggleRecPause() {
+    const rec = this.rec;
+    if (rec.punch) return toast(_t('Punch-in-ul nu se pune pe pauză: se oprește singur la capătul selecției.'), 'info', 4000);
+    if (rec.pausing) return;
+    rec.pausing = true;
+    try {
+      const sr = this.project.sampleRate;
+      if (!rec.paused) {
+        if (!(await recorder.pause())) return; // încă n-a început (de ex. în numărătoare)
+        rec.paused = true;
+        if (this.player.playing) this.player.stop();
+        cancelAnimationFrame(this.raf);
+        this.cursor = rec.start + (recorder.frames || 0) / sr;
+      } else {
+        const ctx = getAudioContext();
+        const t1 = ctx.currentTime + 0.15;
+        const pos = rec.start + (recorder.frames || 0) / sr;
+        recorder.resume(Math.round(t1 * ctx.sampleRate));
+        rec.paused = false;
+        await this.player.play(pos, null, t1);
+        this.startAnimation();
+      }
+    } finally {
+      rec.pausing = false;
+      this.updateTransport();
+      this.draw();
+    }
+  }
+
   async stopRecording() {
     const rec = this.rec;
     if (!rec) return;
+    this.pausedPlay = false;
     const res = await recorder.stop();
     this.rec = null;
     if (this.player.playing) this.player.stop();
@@ -1691,6 +1741,7 @@ export class MultitrackView {
       this.draw();
       return;
     }
+    this.pausedPlay = false;
     if (!this.project.tracks.length && !this.project.video) {
       toast(_t('Importă întâi niște fișiere audio.'), 'info');
       return;
@@ -1746,6 +1797,7 @@ export class MultitrackView {
   }
 
   stop(returnToStart) {
+    if (returnToStart) this.pausedPlay = false; // Stop anulează pauza
     if (this.player.playing) {
       const pos = this.player.stop();
       this.cursor = returnToStart ? this.playStart : pos;
@@ -3701,7 +3753,8 @@ export class MultitrackView {
     const id = actionFor(e, 'multitrack'); // tastele se pot schimba din Setări → Scurtături
     if (this.rec) {
       e.preventDefault(); // în timpul înregistrării, celelalte taste nu fac nimic
-      if (k === ' ' || k === 'Escape' || id === 'record') this.stopRecording();
+      if (id === 'pause') this.togglePause();
+      else if (k === ' ' || k === 'Escape' || id === 'record') this.stopRecording();
       return;
     }
     if (!id) {
@@ -3716,6 +3769,7 @@ export class MultitrackView {
     e.preventDefault();
     const run = {
       play: () => this.togglePlay(),
+      pause: () => this.togglePause(),
       record: () => this.toggleRecord(),
       undo: () => this.undo(),
       redo: () => this.redo(),

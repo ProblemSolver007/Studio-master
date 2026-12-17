@@ -4426,4 +4426,12 @@ export default {
   "Unde în fundal": "Waves in the background",
   "La 0 % zona de lucru și fundalul sunt curate de tot. Mută cursorul dacă vrei să se vadă undele temei în spate.": "At 0 % the work area and background are completely clean. Move the slider if you want the theme’s waves to show behind.",
   "{0} — curată": "{0} — clean",
+  "Pauză: redarea sau înregistrarea (apeși din nou și continuă)": "Pause: playback or recording (press again to continue)",
+  "Pauză": "Pause",
+  "Oprește pe loc redarea sau înregistrarea; apeși din nou și continuă de acolo (tasta P).": "Stops playback or recording right where it is; press again to continue from there (P key).",
+  "Iei o pauză în mijlocul înregistrării fără să faci un fișier nou: bucata de după pauză se lipește de cea de dinainte.": "Take a break in the middle of a recording without starting a new file: the part after the pause joins the part before it.",
+  "Oprește pe loc redarea sau înregistrarea; apeși din nou și continuă de acolo (tasta P). La înregistrare se oprește și redarea celorlalte piste.": "Stops playback or recording right where it is; press again to continue from there (P key). While recording, the other tracks stop playing too.",
+  "Iei o pauză în mijlocul înregistrării: când continui, pistele pornesc de unde au rămas și înregistrarea rămâne potrivită cu ele.": "Take a break in the middle of a recording: when you continue, the tracks start from where they stopped and the recording stays in time with them.",
+  "Punch-in-ul nu se pune pe pauză: se oprește singur la capătul selecției.": "Punch-in can't be paused: it stops by itself at the end of the selection.",
+  "Pauză: oprește pe loc redarea sau înregistrarea; apeși din nou și continuă (P)": "Pause: stops playback or recording right where it is; press again to continue (P)",
 };

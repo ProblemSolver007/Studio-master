@@ -99,8 +99,31 @@ export class Recorder {
     this.writeQueue = Promise.resolve();
     this.writeError = null;
     this.recording = true;
+    this.paused = false;
     this.startedAt = null;
     this.node.port.postMessage({ cmd: 'start', atFrame });
+  }
+
+  /**
+   * Pauză (1.50): după ce se termină, `frames` e exact cât s-a înregistrat până la pauză.
+   * false = nu s-a putut (nu înregistrează, e deja pe pauză sau n-a început încă, de ex. în numărătoare).
+   */
+  async pause() {
+    if (!this.recording || this.paused || this.startedAt == null || this.pauseResolve) return false;
+    await new Promise((r) => {
+      this.pauseResolve = r;
+      this.node.port.postMessage({ cmd: 'pause' });
+    });
+    this.paused = true;
+    return true;
+  }
+
+  /** Continuă la cadrul `atFrame` al contextului audio (în Multitrack, același cu pornirea redării). */
+  resume(atFrame) {
+    if (!this.recording || !this.paused) return false;
+    this.paused = false;
+    this.node.port.postMessage({ cmd: 'resume', atFrame });
+    return true;
   }
 
   onMessage(m) {
@@ -142,6 +165,12 @@ export class Recorder {
       if (this.onData) this.onData(this.frames);
       return;
     }
+    if (m.paused && this.pauseResolve) {
+      const r = this.pauseResolve;
+      this.pauseResolve = null;
+      r();
+      return;
+    }
     if (m.done && this.doneResolve) this.doneResolve();
   }
 
@@ -152,6 +181,7 @@ export class Recorder {
     this.node.port.postMessage({ cmd: 'stop' });
     await done;
     this.recording = false;
+    this.paused = false;
     await this.writeQueue;
     let path = null;
     const sk = await this.sinkPromise;

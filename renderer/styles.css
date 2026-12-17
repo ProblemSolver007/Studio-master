@@ -8424,3 +8424,90 @@ body.help-mode .tooltip {
   flex-basis: 100%;
   margin: 0;
 }
+
+/* =============================================================== 1.50: butoanele colorate și lumina din dreapta sus
+   Ales de proprietar: dreapta sus „A · Luminiță” (iconițe albe cu lumină moale în culoarea temei; pe temele fără
+   strălucire, un contur subțire în loc de lumină); jos „1 · Iconițe colorate”: Play verde (verde plin cât redă), Stop și
+   Pauză roșii, Repeat albastru; microfonul „B”: verde-galben-roșu, iar cât se aude microfonul culorile urcă după nivel
+   (gradientul e în iconiță, pus de transport.js). Culorile sunt aceleași la toate temele; pe temele deschise, mai închise. */
+:root {
+  --tp-play: #22c55e;
+  --tp-stop: #ff3b30;
+  --tp-loop: #38bdf8;
+}
+:root[data-mode='light'],
+:root[data-mode='classic'] {
+  --tp-play: #16a34a;
+  --tp-stop: #dc2626;
+  --tp-loop: #0284c7;
+}
+.app-header > .btn.ghost {
+  color: var(--text) !important;
+}
+.app-header > .btn.ghost svg {
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--accent) 90%, transparent)) drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 55%, transparent));
+}
+.app-header > .btn.ghost:hover svg {
+  filter: drop-shadow(0 0 3px var(--accent)) drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 75%, transparent));
+}
+:root[data-glow='off'] .app-header > .btn.ghost svg {
+  filter: none;
+}
+:root[data-glow='off'] .app-header > .btn.ghost {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent) !important;
+}
+.tp-group .btn.transport-play {
+  color: var(--tp-play) !important;
+}
+.tp-group .btn.transport-play.on {
+  background: var(--tp-play) !important;
+  border-color: var(--tp-play) !important;
+  color: #fff !important;
+  --glow: var(--tp-play);
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--tp-play) 35%, transparent) !important;
+}
+:root[data-glow='off'] .tp-group .btn.transport-play.on {
+  box-shadow: none !important;
+}
+.tp-group .btn[data-action$='-stop'],
+.tp-group .btn.tog-pause {
+  color: var(--tp-stop) !important;
+}
+.tp-group .btn.tog-pause.on {
+  background: var(--tp-stop) !important;
+  border-color: var(--tp-stop) !important;
+  color: #fff !important;
+  --glow: var(--tp-stop);
+}
+.tp-group .btn.tog-pause:disabled {
+  opacity: 0.45;
+}
+.tp-group .btn.tog-loop {
+  color: var(--tp-loop) !important;
+}
+.tp-group .btn.tog-loop.on {
+  background: color-mix(in srgb, var(--tp-loop) 20%, transparent) !important;
+  border-color: var(--tp-loop) !important;
+  --glow: var(--tp-loop);
+}
+/* înregistrarea pe pauză: butonul roșu nu mai pulsează, ceasul clipește */
+.btn.rec-btn.on.paused {
+  animation: none !important;
+  opacity: 0.8;
+}
+.timer-box.paused {
+  animation: tp-paused 1s steps(2, jump-none) infinite;
+}
+@keyframes tp-paused {
+  50% {
+    opacity: 0.35;
+  }
+}
+.tp-group .btn.tog-mon svg.mic-grad {
+  stroke-width: 2.2;
+}
+.tp-group .btn.tog-mon.on {
+  background: rgba(46, 204, 64, 0.1) !important;
+  border-color: #2ecc40 !important;
+  --glow: #2ecc40;
+}

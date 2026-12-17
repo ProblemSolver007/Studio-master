@@ -7,39 +7,56 @@ const LEVELS = 3;
 
 export class PeakCache {
   /** channel = null -> toate canalele combinate; altfel doar canalul dat. */
-  constructor(buffer, channel = null) {
+  constructor(buffer, channel = null, { from = null } = {}) {
     this.buffer = buffer;
     this.chans = channel === null ? buffer.channels : [buffer.channels[channel]];
     this.levels = [];
-    this.build();
+    this.approx = null; // [b0, b1): blocuri de bază aproximate, de refăcut exact (refine)
+    if (from) this.fromEdit(from.cache, from.edit);
+    else this.build();
   }
 
-  build() {
+  /** 1.50: din nivelul de bază gata calculat (de ex. de firul de fundal al efectelor): fără să mai citească sunetul. */
+  static fromBase(buffer, channel, base) {
+    const pc = Object.create(PeakCache.prototype);
+    pc.buffer = buffer;
+    pc.chans = channel === null ? buffer.channels : [buffer.channels[channel]];
+    pc.approx = null;
+    pc.levels = [{ bs: BASE, min: base.min, max: base.max, sq: base.sq }];
+    pc.buildLevels();
+    return pc;
+  }
+
+  /** Blocurile de bază [b0, b1) calculate exact din sunet, în tablourile date (1.50: un canal pe rând, bucle simple). */
+  computeBase(min0, max0, sq0, b0, b1) {
     const len = this.buffer.length;
-    let bs = BASE;
-    const n0 = Math.ceil(len / bs);
-    const min0 = new Float32Array(n0);
-    const max0 = new Float32Array(n0);
-    const sq0 = new Float64Array(n0); // 1.48: suma pătratelor (pentru RMS), pe canale împreună
-    for (let b = 0; b < n0; b++) {
-      const s = b * bs;
-      const e = Math.min(len, s + bs);
-      let mn = 0;
-      let mx = 0;
-      let q = 0;
-      for (const ch of this.chans) {
+    for (let ci = 0; ci < this.chans.length; ci++) {
+      const c = this.chans[ci];
+      const first = ci === 0;
+      for (let b = b0; b < b1; b++) {
+        const s = b * BASE;
+        const e = s + BASE < len ? s + BASE : len;
+        let mn = first ? 0 : min0[b];
+        let mx = first ? 0 : max0[b];
+        let q = 0;
         for (let i = s; i < e; i++) {
-          const v = ch[i];
+          const v = c[i];
           if (v < mn) mn = v;
           if (v > mx) mx = v;
           q += v * v;
         }
+        min0[b] = mn;
+        max0[b] = mx;
+        sq0[b] = first ? q : sq0[b] + q;
       }
-      min0[b] = mn;
-      max0[b] = mx;
-      sq0[b] = q;
     }
-    this.levels.push({ bs, min: min0, max: max0, sq: sq0 });
+  }
+
+  /** Nivelurile mai mari, din cel de bază (repede: 1/256 din eșantioane). */
+  buildLevels() {
+    const len = this.buffer.length;
+    this.levels.length = 1;
+    let bs = BASE;
     for (let l = 1; l < LEVELS; l++) {
       const prev = this.levels[l - 1];
       bs *= FACTOR;
@@ -64,6 +81,96 @@ export class PeakCache {
       }
       this.levels.push({ bs, min, max, sq });
     }
+  }
+
+  build() {
+    const n0 = Math.ceil(this.buffer.length / BASE);
+    const min0 = new Float32Array(n0);
+    const max0 = new Float32Array(n0);
+    const sq0 = new Float64Array(n0); // 1.48: suma pătratelor (pentru RMS), pe canale împreună
+    this.computeBase(min0, max0, sq0, 0, n0);
+    this.levels = [{ bs: BASE, min: min0, max: max0, sq: sq0 }];
+    this.buildLevels();
+  }
+
+  /**
+   * 1.50: după o editare cunoscută — bucata [a, b) a sunetului vechi a devenit lungă de `len` — nu se mai citește tot
+   * sunetul: începutul se ia din cache-ul vechi, bucata nouă se calculează, iar coada (aceleași eșantioane, mutate cu
+   * d = len − (b − a)) se ia tot din cache-ul vechi. Dacă d nu e multiplu de 256, un bloc nou cade peste două vechi:
+   * se ia minimul / maximul amândurora (unda se vede la fel, cel mult un pixel mai lată) și se ține minte că acolo
+   * trebuie refăcut exact (`refine`, pe bucăți, fără să blocheze fereastra).
+   */
+  fromEdit(old, { a, b, len }) {
+    const L = this.buffer.length;
+    const n0 = Math.ceil(L / BASE);
+    const o0 = old.levels[0];
+    const min0 = new Float32Array(n0);
+    const max0 = new Float32Array(n0);
+    const sq0 = new Float64Array(n0);
+    const head = Math.min(n0, Math.floor(a / BASE));
+    min0.set(o0.min.subarray(0, head));
+    max0.set(o0.max.subarray(0, head));
+    sq0.set(o0.sq.subarray(0, head));
+    const d = len - (b - a);
+    // blocurile cu bucata nouă (și cel început înaintea ei) — exact
+    const mid = Math.min(n0, Math.ceil((a + len) / BASE) + 1);
+    this.computeBase(min0, max0, sq0, head, mid);
+    let approx = null;
+    if (mid < n0) {
+      if (d % BASE === 0) {
+        // mutare cu blocuri întregi: exact
+        const sh = d / BASE;
+        for (let k = mid; k < n0; k++) {
+          const j = k - sh;
+          min0[k] = o0.min[j];
+          max0[k] = o0.max[j];
+          sq0[k] = o0.sq[j];
+        }
+        // ultimul bloc poate fi incomplet în altfel decât înainte: exact
+        this.computeBase(min0, max0, sq0, n0 - 1, n0);
+      } else {
+        const on = o0.min.length;
+        for (let k = mid; k < n0; k++) {
+          const p = k * BASE - d; // primul eșantion vechi din blocul nou
+          const j = Math.floor(p / BASE);
+          const f = (p - j * BASE) / BASE; // cât din blocul nou cade în j + 1
+          const j1 = Math.min(on - 1, j + 1);
+          const ja = Math.max(0, Math.min(on - 1, j));
+          min0[k] = Math.min(o0.min[ja], o0.min[j1]);
+          max0[k] = Math.max(o0.max[ja], o0.max[j1]);
+          sq0[k] = o0.sq[ja] * (1 - f) + o0.sq[j1] * f;
+        }
+        approx = [mid, n0];
+      }
+    }
+    this.levels = [{ bs: BASE, min: min0, max: max0, sq: sq0 }];
+    this.buildLevels();
+    this.approx = approx;
+  }
+
+  /**
+   * Reface exact blocurile aproximate, câte o bucată (`step`, o funcție care lasă fereastra să respire), apoi nivelurile
+   * mai mari. `stop()` întoarce true când nu mai e nevoie (de ex. sunetul s-a schimbat iar). Întoarce true dacă a terminat.
+   */
+  async refine(step, stop = () => false) {
+    if (!this.approx) return true;
+    const [b0, b1] = this.approx;
+    const lv = this.levels[0];
+    // în copii, ca desenul să folosească valorile aproximate până la capăt (nu jumătate exacte, jumătate nu)
+    const min0 = lv.min.slice();
+    const max0 = lv.max.slice();
+    const sq0 = lv.sq.slice();
+    const CH = 2048; // blocuri pe bucată (~0,5 M eșantioane)
+    for (let k = b0; k < b1; k += CH) {
+      if (stop()) return false;
+      this.computeBase(min0, max0, sq0, k, Math.min(b1, k + CH));
+      await step();
+    }
+    if (stop()) return false;
+    this.levels = [{ bs: BASE, min: min0, max: max0, sq: sq0 }];
+    this.buildLevels();
+    this.approx = null;
+    return true;
   }
 
   /** [min, max] pe intervalul de cadre [f0, f1). */
