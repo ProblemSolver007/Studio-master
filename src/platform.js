@@ -202,12 +202,19 @@ export async function saveThemeFile(text, defaultName) {
   return 'download';
 }
 
-/** Alege un fișier de temă și îi întoarce textul, sau null. */
-export async function openThemeFile() {
-  const [f] = await browserPick('.smtheme,.json,application/json', false);
-  if (!f) return null;
-  if (f.size > 200000) throw new Error('prea mare');
-  return { name: f.name, text: await f.text() };
+/**
+ * Alege fișiere de temă: .smtheme, .json sau o arhivă .zip cu teme (1.51.2), unul sau mai multe.
+ * Întoarce [{name, bytes: Uint8Array}] (gol dacă ai renunțat); fișierele prea mari sunt lăsate deoparte.
+ */
+export async function openThemeFiles() {
+  const files = await browserPick('.smtheme,.json,.zip,application/json,application/zip', true);
+  const out = [];
+  for (const f of files) {
+    const max = /\.zip$/i.test(f.name) ? 20 * 1024 * 1024 : 256 * 1024;
+    if (f.size > max) continue;
+    out.push({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) });
+  }
+  return out;
 }
 
 // ---------- scriere pe bucăți (export) ----------

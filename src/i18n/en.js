@@ -4466,4 +4466,8 @@ export default {
   "Trage ca să faci unda mai mare sau panoul de jos mai mare (dublu click: mărimea obișnuită)": "Drag to make the waveform or the bottom panel bigger (double-click: normal size)",
   "{0} (în folderul {1})": "{0} (in the {1} folder)",
   "Studio clasic închis": "Classic studio, dark",
+  "În arhivă nu am găsit nicio temă Studio Master (fișiere .smtheme).": "I found no Studio Master theme in the archive (.smtheme files).",
+  "Temele din arhivă sunt deja în „Temele mele”.": "The themes in the archive are already in “My themes”.",
+  "Am adăugat {0} teme în „Temele mele”: {1}. Prima e deschisă aici.": "I added {0} themes to “My themes”: {1}. The first one is open here.",
+  "Programul arată exact cum îți place; o poți exporta ca fișier și o poți da altcuiva. Cu „Importă…” iei temele altora: un fișier .smtheme sau o arhivă .zip cu mai multe teme.": "The program looks exactly the way you like; you can export it as a file and give it to someone else. With “Import…” you take other people's themes: a .smtheme file or a .zip archive with several themes.",
 };

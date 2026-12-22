@@ -2492,4 +2492,48 @@ test('Selecția trasă cu mouse-ul nu mai e sacadată (1.51.1): sticla panourilo
   assert.deepEqual(p.errors, []);
 });
 
+test('Temele dintr-un .zip (1.51.2): Atelierul de teme → Importă… ia arhiva; mai multe teme intră toate în „Temele mele”, una singură se deschide; a doua oară, fără dubluri; arhivă fără teme: mesaj', async (c) => {
+  const { makeZip, themeText } = require('./zipmake.cjs');
+  const p = await c.open('ro');
+  await p.locator('[data-action="settings"]').click();
+  await p.locator('[data-role="theme-workshop"]').first().click();
+  await p.waitForSelector('[data-role="tw-import"]');
+  const pick = async (files) => { const [ch] = await Promise.all([p.waitForEvent('filechooser'), p.locator('[data-role="tw-import"]').click()]); await ch.setFiles(files); };
+  const zipOf = (entries) => ({ name: 'temele-mele.zip', mimeType: 'application/zip', buffer: makeZip(entries) });
+  const three = [
+    { name: 'teme/Albastră.smtheme', data: themeText('Albastră', '#3366ff') },
+    { name: 'teme/Verde.smtheme', data: themeText('Verde', '#33ff66'), method: 0 },
+    { name: '__MACOSX/teme/._Verde.smtheme', data: 'x' },
+    { name: 'Roșie.json', data: themeText('Roșie', '#ff3333') },
+  ];
+  // trei teme: toate în „Temele mele”, prima deschisă în Atelier
+  await pick([zipOf(three)]);
+  await p.waitForFunction(() => document.querySelector('[data-role="tw-name"]').value === 'Albastră');
+  let saved = await savedThemes(p);
+  assert.deepEqual(saved.map((t) => t.name), ['Albastră', 'Verde', 'Roșie']);
+  assert.deepEqual(saved.map((t) => t.parts.wave), ['#3366ff', '#33ff66', '#ff3333']);
+  assert.ok(await p.getByText(/Am adăugat 3 teme/).first().isVisible(), 'mesajul cu câte teme au intrat');
+  // aceeași arhivă din nou: nimic dublat
+  await pick([zipOf(three)]);
+  await p.waitForFunction(() => /deja în „Temele mele”/.test(document.body.textContent));
+  assert.equal((await savedThemes(p)).length, 3);
+  // o arhivă cu o singură temă: se deschide aici; „Salvează” o păstrează
+  await pick([zipOf([{ name: 'Mov.smtheme', data: themeText('Mov', '#aa33ff') }])]);
+  await p.waitForFunction(() => document.querySelector('[data-role="tw-name"]').value === 'Mov');
+  assert.equal((await savedThemes(p)).length, 3, 'încă nesalvată');
+  await p.locator('[data-role="tw-save"]').click();
+  await p.waitForFunction(() => document.querySelectorAll('.modal-back').length === 1);
+  saved = await savedThemes(p);
+  assert.deepEqual(saved.map((t) => t.name), ['Albastră', 'Verde', 'Roșie', 'Mov']);
+  // în Setări, la „Temele mele”, se văd toate patru
+  for (const t of saved) assert.equal(await p.locator(`[data-theme="custom:${t.id}"]`).count(), 1, t.name);
+  // o arhivă fără teme: mesaj, nimic adăugat
+  await p.locator('[data-role="theme-workshop"]').first().click();
+  await p.waitForSelector('[data-role="tw-import"]');
+  await pick([zipOf([{ name: 'poza.txt', data: 'nimic' }, { name: 'package.json', data: '{"a":1}' }])]);
+  await p.waitForFunction(() => /nicio temă Studio Master/.test(document.body.textContent));
+  assert.equal((await savedThemes(p)).length, 4);
+  assert.deepEqual(p.errors, []);
+});
+
 run();

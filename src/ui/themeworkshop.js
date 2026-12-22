@@ -22,12 +22,12 @@ import {
   toHex,
   fontKey,
   newThemeId,
-  sanitizeCustomTheme,
   themeFileText,
 } from './theme.js';
 import { CLOCK_TYPES, clockType } from './clocks.js';
 import { WAVE_STYLES, WAVE_STYLE_INFO, drawWaveSample } from './wavestyles.js';
-import { saveThemeFile, openThemeFile } from '../platform.js';
+import { saveThemeFile, openThemeFiles } from '../platform.js';
+import { themesFromFiles } from '../themezip.js';
 
 const colorNames = () => ({
   bg: _t('Fundalul'),
@@ -340,26 +340,52 @@ export async function themeWorkshop(o) {
       left: true,
       role: 'tw-import',
       action: async () => {
-        let f;
+        // 1.51.2: și o arhivă .zip cu teme, sau mai multe fișiere odată
+        let files = [];
         try {
-          f = await openThemeFile();
+          files = await openThemeFiles();
         } catch {
-          return toast(_t('Fișierul nu e o temă Studio Master.'), 'error');
+          files = [];
         }
-        if (!f) return;
-        let x = null;
+        if (!files.length) return;
+        let r = { themes: [], zip: false };
         try {
-          x = sanitizeCustomTheme(JSON.parse(f.text));
+          r = await themesFromFiles(files);
         } catch {
-          x = null;
+          /* nimic de importat */
         }
-        if (!x) return toast(_t('Fișierul nu e o temă Studio Master.'), 'error');
-        // o temă importată se păstrează ca una nouă; ce-i lipsește (fișier mai vechi) se completează din ea
-        t = { id: null, name: x.name, parts: themeParts('custom:imp', [{ id: 'imp', name: x.name, parts: x.parts }]) || x.parts };
+        // ce-i lipsește unei teme (fișier mai vechi) se completează din ea
+        const full = (x) => themeParts('custom:imp', [{ id: 'imp', name: x.name, parts: x.parts }]) || x.parts;
+        if (!r.themes.length) return toast(r.zip ? _t('În arhivă nu am găsit nicio temă Studio Master (fișiere .smtheme).') : _t('Fișierul nu e o temă Studio Master.'), 'error', 6000);
+        if (r.themes.length === 1) {
+          // o singură temă: se încarcă aici, ca una nouă; „Salvează” o păstrează
+          const x = r.themes[0];
+          t = { id: null, name: x.name, parts: full(x) };
+          nameIn.value = t.name;
+          from.value = '';
+          changed();
+          return toast(_t('Tema „{0}” e încărcată. Apasă „Salvează” ca s-o păstrezi.', t.name), 'info', 4000);
+        }
+        // mai multe: intră toate în „Temele mele” (fără dubluri), prima se deschide aici
+        const known = new Set(customs.map((c) => JSON.stringify([c.name, c.parts])));
+        const added = [];
+        for (const x of r.themes) {
+          const parts = full(x);
+          const key = JSON.stringify([x.name, parts]);
+          if (known.has(key)) continue;
+          known.add(key);
+          const ct = { id: newThemeId(), name: x.name, parts };
+          if (o.save) o.save(ct);
+          customs.push(ct);
+          added.push(ct);
+        }
+        if (!added.length) return toast(_t('Temele din arhivă sunt deja în „Temele mele”.'), 'info', 5000);
+        t = clone(added[0]);
         nameIn.value = t.name;
         from.value = '';
         changed();
-        toast(_t('Tema „{0}” e încărcată. Apasă „Salvează” ca s-o păstrezi.', t.name), 'info', 4000);
+        const names = added.slice(0, 5).map((c) => `„${c.name}”`).join(', ') + (added.length > 5 ? '…' : '');
+        toast(_t('Am adăugat {0} teme în „Temele mele”: {1}. Prima e deschisă aici.', added.length, names), 'ok', 7000);
       },
     },
     {
