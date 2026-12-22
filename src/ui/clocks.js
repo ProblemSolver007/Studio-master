@@ -17,6 +17,89 @@ const PIX35 = { 0: ['111', '101', '101', '101', '111'], 1: ['010', '110', '010',
 const INTER = "Inter, 'Noto Sans', system-ui, sans-serif";
 const SERIF = "'Noto Serif', 'DejaVu Serif', Georgia, serif";
 const MONO = "'DejaVu Sans Mono', 'Noto Sans Mono', Consolas, monospace";
+// 1.52: fonturi libere (SIL Open Font License 1.1), în renderer/fonts (doar literele latine), cu nume proprii ca să nu
+// se încurce cu cele instalate. Licențele: renderer/fonts/<font>-OFL.txt.
+const FONT = {
+  orbitron: "'SM Orbitron', " + INTER,
+  vt323: "'SM VT323', " + MONO,
+  bebas: "'SM Bebas Neue', " + INTER,
+  sharetech: "'SM Share Tech Mono', " + MONO,
+  monoton: "'SM Monoton', " + INTER,
+  blackops: "'SM Black Ops One', " + INTER,
+  caveat: "'SM Caveat', " + SERIF,
+  courier: "'SM Courier Prime', " + MONO,
+  audiowide: "'SM Audiowide', " + INTER,
+  patrick: "'SM Patrick Hand', " + SERIF,
+  michroma: "'SM Michroma', " + INTER,
+  cinzel: "'SM Cinzel', " + SERIF,
+  bungee: "'SM Bungee Shade', " + INTER,
+  bangers: "'SM Bangers', " + INTER,
+  rye: "'SM Rye', " + SERIF,
+  fraktur: "'SM UnifrakturMaguntia', " + SERIF,
+  pressstart: "'SM Press Start 2P', " + MONO,
+  vibes: "'SM Great Vibes', " + SERIF,
+  oswald: "'SM Oswald', " + INTER,
+  tiltneon: "'SM Tilt Neon', " + INTER,
+  rubikglitch: "'SM Rubik Glitch', " + INTER,
+  fredoka: "'SM Fredoka', " + INTER,
+  spray: "'SM Rubik Spray Paint', " + INTER,
+  barcode: "'SM Libre Barcode 39 Text', " + MONO,
+};
+const FONT_LOADS = [
+  ['SM Orbitron', 600], ['SM VT323', 400], ['SM Bebas Neue', 400], ['SM Share Tech Mono', 400], ['SM Monoton', 400], ['SM Black Ops One', 400],
+  ['SM Caveat', 700], ['SM Courier Prime', 700], ['SM Audiowide', 400], ['SM Patrick Hand', 400], ['SM Michroma', 400], ['SM Cinzel', 500],
+  ['SM Bungee Shade', 400], ['SM Bangers', 400], ['SM Rye', 400], ['SM UnifrakturMaguntia', 400], ['SM Press Start 2P', 400], ['SM Great Vibes', 400],
+  ['SM Oswald', 600], ['SM Tilt Neon', 400], ['SM Rubik Glitch', 400], ['SM Fredoka', 600], ['SM Rubik Spray Paint', 400], ['SM Libre Barcode 39 Text', 400],
+];
+
+/**
+ * „Fontul cifrelor” (1.52): orice font pe ceasurile cu litere. name = numele fontului (și ceasul de la care vine);
+ * weight = grosimea fișierului (null: a ceasului, la fonturile cu toate grosimile).
+ */
+export const CLOCK_FONTS = {
+  inter: { name: 'Inter', css: INTER, weight: null },
+  serif: { name: 'Noto Serif', css: SERIF, weight: null },
+  mono: { name: 'DejaVu Sans Mono', css: MONO, weight: 400 },
+  orbitron: { name: 'Orbitron', from: 'dash', css: FONT.orbitron, weight: 600 },
+  vt323: { name: 'VT323', from: 'crt', css: FONT.vt323, weight: 400 },
+  bebas: { name: 'Bebas Neue', from: 'score', css: FONT.bebas, weight: 400 },
+  sharetech: { name: 'Share Tech Mono', from: 'lab', css: FONT.sharetech, weight: 400 },
+  monoton: { name: 'Monoton', from: 'retro', css: FONT.monoton, weight: 400 },
+  blackops: { name: 'Black Ops One', from: 'stencil', css: FONT.blackops, weight: 400 },
+  caveat: { name: 'Caveat', from: 'hand', css: FONT.caveat, weight: 700 },
+  courier: { name: 'Courier Prime', from: 'typewriter', css: FONT.courier, weight: 700 },
+  audiowide: { name: 'Audiowide', from: 'future', css: FONT.audiowide, weight: 400 },
+  patrick: { name: 'Patrick Hand', from: 'chalk', css: FONT.patrick, weight: 400 },
+  michroma: { name: 'Michroma', from: 'synth', css: FONT.michroma, weight: 400 },
+  cinzel: { name: 'Cinzel', from: 'lux', css: FONT.cinzel, weight: 500 },
+  bungee: { name: 'Bungee Shade', from: 'shop', css: FONT.bungee, weight: 400 },
+  bangers: { name: 'Bangers', from: 'comic', css: FONT.bangers, weight: 400 },
+  rye: { name: 'Rye', from: 'western', css: FONT.rye, weight: 400 },
+  fraktur: { name: 'UnifrakturMaguntia', from: 'gothic', css: FONT.fraktur, weight: 400 },
+  pressstart: { name: 'Press Start 2P', from: 'arcade', css: FONT.pressstart, weight: 400 },
+  vibes: { name: 'Great Vibes', from: 'script', css: FONT.vibes, weight: 400 },
+  oswald: { name: 'Oswald', from: 'news', css: FONT.oswald, weight: 600 },
+  tiltneon: { name: 'Tilt Neon', from: 'tubes', css: FONT.tiltneon, weight: 400 },
+  rubikglitch: { name: 'Rubik Glitch', from: 'glitch', css: FONT.rubikglitch, weight: 400 },
+  fredoka: { name: 'Fredoka', from: 'kids', css: FONT.fredoka, weight: 600 },
+  spray: { name: 'Rubik Spray Paint', from: 'graffiti', css: FONT.spray, weight: 400 },
+  barcode: { name: 'Libre Barcode 39 Text', from: 'barcode', css: FONT.barcode, weight: 400 },
+};
+/** Fontul ales (necunoscut / gol → al fiecărui ceas). */
+export const clockFontKey = (k) => (k && CLOCK_FONTS[k] ? k : '');
+let fontsReady = null;
+/**
+ * Încarcă fonturile ceasurilor (o dată). Pânza nu așteaptă un font: îl încărcăm dinainte și, când e gata, anunțăm
+ * („clockfonts”) ca ceasurile să se deseneze din nou cu el.
+ */
+export function loadClockFonts() {
+  if (fontsReady) return fontsReady;
+  if (typeof document === 'undefined' || !document.fonts || !document.fonts.load) return (fontsReady = Promise.resolve());
+  fontsReady = Promise.all(FONT_LOADS.map(([fam, w]) => document.fonts.load(`${w} 40px '${fam}'`, '0123456789:.').catch(() => null))).then(() => {
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('clockfonts'));
+  });
+  return fontsReady;
+}
 const rgba = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`; };
 const isSep = (ch) => ch === ':' || ch === '.';
 
@@ -85,7 +168,8 @@ function gridPainter(table, cols, rows, { round = true, off = 0.08, gap = 0.18 }
 }
 
 // --------------------------------------------------------------- cifre din litere (cu celule fixe, ca să nu „joace”)
-function fontPainter(font, { italic = false, stroke = 0, weight = 400, track = 0.04 } = {}) {
+const RAINBOW = ['#e63946', '#f4a261', '#e9b949', '#2a9d8f', '#457b9d', '#9b5de5', '#f15bb5', '#00a6e0', '#00a676', '#ff7b00'];
+function fontPainter(font, { italic = false, stroke = 0, weight = 400, track = 0.04, outline = null, glitch = false, rainbow = false } = {}) {
   const f = (h) => `${italic ? 'italic ' : ''}${weight} ${Math.round(h * 1.32)}px ${font}`;
   return {
     cell(h, ch, ctx) {
@@ -98,12 +182,28 @@ function fontPainter(font, { italic = false, stroke = 0, weight = 400, track = 0
       ctx.textAlign = 'center';
       ctx.shadowColor = S.on; ctx.shadowBlur = S.glow ? h * 0.22 : 0;
       const by = y + h * 0.99;
-      if (stroke) { ctx.lineWidth = Math.max(1.5, h * stroke); ctx.strokeStyle = S.on; ctx.strokeText(ch, x + w / 2, by); }
-      else { ctx.fillStyle = isSep(ch) && S.sep ? S.sep : S.on; ctx.fillText(ch, x + w / 2, by); }
+      const cx = x + w / 2;
+      if (stroke) { ctx.lineWidth = Math.max(1.5, h * stroke); ctx.strokeStyle = S.on; ctx.strokeText(ch, cx, by); }
+      else {
+        // 1.52: „Glitch” (copii roșii și albastre, mutate), contur („Benzi desenate”), curcubeu („Pentru copii”)
+        if (glitch && !S.rec) {
+          const sb = ctx.shadowBlur;
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = 'rgba(255, 40, 90, 0.85)'; ctx.fillText(ch, cx - h * 0.05, by);
+          ctx.fillStyle = 'rgba(40, 240, 255, 0.85)'; ctx.fillText(ch, cx + h * 0.05, by + h * 0.02);
+          ctx.shadowBlur = sb;
+        }
+        if (outline) { ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, h * 0.1); ctx.strokeStyle = outline; ctx.strokeText(ch, cx, by); }
+        ctx.fillStyle = isSep(ch) && S.sep ? S.sep : rainbow && S.own && !S.rec && /\d/.test(ch) ? RAINBOW[+ch] : S.on;
+        ctx.fillText(ch, cx, by);
+      }
       ctx.textAlign = 'left';
     },
   };
 }
+
+/** Un ceas cu litere: fontul și felul lor (1.52: „Fontul cifrelor” poate pune alt font). */
+const FP = (fam, fo) => ({ fam, fo, p: () => fontPainter(fam, fo) });
 
 // --------------------------------------------------------------- cifre în „căsuțe”: tuburi, plăcuțe, role
 function boxPainter(kind) {
@@ -163,18 +263,43 @@ export const CLOCK_TYPES = {
   counter: { name: _t('Contor de casetofon'), sub: _t('cifre pe role'), own: { on: '#f2f2f2', bg: '#050505' }, p: () => boxPainter('counter') },
   dots: { name: _t('Matrice de puncte'), sub: _t('panouri cu becuri'), own: { on: '#ffcf3a', bg: '#070500' }, p: () => gridPainter(DOT57, 5, 7, { round: true }) },
   pixel: { name: _t('Joc vechi'), sub: _t('cifre din pixeli'), own: { on: '#7dff5a', bg: '#040a03' }, p: () => gridPainter(PIX35, 3, 5, { round: false, off: 0 }) },
-  plain: { name: _t('Simplu, subțire'), sub: _t('litere subțiri'), p: () => fontPainter(INTER, { weight: 200 }) },
+  plain: { name: _t('Simplu, subțire'), sub: _t('litere subțiri'), ...FP(INTER, { weight: 200 }) },
   // 1.51: litere drepte, obișnuite (ceasul temei „Studio clasic”, alb pe gri)
-  regular: { name: _t('Obișnuit'), sub: _t('litere drepte, ca pe un ecran de birou'), p: () => fontPainter(INTER, { weight: 400 }) },
-  bold: { name: _t('Gros'), sub: _t('litere groase'), p: () => fontPainter(INTER, { weight: 800 }) },
-  serif: { name: _t('Elegant'), sub: _t('litere cu serife'), own: { on: '#f1e6cf', bg: '#0b0906' }, p: () => fontPainter(SERIF, { weight: 400 }) },
-  mono: { name: _t('Terminal'), sub: _t('ca în Konsole'), own: { on: '#3dff6e', bg: '#020602' }, term: true, p: () => fontPainter(MONO, { weight: 400, track: 0 }) },
-  stopwatch: { name: _t('Cronometru'), sub: _t('cifre înclinate, de sport'), own: { on: '#ffffff', sep: '#ffd21f', bg: '#060606' }, p: () => fontPainter(INTER, { weight: 800, italic: true }) },
-  neon: { name: _t('Tub de neon'), sub: _t('firmă luminoasă'), own: { on: '#ff4fd8', bg: '#07020a' }, p: () => fontPainter(INTER, { weight: 300, stroke: 0.045 }) },
-  studio: { name: _t('Ceas de studio radio'), sub: _t('cerc cu 60 de puncte'), deco: 'ring', p: () => fontPainter(INTER, { weight: 600 }) },
-  analog: { name: _t('Cadran cu ace'), sub: _t('minute și secunde'), deco: 'dial', p: () => fontPainter(INTER, { weight: 500 }) },
-  ruler: { name: _t('Riglă care curge'), sub: _t('ca banda unui magnetofon'), deco: 'ruler', p: () => fontPainter(INTER, { weight: 600 }) },
-  binary: { name: _t('Binar'), sub: _t('becuri aprinse și stinse'), deco: 'binary', p: () => fontPainter(INTER, { weight: 600 }) },
+  regular: { name: _t('Obișnuit'), sub: _t('litere drepte, ca pe un ecran de birou'), ...FP(INTER, { weight: 400 }) },
+  bold: { name: _t('Gros'), sub: _t('litere groase'), ...FP(INTER, { weight: 800 }) },
+  serif: { name: _t('Elegant'), sub: _t('litere cu serife'), own: { on: '#f1e6cf', bg: '#0b0906' }, ...FP(SERIF, { weight: 400 }) },
+  mono: { name: _t('Terminal'), sub: _t('ca în Konsole'), own: { on: '#3dff6e', bg: '#020602' }, term: true, ...FP(MONO, { weight: 400, track: 0 }) },
+  stopwatch: { name: _t('Cronometru'), sub: _t('cifre înclinate, de sport'), own: { on: '#ffffff', sep: '#ffd21f', bg: '#060606' }, ...FP(INTER, { weight: 800, italic: true }) },
+  neon: { name: _t('Tub de neon'), sub: _t('firmă luminoasă'), own: { on: '#ff4fd8', bg: '#07020a' }, ...FP(INTER, { weight: 300, stroke: 0.045 }) },
+  studio: { name: _t('Ceas de studio radio'), sub: _t('cerc cu 60 de puncte'), deco: 'ring', ...FP(INTER, { weight: 600 }) },
+  analog: { name: _t('Cadran cu ace'), sub: _t('minute și secunde'), deco: 'dial', ...FP(INTER, { weight: 500 }) },
+  ruler: { name: _t('Riglă care curge'), sub: _t('ca banda unui magnetofon'), deco: 'ruler', ...FP(INTER, { weight: 600 }) },
+  binary: { name: _t('Binar'), sub: _t('becuri aprinse și stinse'), deco: 'binary', ...FP(INTER, { weight: 600 }) },
+  // 1.52: ceasuri noi, cu fonturi libere
+  dash: { name: _t('Tablou de bord'), sub: _t('cifre ca la o mașină modernă'), own: { on: '#3ad7ff', bg: '#020c14' }, ...FP(FONT.orbitron, { weight: 600, track: 0.06 }) },
+  crt: { name: _t('Monitor vechi'), sub: _t('ecran cu linii, chihlimbar'), own: { on: '#ffb000', bg: '#120a00' }, fx: 'scan', ...FP(FONT.vt323, { weight: 400, track: 0 }) },
+  score: { name: _t('Tabelă de stadion'), sub: _t('cifre înalte, de scor'), own: { on: '#ffffff', sep: '#ff3b30', bg: '#0b1d0f' }, ...FP(FONT.bebas, { weight: 400, track: 0.08 }) },
+  lab: { name: _t('Aparat de măsură'), sub: _t('cifre tehnice, de laborator'), own: { on: '#e8f1f2', bg: '#101417' }, ...FP(FONT.sharetech, { weight: 400, track: 0.02 }) },
+  retro: { name: _t('Neon anii ’80'), sub: _t('litere cu dungi'), own: { on: '#ff4fd8', bg: '#0b0216' }, ...FP(FONT.monoton, { weight: 400, track: 0.04 }) },
+  stencil: { name: _t('Șablon'), sub: _t('cifre vopsite cu șablonul'), own: { on: '#c8c28a', bg: '#1c1f14', noGlow: true }, ...FP(FONT.blackops, { weight: 400, track: 0.05 }) },
+  hand: { name: _t('Scris de mână'), sub: _t('cerneală pe hârtie dictando'), own: { on: '#1d3a8a', bg: '#f6f1e2', line: '#c9c2ad', noGlow: true }, fx: 'paper', ...FP(FONT.caveat, { weight: 700, track: 0.02 }) },
+  typewriter: { name: _t('Mașină de scris'), sub: _t('litere bătute pe hârtie'), own: { on: '#1a1a1a', bg: '#efe9da', line: '#bdb5a2', noGlow: true }, ...FP(FONT.courier, { weight: 700, track: 0 }) },
+  future: { name: _t('Futurist'), sub: _t('litere rotunjite, de film SF'), own: { on: '#b69cff', bg: '#0a0714' }, ...FP(FONT.audiowide, { weight: 400, track: 0.04 }) },
+  chalk: { name: _t('Cretă pe tablă'), sub: _t('ca la școală'), own: { on: '#f2f2ea', bg: '#24382c', line: '#5f7566', noGlow: true }, fx: 'chalk', ...FP(FONT.patrick, { weight: 400, track: 0.03 }) },
+  synth: { name: _t('Sintetizator'), sub: _t('litere late, portocalii'), own: { on: '#ff8a1f', bg: '#0c0602' }, ...FP(FONT.michroma, { weight: 400, track: 0.02 }) },
+  lux: { name: _t('Ceas de lux'), sub: _t('cifre aurii, subțiri'), own: { on: '#e8c77a', bg: '#0b0906' }, ...FP(FONT.cinzel, { weight: 500, track: 0.04 }) },
+  shop: { name: _t('Firmă de magazin'), sub: _t('litere cu umbră, ca pe o firmă'), own: { on: '#ffd23f', bg: '#0d1a3a', noGlow: true }, ...FP(FONT.bungee, { weight: 400, track: 0.03 }) },
+  comic: { name: _t('Benzi desenate'), sub: _t('galben, cu contur negru'), own: { on: '#ffe14d', bg: '#d7261e', line: '#7a1410', noGlow: true }, fx: 'halftone', ...FP(FONT.bangers, { weight: 400, track: 0.06, outline: '#111111' }) },
+  western: { name: _t('Vestul sălbatic'), sub: _t('litere de lemn, pe un afiș vechi'), own: { on: '#5a3311', bg: '#ead7a8', line: '#b79d6b', noGlow: true }, ...FP(FONT.rye, { weight: 400, track: 0.03 }) },
+  gothic: { name: _t('Gotic'), sub: _t('litere de carte veche'), own: { on: '#e9dcc0', bg: '#1a1410' }, ...FP(FONT.fraktur, { weight: 400, track: 0.04 }) },
+  arcade: { name: _t('Consolă de jocuri'), sub: _t('pixeli mari, pe televizor'), own: { on: '#7cf7ff', bg: '#14072b' }, fx: 'scan', ...FP(FONT.pressstart, { weight: 400, track: 0.02 }) },
+  script: { name: _t('Caligrafie'), sub: _t('scris frumos, înclinat'), own: { on: '#f3d9ff', bg: '#170b1f' }, ...FP(FONT.vibes, { weight: 400, track: 0.02 }) },
+  news: { name: _t('Știri TV'), sub: _t('ca pe banda de jos a știrilor'), own: { on: '#ffffff', bg: '#0b1630', line: '#2b3b63', noGlow: true }, fx: 'news', ...FP(FONT.oswald, { weight: 600, track: 0.04 }) },
+  tubes: { name: _t('Neon cursiv'), sub: _t('tuburi de neon albastre'), own: { on: '#4fc3ff', bg: '#020617' }, ...FP(FONT.tiltneon, { weight: 400, track: 0.04 }) },
+  glitch: { name: _t('Glitch'), sub: _t('imagine care „sare”'), own: { on: '#ffffff', bg: '#050505', noGlow: true }, ...FP(FONT.rubikglitch, { weight: 400, track: 0.04, glitch: true }) },
+  kids: { name: _t('Pentru copii'), sub: _t('fiecare cifră în altă culoare'), own: { on: '#3a3a3a', bg: '#fff8e7', line: '#e6d9b8', noGlow: true }, ...FP(FONT.fredoka, { weight: 600, track: 0.04, rainbow: true }) },
+  graffiti: { name: _t('Graffiti'), sub: _t('vopsea cu spray, pe zid'), own: { on: '#7dff4f', bg: '#3a1d14' }, fx: 'brick', ...FP(FONT.spray, { weight: 400, track: 0.03 }) },
+  barcode: { name: _t('Cod de bare'), sub: _t('timpul, ca la casa de marcat'), own: { on: '#111111', bg: '#ffffff', line: '#cccccc', noGlow: true }, ...FP(FONT.barcode, { weight: 400, track: 0 }) },
 };
 
 function paint(ctx, painter, text, x, y, h, S, measure) {
@@ -191,13 +316,16 @@ export function drawClock(type, ctx, o) {
   const T = CLOCK_TYPES[type] || CLOCK_TYPES.lcd;
   const own = o.own && T.own;
   const onHex = o.rec ? '#ff4a3d' : own ? T.own.on : o.on;
-  const S = { on: onHex, onHex, rec: !!o.rec, glow: o.glow && !(own && T.own.noGlow), sep: !o.rec && own && T.own.sep, roll: o.roll };
+  const S = { on: onHex, onHex, rec: !!o.rec, glow: o.glow && !(own && T.own.noGlow), sep: !o.rec && own && T.own.sep, roll: o.roll, own: !!own };
   const { W, H } = o;
   ctx.save();
   ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = own ? T.own.bg : o.bg;
   ctx.fillRect(0, 0, W, H);
-  const P = T.p();
+  if (own) fxUnder(ctx, W, H, T);
+  // „Fontul cifrelor” (1.52): pe ceasurile cu litere, alt font (cu felul literelor ceasului: contur, înclinare…)
+  const CF = o.font && T.fam ? CLOCK_FONTS[o.font] : null;
+  const P = CF ? fontPainter(CF.css, { ...T.fo, weight: CF.weight || T.fo.weight || 400 }) : T.p();
   let left = 14;
   let mainH = H * 0.66;
   let mainY = (H - mainH) / 2;
@@ -285,6 +413,7 @@ export function drawClock(type, ctx, o) {
   ctx.shadowBlur = 0;
   if (o.compact) {
     if (T.mesh) meshOver(ctx, W, H);
+    fxOver(ctx, W, H, T, own);
     ctx.restore();
     return;
   }
@@ -296,7 +425,59 @@ export function drawClock(type, ctx, o) {
   ctx.globalAlpha = 1;
   paint(ctx, P, o.total, W - 10 - totW, H / 2 + 2, smallH, S);
   if (T.mesh) meshOver(ctx, W, H);
+  fxOver(ctx, W, H, T, own);
   ctx.restore();
+}
+
+/**
+ * Fundalurile unor ceasuri (1.52), doar în culorile lor: hârtie dictando, puncte de tipar (benzi desenate),
+ * banda roșie a știrilor, cărămizi.
+ */
+function fxUnder(ctx, W, H, T) {
+  if (T.fx === 'paper') {
+    ctx.fillStyle = 'rgba(70, 110, 190, 0.16)';
+    const step = Math.max(8, Math.round(H / 7));
+    for (let y = step; y < H; y += step) ctx.fillRect(0, y, W, 1);
+    ctx.fillStyle = 'rgba(210, 60, 60, 0.28)';
+    ctx.fillRect(Math.round(W * 0.03) + 4, 0, 1, H);
+  } else if (T.fx === 'halftone') {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+    for (let y = 3, r = 0; y < H; y += 6, r++) for (let x = r % 2 ? 6 : 3; x < W; x += 6) { ctx.beginPath(); ctx.arc(x, y, 1.4, 0, 7); ctx.fill(); }
+  } else if (T.fx === 'news') {
+    ctx.fillStyle = '#d62828';
+    ctx.fillRect(0, Math.round(H * 0.86), W, H);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+    ctx.fillRect(0, Math.round(H * 0.86), W, 1);
+  } else if (T.fx === 'brick') {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+    const bh = Math.max(8, Math.round(H / 5));
+    for (let y = 0, r = 0; y < H; y += bh, r++) {
+      ctx.fillRect(0, y, W, 1);
+      for (let x = r % 2 ? bh : 0; x < W; x += bh * 2) ctx.fillRect(x, y, 1, bh);
+    }
+  }
+}
+
+/** Efectele de după cifre (1.52): liniile ecranului vechi, praful de cretă. Mereu la fel (fără pâlpâit). */
+function fxOver(ctx, W, H, T, own) {
+  if (T.fx === 'scan') {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+    for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
+  } else if (T.fx === 'chalk' && own) {
+    // puncte mici de culoarea tablei, peste cifre: creta nu acoperă tot
+    ctx.fillStyle = T.own.bg;
+    let r = 12345;
+    const n = Math.round((W * H) / 26);
+    for (let i = 0; i < n; i++) {
+      r = (r * 1103515245 + 12345) >>> 0;
+      const x = r % W;
+      r = (r * 1103515245 + 12345) >>> 0;
+      const y = r % H;
+      ctx.globalAlpha = 0.35 + ((r >>> 8) % 50) / 100;
+      ctx.fillRect(x, y, 1.2, 1.2);
+    }
+    ctx.globalAlpha = 1;
+  }
 }
 
 /** Plasa fină a afișajului fluorescent. */

@@ -18,6 +18,175 @@
   src: url(fonts/inter-latin-ext-wght-normal.woff2) format('woff2-variations');
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
+/* 1.52: fonturile ceasurilor noi (SIL Open Font License 1.1; licențele în fonts/*-OFL.txt) */
+@font-face {
+  font-family: 'SM Orbitron';
+  font-style: normal;
+  font-display: block;
+  font-weight: 600;
+  src: url(fonts/orbitron-latin-600-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM VT323';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url(fonts/vt323-latin-400-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM Bebas Neue';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url(fonts/bebas-neue-latin-400-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM Share Tech Mono';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url(fonts/share-tech-mono-latin-400-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM Monoton';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url(fonts/monoton-latin-400-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM Black Ops One';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url(fonts/black-ops-one-latin-400-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM Caveat';
+  font-style: normal;
+  font-display: block;
+  font-weight: 700;
+  src: url(fonts/caveat-latin-700-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM Courier Prime';
+  font-style: normal;
+  font-display: block;
+  font-weight: 700;
+  src: url(fonts/courier-prime-latin-700-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM Audiowide';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url(fonts/audiowide-latin-400-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM Patrick Hand';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url(fonts/patrick-hand-latin-400-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM Michroma';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url(fonts/michroma-latin-400-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM Cinzel';
+  font-style: normal;
+  font-display: block;
+  font-weight: 500;
+  src: url(fonts/cinzel-latin-500-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM Bungee Shade';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url(fonts/bungee-shade-latin-400-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM Bangers';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url(fonts/bangers-latin-400-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM Rye';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url(fonts/rye-latin-400-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM UnifrakturMaguntia';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url(fonts/unifrakturmaguntia-latin-400-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM Press Start 2P';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url(fonts/press-start-2p-latin-400-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM Great Vibes';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url(fonts/great-vibes-latin-400-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM Oswald';
+  font-style: normal;
+  font-display: block;
+  font-weight: 600;
+  src: url(fonts/oswald-latin-600-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM Tilt Neon';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url(fonts/tilt-neon-latin-400-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM Rubik Glitch';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url(fonts/rubik-glitch-latin-400-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM Fredoka';
+  font-style: normal;
+  font-display: block;
+  font-weight: 600;
+  src: url(fonts/fredoka-latin-600-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM Rubik Spray Paint';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url(fonts/rubik-spray-paint-latin-400-normal.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'SM Libre Barcode 39 Text';
+  font-style: normal;
+  font-display: block;
+  font-weight: 400;
+  src: url(fonts/libre-barcode-39-text-latin-400-normal.woff2) format('woff2');
+}
 
 :root {
   /* temă închisă, cu verdele din Cool Edit pentru forme de undă */
@@ -8921,4 +9090,11 @@ body.help-mode .tooltip {
   padding: 0 2px;
   font-size: 11.5px;
   text-align: center;
+}
+/* 1.52: îndemnul din lista de fișiere goală, citeț pe griul închis al temei clasice */
+:root[data-layout='ce'] .org-empty,
+:root[data-layout='ce'] .org-empty p,
+:root[data-layout='ce'] .org-empty p.muted {
+  color: #d8dde2;
+  border-color: rgba(255, 255, 255, 0.35);
 }

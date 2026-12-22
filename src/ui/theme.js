@@ -3,7 +3,7 @@
 
 import { getSettings } from '../settings.js';
 import { _t } from '../i18n.js';
-import { clockType } from './clocks.js';
+import { clockType, clockFontKey } from './clocks.js';
 import { WAVE_STYLES } from '../audio/peaks.js';
 
 export const ACCENTS = {
@@ -1250,6 +1250,9 @@ function applyThemeInner(s) {
   // 1.48: ceasul (tipul și culoarea: implicit a lui), pentru orice temă; ceasul îl citește de pe <html>
   document.documentElement.dataset.clock = clockType(s.clock);
   document.documentElement.dataset.clockOwn = s.clockOwn === false ? 'theme' : 'own';
+  // 1.52: „Fontul cifrelor” (gol = al fiecărui ceas)
+  if (clockFontKey(s.clockFont)) document.documentElement.dataset.clockFont = s.clockFont;
+  else delete document.documentElement.dataset.clockFont;
   // 1.48: felul undei pentru toate temele (o temă din Atelier poate avea felul ei, pus mai jos, în applyStyleDef)
   document.documentElement.dataset.wave = WAVE_STYLES.includes(s.waveStyle) ? s.waveStyle : 'filled';
   delete document.documentElement.dataset.layout; // pusă din nou doar de tema care o are

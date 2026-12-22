@@ -18,9 +18,9 @@
 An audio editor for Linux (and Windows), made for radio shows and spoken-word recordings. Edit a single file, or mix many files on tracks, in the spirit of Cool Edit Pro. It also has modern tools that clean up speech for you. Everything runs on your computer and works offline (it goes online only if you want, for updates and the speech model). The interface is in English and Romanian.
 
 > [!NOTE]
+> **New in 1.52:** a new recording fills the whole waveform area, like an open file (and stays in the same view after Stop) · 24 new clocks with free fonts (45 in all) · a “Digit font” list in Settings to put any of the fonts on the lettered clocks.<br>
 > **New in 1.51:** two **Classic studio** themes (light and dark grey) in the style of Cool Edit Pro — a sample scale next to the waveform, the time ruler below it, buttons in two rows, a big clock that fills the panel with the total next to it, a View row, and panels you can resize with the mouse (you can still pick any clock) · the mouse wheel on the waveform makes it taller or shorter, on the green strip it zooms · recording scrolls smoothly · changes made in the Editor to a clip opened from Multitrack go back to Multitrack · the Flatpak saves to the Desktop again, and never loses a file saved through the file portal · 1.51.1: dragging a selection is smooth again · 1.51.2: themes can be imported from a .zip.<br>
-> **New in 1.50:** faster — saving about twice as fast, undo and redo right away, WAV files open quicker · effects run in the background, so you can keep scrolling and listening (and cancel) · a **Pause** button (or P) for playback and recording · green Play, red Stop and Pause, a microphone that lights up green-yellow-red with your voice, a soft glow on the top-right buttons.<br>
-> **New in 1.49:** a **Clean** category with every theme, its work area and background in plain black (or white), with no lights or waves — and a slider to bring the waves back if you like · wider Settings and Keyboard shortcuts, so all the text fits.
+> **New in 1.50:** faster — saving about twice as fast, undo and redo right away, WAV files open quicker · effects run in the background, so you can keep scrolling and listening (and cancel) · a **Pause** button (or P) for playback and recording · green Play, red Stop and Pause, a microphone that lights up green-yellow-red with your voice, a soft glow on the top-right buttons.
 
 <table>
 <tr>
@@ -182,6 +182,6 @@ Studio Master was written with the help of AI (Claude, by Anthropic), guided, ch
 **LGPL 3.0 or later** (see [LICENSE](LICENSE)). The included components and their licenses are listed in [LICENSES.txt](LICENSES.txt), among them:
 - Electron (MIT) and whisper.cpp (MIT);
 - lamejs (LGPL) and Mediabunny (MPL 2.0);
-- lilv, serd and sord (ISC) and the Inter font (SIL OFL 1.1).
+- lilv, serd and sord (ISC), the Inter font and the clock fonts (Orbitron, VT323, Bebas Neue, Share Tech Mono, Monoton, Black Ops One, Caveat, Courier Prime, Audiowide, Patrick Hand, Michroma, Cinzel, Bungee Shade, Bangers, Rye, UnifrakturMaguntia, Press Start 2P, Great Vibes, Oswald, Tilt Neon, Rubik Glitch, Fredoka, Rubik Spray Paint, Libre Barcode 39 Text), all under the SIL OFL 1.1; their licences are in `renderer/fonts/`.
 
 The two example clips come from *“it's a jazz thing”* by smiling cynic (CC BY 3.0).

@@ -18,9 +18,9 @@
 Editor audio pentru Linux (și Windows), făcut pentru emisiuni de radio și înregistrări vorbite. Editezi un singur fișier sau combini mai multe pe piste, în spiritul lui Cool Edit Pro. Are și unelte noi care curăță vorbirea pentru tine. Totul rulează pe calculatorul tău și merge fără internet (iese pe internet doar dacă vrei, pentru actualizări și modelul de vorbire). Interfața e în română și în engleză.
 
 > [!NOTE]
+> **Nou în 1.52:** înregistrarea nouă ocupă toată zona undei, ca un fișier deschis (și rămâne în aceeași imagine după Stop) · 24 de ceasuri noi cu fonturi libere (45 în total) · lista „Fontul cifrelor” în Setări, ca să pui oricare font pe ceasurile cu litere.<br>
 > **Nou în 1.51:** două teme **Studio clasic** (gri deschis și gri închis), în stilul Cool Edit Pro — scala în eșantioane lângă undă, rigla de timp dedesubt, butoanele pe două rânduri, un ceas mare care umple panoul, cu totalul lângă, rândul „Vedere” și zone pe care le mărești cu mouse-ul (ceasul se poate schimba oricând) · rotița pe undă o face mai mare sau mai mică, pe dunga verde face zoom · înregistrarea curge lin · ce modifici în Editor la un clip deschis din Multitrack ajunge înapoi în Multitrack · Flatpak-ul salvează iar pe Desktop și nu mai pierde fișierele salvate prin portal · 1.51.1: selecția trasă cu mouse-ul merge iar lin · 1.51.2: temele se pot importa și dintr-un .zip.<br>
-> **Nou în 1.50:** mai rapid — salvarea de cam două ori mai repede, Anulează și Refă pe loc, fișierele WAV se deschid mai repede · efectele lucrează în fundal, deci poți derula și asculta (și anula) între timp · butonul **Pauză** (sau P) la redare și la înregistrare · Play verde, Stop și Pauză roșii, microfonul care se aprinde verde-galben-roșu după voce, o luminiță pe butoanele din dreapta sus.<br>
-> **Nou în 1.49:** categoria **Curate**, cu toate temele, cu zona de lucru și fundalul negre simple (sau albe), fără lumini și fără unde — și un cursor care aduce undele înapoi, dacă vrei · Setările și Scurtăturile mai late, ca tot textul să încapă.
+> **Nou în 1.50:** mai rapid — salvarea de cam două ori mai repede, Anulează și Refă pe loc, fișierele WAV se deschid mai repede · efectele lucrează în fundal, deci poți derula și asculta (și anula) între timp · butonul **Pauză** (sau P) la redare și la înregistrare · Play verde, Stop și Pauză roșii, microfonul care se aprinde verde-galben-roșu după voce, o luminiță pe butoanele din dreapta sus.
 
 <table>
 <tr>
@@ -182,6 +182,6 @@ Studio Master a fost scris cu ajutorul AI (Claude, de la Anthropic), condus, ver
 **LGPL 3.0 sau ulterioară** (vezi [LICENSE](LICENSE)). Componentele incluse și licențele lor sunt în [LICENSES.txt](LICENSES.txt), printre ele:
 - Electron (MIT) și whisper.cpp (MIT);
 - lamejs (LGPL) și Mediabunny (MPL 2.0);
-- lilv, serd și sord (ISC) și fontul Inter (SIL OFL 1.1).
+- lilv, serd și sord (ISC), fontul Inter și fonturile ceasurilor (Orbitron, VT323, Bebas Neue, Share Tech Mono, Monoton, Black Ops One, Caveat, Courier Prime, Audiowide, Patrick Hand, Michroma, Cinzel, Bungee Shade, Bangers, Rye, UnifrakturMaguntia, Press Start 2P, Great Vibes, Oswald, Tilt Neon, Rubik Glitch, Fredoka, Rubik Spray Paint, Libre Barcode 39 Text), toate sub SIL OFL 1.1; licențele lor sunt în `renderer/fonts/`.
 
 Cele două exemple audio sunt din *„it's a jazz thing”* de smiling cynic (CC BY 3.0).

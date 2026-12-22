@@ -1,7 +1,7 @@
 // Pornirea programului: antetul cu file (Multitrack / Editor), scurtături, drag & drop, închidere.
 
 import { h, btn, icon, modal, toast, menuIsOpen, initTooltips, fitCanvas, css as cssVar } from './ui/dom.js';
-import { CLOCK_TYPES, drawClock, clockType } from './ui/clocks.js';
+import { CLOCK_TYPES, CLOCK_FONTS, drawClock, clockType, loadClockFonts } from './ui/clocks.js';
 import { WAVE_STYLES, WAVE_STYLE_INFO, waveStyleKey, drawWaveSample } from './ui/wavestyles.js';
 import { applyTheme, ACCENTS, BACKGROUNDS, CLASSIC_VARIANTS, MODERN_THEMES, STYLE_THEMES, STYLE_GROUPS, modernTone, themeThumb, PLAIN_COLORS, shrinkPhoto, toHex, cleanWavesOf, shownClock, pickClock } from './ui/theme.js';
 import { applyToolbarStyle, customizeToolbar } from './ui/toolbar.js';
@@ -44,7 +44,7 @@ import { Updater, updateSettings, updateAvailable } from './ui/updater.js';
 import { themeWorkshop } from './ui/themeworkshop.js';
 import { _t, lang, LANGS } from './i18n.js';
 
-const VERSION = '1.51.2';
+const VERSION = '1.52.0';
 
 class App {
   constructor() {
@@ -1035,7 +1035,7 @@ class App {
     const clockCards = [];
     const clockThumb = (cv, k) => {
       const ctx = fitCanvas(cv, 150, 30);
-      drawClock(k, ctx, { W: 150, H: 30, main: '02:47.381', probe: '00:00.000', total: '', sec: 167.381, on: toHex(cssVar('--seg-on')) || '#3dff6e', bg: toHex(cssVar('--clock-bg')) || '#020403', line: '#333333', glow: document.documentElement.dataset.glow !== 'off', own: draft.clockOwn !== false, compact: true });
+      drawClock(k, ctx, { W: 150, H: 30, main: '02:47.381', probe: '00:00.000', total: '', sec: 167.381, on: toHex(cssVar('--seg-on')) || '#3dff6e', bg: toHex(cssVar('--clock-bg')) || '#020403', line: '#333333', glow: document.documentElement.dataset.glow !== 'off', own: draft.clockOwn !== false, font: draft.clockFont || '', compact: true });
     };
     const paintClocks = () => {
       for (const c of clockCards) {
@@ -1071,6 +1071,20 @@ class App {
       preview();
       paintClocks();
     });
+    // 1.52: „Fontul cifrelor”: orice font pe ceasurile cu litere (gol = fontul fiecărui ceas)
+    const clockFontSel = h(
+      'select',
+      { class: 'input', 'data-role': 'clock-font' },
+      h('option', { value: '', selected: !draft.clockFont || null }, _t('Al fiecărui ceas')),
+      ...Object.entries(CLOCK_FONTS).map(([k, F]) => h('option', { value: k, selected: draft.clockFont === k || null }, F.from && CLOCK_TYPES[F.from] ? `${F.name} (${CLOCK_TYPES[F.from].name})` : F.name)),
+    );
+    clockFontSel.addEventListener('change', () => {
+      draft.clockFont = clockFontSel.value || null;
+      preview();
+      paintClocks();
+    });
+    // 1.52: ceasurile cu fonturi noi se desenează din nou când fonturile sunt gata
+    loadClockFonts().then(() => clockGrid.isConnected && paintClocks());
     // 1.48: felul undei — 20, cu miniaturi; o temă din Atelier poate avea felul ei (atunci scrie aici)
     const waveCards = [];
     const ownWave = () => {
@@ -1134,6 +1148,8 @@ class App {
       h('div', { class: 'tg-tools' }, h('h4', { class: 'tg-title' }, _t('Ceasul'))),
       clockGrid,
       h('label', { class: 'field' }, h('span', {}, _t('Culoarea ceasului')), clockOwnSel),
+      h('label', { class: 'field' }, h('span', {}, _t('Fontul cifrelor')), clockFontSel),
+      h('p', { class: 'muted small' }, _t('Fontul se pune pe ceasurile cu litere; cele desenate (LCD, tuburi, puncte, pixeli, plăcuțe, role) rămân cum sunt.')),
       h('div', { class: 'tg-tools' }, h('h4', { class: 'tg-title' }, _t('Felul undei'))),
       waveGrid,
       waveNote,

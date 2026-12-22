@@ -11,7 +11,7 @@ import { h, modal, fitCanvas, css } from './dom.js';
 import { getSettings, setSettings } from '../settings.js';
 import { _t } from '../i18n.js';
 import { applyTheme, CLASSIC_VARIANTS, MODERN_THEMES, STYLE_THEMES, STYLE_GROUPS, modernTone, themeThumb, SIMPLE_COLORS, simpleTheme, toHex, newThemeId, shownClock, pickClock } from './theme.js';
-import { CLOCK_TYPES, drawClock, clockType } from './clocks.js';
+import { CLOCK_TYPES, drawClock, clockType, loadClockFonts } from './clocks.js';
 import { WAVE_STYLES, WAVE_STYLE_INFO, waveStyleKey, drawWaveSample } from './wavestyles.js';
 import { EXAMPLES, fmtSecs } from './examples.js';
 
@@ -119,6 +119,8 @@ export function openWelcome() {
 
   // ---- pasul 2: ceasul și felul undei
   const miniCards = { clock: [], wave: [] };
+  // 1.52: ceasurile cu fonturi noi se desenează din nou când fonturile sunt gata
+  loadClockFonts().then(() => paintMinis());
   const paintMinis = () => {
     const on = toHex(css('--seg-on')) || '#3dff6e';
     const cbg = toHex(css('--clock-bg')) || '#020403';

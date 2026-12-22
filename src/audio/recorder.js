@@ -92,6 +92,7 @@ export class Recorder {
     this.frames = 0;
     this.channels = 0;
     this.peaks = { min: [], max: [] };
+    this.chPeaks = []; // 1.52: și pe fiecare canal (stânga / dreapta), pentru unda de pe tot ecranul
     this.makeSink = makeSink;
     this.sinkPromise = Promise.resolve(null);
     this.bits = bits;
@@ -155,12 +156,21 @@ export class Recorder {
         const e = Math.min(n, s + PEAK_BLOCK);
         let mn = 0;
         let mx = 0;
-        for (const c of ch)
+        for (let k = 0; k < ch.length; k++) {
+          const c = ch[k];
+          let cmn = 0;
+          let cmx = 0;
           for (let i = s; i < e; i++) {
             const v = c[i];
-            if (v < mn) mn = v;
-            if (v > mx) mx = v;
+            if (v < cmn) cmn = v;
+            if (v > cmx) cmx = v;
           }
+          const cp = this.chPeaks[k] || (this.chPeaks[k] = { min: [], max: [] });
+          cp.min.push(cmn);
+          cp.max.push(cmx);
+          if (cmn < mn) mn = cmn;
+          if (cmx > mx) mx = cmx;
+        }
         this.peaks.min.push(mn);
         this.peaks.max.push(mx);
       }

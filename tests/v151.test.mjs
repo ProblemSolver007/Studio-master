@@ -103,3 +103,50 @@ test('arhivele rele: „bombă” (se umflă enorm), mărime declarată prea mar
   ok(isZip(empty));
   eq(await zipThemeTexts(empty), []);
 });
+
+// ---------------------------------------------------------------- 1.52: ceasuri noi, fonturi libere, „Fontul cifrelor”
+const { CLOCK_TYPES, CLOCK_FONTS, clockFontKey, drawClock } = await import('../src/ui/clocks.js');
+const { readdirSync } = await import('node:fs');
+
+group('ceasurile noi și fonturile lor (1.52)');
+test('24 de ceasuri noi; fiecare font din listă are fișierul, licența OFL și @font-face; fiecare vine de la un ceas care există', () => {
+  const NEW = ['dash', 'crt', 'score', 'lab', 'retro', 'stencil', 'hand', 'typewriter', 'future', 'chalk', 'synth', 'lux', 'shop', 'comic', 'western', 'gothic', 'arcade', 'script', 'news', 'tubes', 'glitch', 'kids', 'graffiti', 'barcode'];
+  for (const k of NEW) ok(CLOCK_TYPES[k] && CLOCK_TYPES[k].name && CLOCK_TYPES[k].sub && CLOCK_TYPES[k].fam, k);
+  const css = readFileSync(new URL('../renderer/styles.css', import.meta.url), 'utf8');
+  const files = readdirSync(new URL('../renderer/fonts/', import.meta.url));
+  let n = 0;
+  for (const [k, F] of Object.entries(CLOCK_FONTS)) {
+    if (!F.from) continue;
+    n++;
+    ok(CLOCK_TYPES[F.from], `${k}: ceasul ${F.from}`);
+    const fam = F.css.match(/^'([^']+)'/)[1];
+    const face = css.match(new RegExp(`font-family: '${fam}';[\\s\\S]*?src: url\\(fonts/([^)]+)\\)`));
+    ok(face, `@font-face pentru ${fam}`);
+    ok(files.includes(face[1]), `fișierul ${face[1]}`);
+    const lic = files.find((f) => f.endsWith('-OFL.txt') && face[1].startsWith(f.replace('-OFL.txt', '')));
+    ok(lic, `licența pentru ${face[1]}`);
+    ok(/SIL Open Font License/.test(readFileSync(new URL(`../renderer/fonts/${lic}`, import.meta.url), 'utf8')), `${lic} e OFL`);
+  }
+  eq(n, 24);
+  eq(Object.keys(CLOCK_FONTS).length, 27);
+});
+test('„Fontul cifrelor”: se pune doar pe ceasurile cu litere, cu felul lor (contur, înclinare); necunoscut → al ceasului', () => {
+  eq(clockFontKey('bebas'), 'bebas');
+  eq(clockFontKey('nu-exista'), '');
+  eq(clockFontKey(null), '');
+  // un context fals care ține minte fonturile folosite
+  const fonts = [];
+  const ctx = new Proxy({}, { get: (t, k) => (k in t ? t[k] : k === 'measureText' ? (s) => ({ width: 10 * String(s).length }) : () => {}), set: (t, k, v) => { if (k === 'font') fonts.push(v); t[k] = v; return true; } });
+  const o = { W: 300, H: 60, main: '00:01.000', probe: '00:00.000', total: '00:02.000', sec: 1, on: '#ffffff', bg: '#000000', line: '#333333', glow: false, own: true };
+  drawClock('stopwatch', ctx, { ...o, font: 'bebas' });
+  ok(fonts.some((f) => /italic 400 \d+px 'SM Bebas Neue'/.test(f)), 'Cronometru, cu Bebas Neue, rămâne înclinat');
+  fonts.length = 0;
+  drawClock('regular', ctx, { ...o, font: 'inter' });
+  ok(fonts.some((f) => /^400 \d+px Inter/.test(f)), 'Inter: grosimea ceasului');
+  fonts.length = 0;
+  drawClock('lcd', ctx, { ...o, font: 'bebas' });
+  ok(!fonts.some((f) => /Bebas/.test(f)), 'LCD (desenat) rămâne cum e');
+  fonts.length = 0;
+  drawClock('comic', ctx, { ...o, font: '' });
+  ok(fonts.some((f) => /'SM Bangers'/.test(f)), 'fără alegere: fontul ceasului');
+});

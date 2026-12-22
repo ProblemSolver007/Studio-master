@@ -980,7 +980,7 @@ test('Atelierul de teme (1.48): culorile simple, butoanele, colțurile, marginil
   assert.deepEqual(p.errors, []);
 });
 
-test('Ceasul (1.48, 1.51): 21 de tipuri în Setări; alegi unul, se vede în ceasul din Editor și Multitrack, rămâne; culoarea lui sau a temei', async (c) => {
+test('Ceasul (1.48, 1.51, 1.52): 45 de tipuri în Setări; alegi unul, se vede în ceasul din Editor și Multitrack, rămâne; culoarea lui sau a temei', async (c) => {
   const p = await c.open('ro');
   await c.load(p, makeWav(30, { sr: 8000, ch: 1, fn: () => [0] }), 'liniste.wav');
   const reds = () => p.evaluate(() => {
@@ -992,7 +992,7 @@ test('Ceasul (1.48, 1.51): 21 de tipuri în Setări; alegi unul, se vede în cea
   });
   assert.equal(await reds(), 0, 'cifrele LCD, în culoarea temei');
   await p.locator('[data-action="settings"]').click();
-  assert.equal(await p.locator('[data-role="clock-grid"] .clock-card').count(), 21);
+  assert.equal(await p.locator('[data-role="clock-grid"] .clock-card').count(), 45);
   assert.equal(await p.locator('[data-role="clock-lcd"]').getAttribute('aria-pressed'), 'true');
   await p.locator('[data-role="clock-led"]').click();
   assert.equal(await p.locator('[data-role="clock-led"]').getAttribute('aria-pressed'), 'true');
@@ -1070,7 +1070,7 @@ test('Bun venit (1.48, trei pași): tema din orice grupă, apoi ceasul și unda,
   assert.equal(await p.evaluate(() => document.documentElement.dataset.style), 'ndracula', 'se vede pe loc');
   await p.locator('[data-role="wl-next"]').click();
   assert.match(await p.locator('[data-role="wl-stepno"]').textContent(), /Pasul 2 din 3/);
-  assert.equal(await p.locator('[data-role="wl-clocks"] .clock-card').count(), 21);
+  assert.equal(await p.locator('[data-role="wl-clocks"] .clock-card').count(), 45);
   assert.equal(await p.locator('[data-role="wl-waves"] .clock-card').count(), 20);
   await p.locator('[data-role="wl-clock-nixie"]').click();
   await p.locator('[data-role="wl-wave-pills"]').click();
@@ -2268,13 +2268,16 @@ test('Înregistrarea se derulează lin, ca în Cool Edit Pro (1.51): fără fiș
     e.liveSecs = 3;
     await e.toggleRecord();
     await new Promise((res) => setTimeout(res, 4200));
-    const cv = document.querySelector('[data-role="rec-live"]');
-    const out = { has: !!cv, secs: e.liveSecs, frames: e.recFrames() };
+    const lv = e.liveView;
+    const head = e.recFrames();
+    const out = { has: !!lv, frames: head, x: lv ? (head - lv.start) / lv.fpp : -1, w: e.viewW, secs: lv ? (lv.fpp * e.viewW) / lv.sr : 0 };
     await e.stopRecording();
     return out;
   });
   assert.ok(r.has, 'unda înregistrării se vede');
   assert.ok(r.frames > 3.4 * 44100 * 0.8, 'a înregistrat peste 3 s: ' + r.frames);
+  assert.ok(Math.abs(r.secs - 3) < 0.01, 'fereastra rămâne de 3 s (nu se strânge): ' + r.secs);
+  assert.ok(r.x > r.w * 0.7 && r.x < r.w * 0.95, `capătul pe la 85 %: ${Math.round(r.x)} din ${r.w}`);
   // cu fișier deschis: înregistrare la mijloc, cu o vedere de 2 s
   await c.load(p, makeWav(20, { sr: 44100, ch: 2, freq: 330 }), 'f.wav');
   const q = await p.evaluate(async () => {
@@ -2533,6 +2536,84 @@ test('Temele dintr-un .zip (1.51.2): Atelierul de teme → Importă… ia arhiva
   await pick([zipOf([{ name: 'poza.txt', data: 'nimic' }, { name: 'package.json', data: '{"a":1}' }])]);
   await p.waitForFunction(() => /nicio temă Studio Master/.test(document.body.textContent));
   assert.equal((await savedThemes(p)).length, 4);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Înregistrarea nouă pe tot ecranul (1.52, varianta A): unda în zona undei, câte o bandă pe canal, dunga de sus și rigla; rotița schimbă secundele / mărimea; după Stop, aceeași imagine', async (c) => {
+  const p = await c.open('ro');
+  await p.evaluate(() => localStorage.setItem('studio-master.settings.v1', JSON.stringify({ welcomeDone: true, recFormatAsk: false, recFormat: { rate: 44100, channels: 2, bits: 24 } })));
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  await p.evaluate(() => window.app.editor.toggleRecord());
+  await p.waitForFunction(() => window.app.editor.liveView, null, { timeout: 8000 });
+  await p.waitForTimeout(1500);
+  // panoul gol dispare; zona undei (cu dunga de sus și rigla) ia tot locul
+  assert.equal(await p.locator('.view-ed .empty').isVisible(), false, 'fără panoul gol');
+  for (const sel of ['.view-ed .ed-main', '.view-ed .wave-canvas', '.view-ed .overview', '.view-ed .ed-ruler']) assert.ok(await p.locator(sel).first().isVisible(), sel);
+  const body = await p.locator('.view-ed .ed-body').boundingBox();
+  const wave = await p.locator('.view-ed .wave-canvas').boundingBox();
+  assert.ok(wave.width > body.width * 0.9 && wave.height > body.height * 0.55, `unda pe tot locul: ${Math.round(wave.width)}×${Math.round(wave.height)} din ${Math.round(body.width)}×${Math.round(body.height)}`);
+  assert.equal(await p.locator('[data-role="rec-live"]').count(), 0, 'nu mai e căsuța mică');
+  // stereo: unda se vede în ambele benzi (pixeli de culoarea undei sus și jos)
+  const lanes = await p.evaluate(() => {
+    const e = window.app.editor;
+    const cv = e.canvas;
+    const ctx = cv.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const x = Math.round(((e.recFrames() - e.liveView.start) / e.liveView.fpp) * dpr) - 12;
+    const col = (y0, y1) => { const d = ctx.getImageData(Math.max(0, x - 200), Math.round(y0 * cv.height), 200, Math.round((y1 - y0) * cv.height)).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 2] > 180 && d[i] > 120) n++; return n; };
+    return [col(0.05, 0.45), col(0.55, 0.95)];
+  });
+  assert.ok(lanes[0] > 20 && lanes[1] > 20, 'unda în ambele benzi: ' + lanes);
+  // rotița: pe riglă, câte secunde se văd; pe undă, mărimea undei
+  const secs0 = await p.evaluate(() => window.app.editor.liveSecs || 20);
+  const rb = await p.locator('.view-ed .ed-ruler').boundingBox();
+  await p.mouse.move(rb.x + rb.width / 2, rb.y + rb.height / 2);
+  await p.mouse.wheel(0, 300);
+  await p.waitForTimeout(100);
+  const secs1 = await p.evaluate(() => window.app.editor.liveSecs);
+  assert.ok(secs1 > secs0 * 1.5, `rotița în jos pe riglă: mai multe secunde (${secs0} → ${secs1})`);
+  await p.mouse.move(wave.x + wave.width / 2, wave.y + wave.height / 2);
+  await p.mouse.wheel(0, -200);
+  await p.waitForTimeout(100);
+  assert.ok((await p.evaluate(() => window.app.editor.vzoom)) > 1.4, 'rotița în sus pe undă: unda mai mare');
+  // Stop: fișierul se deschide în aceeași fereastră (nu sare la „tot fișierul”)
+  const lw = await p.evaluate(() => ({ ...window.app.editor.liveView }));
+  await p.evaluate(() => window.app.editor.stopRecording());
+  await p.waitForFunction(() => window.app.editor.buf);
+  const after = await p.evaluate(() => { const e = window.app.editor; return { fpp: e.fpp, scrollF: e.scrollF, len: e.buf.length, sr: e.buf.sampleRate }; });
+  assert.ok(Math.abs(after.fpp - lw.fpp) / lw.fpp < 0.01, `aceeași mărire: ${lw.fpp} → ${after.fpp}`);
+  assert.ok(Math.abs(after.scrollF - lw.start) <= lw.fpp, 'același început');
+  assert.ok(after.len < lw.fpp * (await p.evaluate(() => window.app.editor.viewW)), 'fișierul e mai scurt decât fereastra și tot nu s-a mărit');
+  assert.equal(await p.locator('.view-ed .empty').isVisible(), false);
+  assert.deepEqual(p.errors, []);
+}, { timeout: 60000 });
+
+test('Ceasurile noi (1.52): cele 24 de fonturi libere se încarcă la pornire; „Fontul cifrelor” se alege în Setări, se vede pe ceas și rămâne după repornire', async (c) => {
+  const p = await c.open('ro');
+  const missing = await p.evaluate(async () => {
+    await new Promise((res) => setTimeout(res, 1200));
+    const fams = [...document.styleSheets].flatMap((ss) => { try { return [...ss.cssRules]; } catch { return []; } }).filter((r) => r instanceof CSSFontFaceRule && /^"?SM /.test(r.style.getPropertyValue('font-family')));
+    return { n: fams.length, bad: fams.map((r) => [r.style.getPropertyValue('font-family').replace(/"/g, "'"), r.style.getPropertyValue('font-weight')]).filter(([f, w]) => !document.fonts.check(`${w} 40px ${f}`, '0123')).map(([f]) => f) };
+  });
+  assert.equal(missing.n, 24, 'cele 24 de fonturi');
+  assert.deepEqual(missing.bad, [], 'toate încărcate');
+  await p.locator('[data-action="settings"]').click();
+  await p.waitForSelector('[data-role="clock-font"]');
+  assert.equal(await p.locator('[data-role="clock-font"] option').count(), 28, 'al fiecărui ceas + 27 de fonturi');
+  await p.locator('[data-role="clock-stopwatch"]').click();
+  await p.locator('[data-role="clock-font"]').selectOption('bebas');
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.clockFont), 'bebas', 'se vede pe loc');
+  await p.locator('.modal-back .modal-foot .btn.primary').click();
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.clockFont), 'bebas', 'rămâne după repornire');
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.clock), 'stopwatch');
+  // înapoi la fontul fiecărui ceas
+  await p.locator('[data-action="settings"]').click();
+  await p.locator('[data-role="clock-font"]').selectOption('');
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.clockFont || ''), '');
+  await p.locator('.modal-back .modal-foot .btn.primary').click();
   assert.deepEqual(p.errors, []);
 });
 

@@ -6,7 +6,7 @@ import { _t, dec } from '../i18n.js';
 import { getSettings, setSettings } from '../settings.js';
 import { TIME_FORMATS, fmtTime, parseTimeFmt } from '../audio/timefmt.js';
 import { glowOff } from './playhead.js';
-import { drawClock, clockType } from './clocks.js';
+import { drawClock, clockType, loadClockFonts } from './clocks.js';
 import { toHex } from './theme.js';
 import { applyCeSizes, ceSplitter } from './cesizes.js';
 
@@ -335,6 +335,8 @@ export class TransportPanel {
     this.timerBox.appendChild(this.clockOv);
     this.placeForLayout();
     window.addEventListener('themechange', () => this.placeForLayout());
+    // 1.52: fonturile ceasurilor noi vin puțin după pornire; atunci ceasul se desenează din nou cu ele
+    loadClockFonts().then(() => this.drawTimer((this.last && this.last.time) || 0, true));
     new ResizeObserver(() => {
       this.drawTimer(this.last.time || 0, true);
       this.queueLayout();
@@ -471,6 +473,7 @@ export class TransportPanel {
       glow: false, // ca în poză: cifre curate, fără strălucire
       rec: !!rec,
       own: root.dataset.clockOwn !== 'theme',
+      font: root.dataset.clockFont || '',
     });
   }
 
@@ -584,6 +587,7 @@ export class TransportPanel {
         glow: !glowOff(),
         rec: !!rec,
         own: root.dataset.clockOwn !== 'theme',
+      font: root.dataset.clockFont || '',
       });
       return;
     }

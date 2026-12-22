@@ -228,6 +228,8 @@ export class EditorView {
       selection: () => (this.hasSel ? [this.selA, this.selB] : null),
       markers: () => this.markers.map((m) => m.pos),
       contentKey: () => `${this.bufVersion}`,
+      // înregistrare nouă (1.52): toată înregistrarea de până acum, fereastra care se vede și capătul
+      live: () => (!this.buf && this.rec && this.liveView ? { peaks: recorder.peaks, ...this.liveView, head: recorder.liveFrames(this.liveView.sr) } : null),
       drawContent: (ctx, w, hh) => {
         const fpp = this.buf.length / w;
         for (const pc of this.peaks) drawWaveform(ctx, pc, { x: 0, y: 2, w, h: hh - 4, startFrame: 0, framesPerPx: fpp, color: css('--wave'), clipColor: css('--clip-mark') });
@@ -362,9 +364,11 @@ export class EditorView {
 
   updateState() {
     const has = !!this.buf;
+    // 1.52: o înregistrare nouă (fără fișier) se vede în zona undei, pe tot ecranul, ca un fișier deschis
+    const live = !has && !!this.rec;
     if (this.app.clean) this.app.clean.sync(); // fila „Emisiune” (1.34): alt fișier sau sunet schimbat
-    this.main.style.display = has ? '' : 'none';
-    this.empty.style.display = has ? 'none' : 'flex';
+    this.main.style.display = has || live ? '' : 'none';
+    this.empty.style.display = has || live ? 'none' : 'flex';
     for (const el of this.needsAudio) el.disabled = !has;
     for (const el of this.needsSel) el.disabled = !this.hasSel;
     if (has) {
@@ -480,10 +484,16 @@ export class EditorView {
       onData: () => this.invalidate(),
     });
     this.app.meter.setInput(recorder.analysers);
+    if (!this.buf) {
+      // înregistrare nouă: zona undei apare (în locul panoului gol), cu numele fișierului în care se scrie
+      this.updateState();
+      const f = fmt || { rate: ctx.sampleRate, channels: 2 };
+      const chs = f.channels === 1 ? 'mono' : f.channels === 2 ? 'stereo' : f.channels + _t(' canale');
+      this.info.textContent = `${_t("Inregistrare-{0}", stamp)}.wav   ·   ${f.rate} Hz   ·   ${chs}`;
+    }
     this.updateTransport();
     this.draw();
-    if (!this.buf) this.drawRecordingOverlay();
-    else this.recLoop();
+    this.recLoop();
   }
 
   /** Câte cadre are înregistrarea de acum (pentru teste și pentru ceas). */
@@ -534,6 +544,8 @@ export class EditorView {
   async stopRecording() {
     const rec = this.rec;
     if (!rec) return;
+    const lw = this.liveView; // 1.52: fereastra înregistrării noi, ca fișierul să rămână în aceeași imagine
+    this.liveView = null;
     this.pausedPlay = null;
     const res = await recorder.stop();
     this.rec = null;
@@ -575,6 +587,13 @@ export class EditorView {
       if (!res.path) this.dirty = true; // în browser nu există fișier pe disc
       if (res.path) addRecent('recentAudio', res.path, name);
       this.updateState();
+      if (lw) {
+        // aceeași fereastră ca în timpul înregistrării (și dacă fișierul e mai scurt decât ea)
+        const k = piece.sampleRate / lw.sr;
+        d.keepFpp = lw.fpp * k;
+        this.fpp = clamp(lw.fpp * k, 0.05, this.maxFpp());
+        this.scrollF = Math.max(0, lw.start * k);
+      }
       this.app.updateTitle();
     } else {
       const [a, b] = rec.range;
@@ -602,7 +621,7 @@ export class EditorView {
 
   /** Cât timp se înregistrează într-un fișier deschis, unda se desenează la fiecare cadru al ecranului (1.51). */
   recLoop() {
-    if (!this.rec || !this.buf) return;
+    if (!this.rec) return;
     this.draw();
     requestAnimationFrame(() => this.recLoop());
   }
@@ -735,48 +754,77 @@ export class EditorView {
     if (x1 >= 0 && x1 <= w) ctx.fillRect(Math.round(x1), 0, 2, hgt);
   }
 
-  /** Înregistrare nouă (fără fișier deschis): unda se desenează pe loc sub ceas, ca în Cool Edit. */
-  drawLiveNew() {
-    if (!this.recCanvas) {
-      this.recCanvas = h('canvas', { class: 'rec-live', 'data-role': 'rec-live', title: _t('Rotița: cât timp se vede (5 secunde – 2 minute)') });
-      this.recCanvas.addEventListener(
-        'wheel',
-        (e) => {
-          e.preventDefault();
-          this.liveSecs = clamp((this.liveSecs || 20) * Math.pow(1.25, clamp(e.deltaY / 100, -3, 3)), 5, 120);
-        },
-        { passive: false },
-      );
-    }
-    if (!this.recCanvas.isConnected) this.emptyRec.after(this.recCanvas);
-    const W = Math.round(Math.min(1400, Math.max(300, this.empty.clientWidth - 80)));
-    const H = 220;
-    const ctx = fitCanvas(this.recCanvas, W, H);
-    ctx.fillStyle = css('--wave-bg');
-    ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = css('--grid');
-    ctx.fillRect(0, Math.round(H / 2), W, 1);
+  /**
+   * Înregistrare nouă, fără fișier deschis (1.52, varianta A aleasă de proprietar: „vreau să-mi apară unda ce o
+   * înregistrez pe tot ecranul, nu doar într-un cadran mic”): unda ocupă toată zona undei, ca la un fișier deschis —
+   * câte o bandă pe canal (S / D), rigla de timp, dunga de sus, scala —, într-o fereastră de lățime fixă care curge
+   * ca o bandă (liveWindow: capătul la 85 %, fără să se strângă). Rotița pe dunga de sus sau pe riglă: câte secunde se
+   * văd (5 s – 2 minute); pe undă: mărimea undei (ca la un fișier deschis). După Stop, fișierul rămâne în aceeași
+   * imagine (vezi stopRecording). Până la 1.51, unda stătea într-o căsuță de 220 px pe panoul gol.
+   */
+  drawLiveFull() {
+    const w = this.viewW;
+    const hgt = Math.max(60, this.waveWrap.clientHeight);
     const sr = getAudioContext().sampleRate;
     const head = recorder.liveFrames(sr);
-    // lățime fixă care se derulează (1.51); rotița pe ea o schimbă (5 s – 2 minute)
-    const { start, fpp } = liveWindow(head, sr, W, this.liveSecs || 20);
-    drawLivePeaks(ctx, recorder.peaks, { x0: -Math.round(start / fpp), fpp, w: W, y: 0, h: H, color: css('--wave') });
-    // linia înregistrării: roșie, dar la fel de vizibilă ca linia de redare (1.46)
-    drawPlayhead(ctx, Math.min(W - 3, Math.round((head - start) / fpp)), 0, H, '#ff4a3d');
-  }
-
-  /** Când nu e niciun fișier deschis: un panou mare cu timpul înregistrării. */
-  drawRecordingOverlay() {
-    if (!this.rec || this.buf) return;
-    const sr = getAudioContext().sampleRate;
-    this.empty.classList.add('recording');
-    this.emptyRec = this.emptyRec || h('div', { class: 'rec-overlay' });
-    if (!this.emptyRec.isConnected) this.empty.prepend(this.emptyRec);
-    this.emptyRec.textContent = _t("● Înregistrez  {0}", formatTime((recorder.frames || 0) / sr));
-    this.drawLiveNew();
-    requestAnimationFrame(() => (this.rec ? this.drawRecordingOverlay() : (this.empty.classList.remove('recording'), this.emptyRec.remove(), this.recCanvas && this.recCanvas.remove())));
+    const { start, fpp } = liveWindow(head, sr, w, this.liveSecs || 20);
+    this.liveView = { start, fpp, sr };
+    const ce = document.documentElement.dataset.layout === 'ce';
+    const rctx = fitCanvas(this.rulerCanvas, w, RULER_H);
+    drawRuler(rctx, w, RULER_H, start / sr, sr / fpp, { bg: css('--panel-2'), tick: css('--line-strong'), text: css('--text-muted'), line: css('--line'), flip: ce }, getSettings().timeFormat === 'bars' ? currentTempo() : null);
+    const ctx = fitCanvas(this.canvas, w, hgt);
+    ctx.fillStyle = css('--wave-bg');
+    ctx.fillRect(0, 0, w, hgt);
+    // câte benzi: cum va fi fișierul (formatul ales); unde se potrivește cu microfonul, fiecare canal are unda lui
+    const recCh = recorder.chPeaks ? recorder.chPeaks.length : 0;
+    const nch = Math.max(1, (this.rec.fmt && this.rec.fmt.channels) || recCh || 1);
+    const laneH = hgt / nch;
+    const x0 = -start / fpp;
+    for (let c = 0; c < nch; c++) {
+      const y = c * laneH;
+      const mid = y + laneH / 2;
+      ctx.fillStyle = css('--grid');
+      ctx.fillRect(0, Math.round(mid), w, 1);
+      ctx.fillStyle = css('--grid-soft');
+      ctx.fillRect(0, Math.round(mid - (laneH / 2 - 4) * 0.92 * 0.5), w, 1);
+      ctx.fillRect(0, Math.round(mid + (laneH / 2 - 4) * 0.92 * 0.5), w, 1);
+      const pk = recCh === nch ? recorder.chPeaks[c] : recorder.peaks;
+      drawLivePeaks(ctx, pk, { x0, fpp, w, y: y + 4, h: laneH - 8, color: css('--wave'), vzoom: this.vzoom });
+      if (!ce) this.drawAmpScale(ctx, y, laneH, nch > 1 ? 22 : 6);
+      else this.drawCeGrid(ctx, y, laneH, w);
+      if (c > 0) {
+        ctx.fillStyle = css('--line-strong');
+        ctx.fillRect(0, y, w, 1);
+      }
+      if (nch > 1) {
+        ctx.fillStyle = ce ? '#ffffff' : css('--text-muted');
+        ctx.font = ce ? "bold 11px Tahoma, Verdana, 'DejaVu Sans', sans-serif" : '600 10px Inter, system-ui, sans-serif';
+        ctx.fillText(nch === 2 ? (c === 0 ? _t('S|stânga') : _t('D|dreapta')).split('|')[0] : String(c + 1), 6, y + 14);
+      }
+    }
+    if (ce) this.drawAmpRuler(hgt, nch, laneH);
+    // eticheta: cât s-a înregistrat (mică, în colț; ceasul mare arată același timp)
+    const t = _t("● Înregistrez  {0}", formatTime(head / sr));
+    ctx.font = '700 13px Inter, system-ui, sans-serif';
+    // după scala de volum din stânga (în tema clasică scala e în dreapta, deci lângă S / D)
+    const bx = ce ? (nch > 1 ? 22 : 10) : nch > 1 ? 70 : 54;
+    const tw = ctx.measureText(t).width + 20;
+    ctx.fillStyle = 'rgba(40, 6, 4, 0.85)';
+    ctx.fillRect(bx, 6, tw, 24);
+    ctx.fillStyle = '#ff5a4f';
+    ctx.fillText(t, bx + 10, 23);
+    if (this.vzoom > 1) {
+      ctx.font = '600 11px Inter, system-ui, sans-serif';
+      ctx.fillStyle = css('--text-muted');
+      const z = _t("Zoom vertical ×{0}", +this.vzoom.toFixed(1));
+      ctx.fillText(z, w - ctx.measureText(z).width - 10, 16);
+    }
+    // linia înregistrării: roșie, la fel de vizibilă ca linia de redare
+    drawPlayhead(ctx, Math.min(w - 3, Math.round((head - start) / fpp)), 0, hgt, '#ff4a3d');
+    this.overview.draw();
     this.updateTransport();
   }
+
 
   // ---------------------------------------------------------------- încărcare
   // ---------------------------------------------------------------- fișierele deschise
@@ -1191,7 +1239,8 @@ export class EditorView {
   }
 
   draw() {
-    if (!this.buf || !this.root.isConnected) return this.updateTransport();
+    if (!this.root.isConnected) return this.updateTransport();
+    if (!this.buf) return this.rec ? this.drawLiveFull() : this.updateTransport();
     this.followRecording();
     this.updateHScroll();
     const w = this.viewW;
@@ -1318,7 +1367,8 @@ export class EditorView {
   // ---------------------------------------------------------------- zoom și vedere
   /** Cât de departe se poate da zoom out: tot fișierul pe lățimea ferestrei, nu mai mult. */
   maxFpp() {
-    return this.buf ? Math.max(0.05, this.buf.length / Math.max(50, this.viewW)) : 1;
+    // keepFpp (1.52): o înregistrare nouă, mai scurtă decât fereastra în care s-a văzut, rămâne în fereastra aceea
+    return this.buf ? Math.max(0.05, this.buf.length / Math.max(50, this.viewW), (this.doc && this.doc.keepFpp) || 0) : 1;
   }
 
   fit() {
@@ -1374,8 +1424,17 @@ export class EditorView {
    * sau rotița în lateral = derulare stânga-dreapta.
    */
   onWheel(e) {
-    if (!this.buf || !this.root.contains(e.target)) return;
-    if (!e.target.closest('.ed-main')) return;
+    if (!this.root.contains(e.target) || !e.target.closest('.ed-main')) return;
+    if (!this.buf) {
+      // înregistrare nouă (1.52): pe undă, mărimea undei; pe dunga de sus / riglă, câte secunde se văd (5 s – 2 min)
+      if (!this.rec) return;
+      e.preventDefault();
+      const st = clamp(-e.deltaY / 100, -3, 3);
+      const onTop = !!e.target.closest('.overview, .ed-ruler');
+      if (!onTop && ((getSettings().wheelWave || 'amp') === 'amp') !== !!e.ctrlKey) this.vzoomBy(Math.pow(1.25, st));
+      else this.liveSecs = clamp((this.liveSecs || 20) * Math.pow(1.25, -st), 5, 120);
+      return;
+    }
     e.preventDefault();
     const horizontal = !e.ctrlKey && (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY));
     if (horizontal) {

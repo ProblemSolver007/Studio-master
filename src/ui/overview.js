@@ -6,6 +6,7 @@
 
 import { h, fitCanvas, css } from './dom.js';
 import { _t } from '../i18n.js';
+import { drawLivePeaks } from './livewave.js';
 
 const EDGE = 6;
 
@@ -48,6 +49,8 @@ export class Overview {
 
   draw() {
     if (!this.root.isConnected) return;
+    const live = this.o.live ? this.o.live() : null;
+    if (live) return this.drawLive(live);
     if (document.documentElement.dataset.layout === 'ce') return this.drawBar();
     const w = this.w;
     const H = this.height;
@@ -143,6 +146,34 @@ export class Overview {
     }
     ctx.fillStyle = css('--playhead');
     ctx.fillRect(Math.round(this.toX(this.o.cursor())), 0, 2, H);
+  }
+
+  /**
+   * Înregistrare nouă (1.52): toată înregistrarea de până acum pe lățimea dungii (cel puțin cât fereastra care se
+   * vede), chenarul ferestrei și capătul roșu. În tema „Studio clasic”, ca dunga obișnuită: verde pe ce se vede.
+   */
+  drawLive(L) {
+    const w = this.w;
+    const ce = document.documentElement.dataset.layout === 'ce';
+    const H = ce ? Math.max(10, this.root.clientHeight || 18) : this.height;
+    const ctx = fitCanvas(this.canvas, w, H);
+    ctx.fillStyle = css('--wave-bg');
+    ctx.fillRect(0, 0, w, H);
+    const end = Math.max(L.head, L.start + w * L.fpp, 1);
+    const k = w / end;
+    const x0 = Math.round(L.start * k);
+    const x1 = Math.round((L.start + w * L.fpp) * k);
+    if (ce) {
+      ctx.fillStyle = css('--overview-box');
+      ctx.fillRect(x0, 1, Math.max(3, x1 - x0), H - 2);
+    } else {
+      drawLivePeaks(ctx, L.peaks, { x0: 0, fpp: end / w, w, y: 2, h: H - 4, color: css('--wave') });
+      ctx.strokeStyle = css('--overview-box');
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x0 + 0.75, 0.75, Math.max(3, x1 - x0) - 1.5, H - 1.5);
+    }
+    ctx.fillStyle = '#ff4a3d';
+    ctx.fillRect(Math.min(w - 2, Math.round(L.head * k)), 0, 2, H);
   }
 
   pos(e) {
