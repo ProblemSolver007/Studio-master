@@ -38,6 +38,18 @@ test('conturul: închis la o linie deschisă (galben, portocaliu), deschis la o 
   ok(/^rgba\(255, 255, 255/.test(playheadOutline('#7a1f00')), 'roșu închis');
 });
 test('linia: contur de 5 px, linia de 3 px cu lumină, capul sus', () => {
+  // 1.51.1: lumina e o imagine mică pregătită o dată (cu shadowBlur), apoi doar întinsă pe înălțime
+  const made = [];
+  try {
+  globalThis.document = {
+    documentElement: { dataset: {} },
+    createElement: () => {
+      const sc = fakeCtx();
+      const cv = { width: 0, height: 0, getContext: () => sc, sc };
+      made.push(cv);
+      return cv;
+    },
+  };
   const ctx = fakeCtx();
   drawPlayhead(ctx, 100.4, 0, 200, '#ffd84a');
   const rects = ctx.log.filter((x) => x.op === 'fillRect');
@@ -46,19 +58,44 @@ test('linia: contur de 5 px, linia de 3 px cu lumină, capul sus', () => {
   eq(rects[0].a, [98, 0, 5, 200]);
   ok(/^rgba\(0, 0, 0/.test(rects[0].fill));
   eq(rects[0].blur, 0);
-  // linia colorată, cu lumină, de două ori
-  for (const r of rects.slice(1, 3)) {
-    eq(r.a, [99, 0, 3, 200]);
-    eq(r.fill, '#ffd84a');
+  // linia colorată, o dată, fără estompare pe undă (estomparea la fiecare desen făcea selecția sacadată)
+  eq(rects[1].a, [99, 0, 3, 200]);
+  eq(rects[1].fill, '#ffd84a');
+  ok(rects.every((r) => r.blur === 0), 'nicio estompare pe pânza undei');
+  // lumina: imaginea pregătită, pusă în jurul liniei, pe toată înălțimea
+  eq(made.length, 1);
+  const img = ctx.log.find((x) => x.op === 'drawImage');
+  ok(img, 'lumina e desenată');
+  ok(img.a[0] === made[0], 'imaginea pregătită');
+  eq(img.a.slice(1), [99 - PLAYHEAD_GLOW * 2, 0, PLAYHEAD_W + PLAYHEAD_GLOW * 4, 200]);
+  // în imagine: linia de două ori cu lumină (ca înainte), mai înaltă decât imaginea (fiecare rând = mijlocul liniei)
+  const sr = made[0].sc.log.filter((x) => x.op === 'fillRect');
+  eq(sr.length, 2);
+  for (const r of sr) {
     eq(r.blur, PLAYHEAD_GLOW);
     eq(r.shadow, '#ffd84a');
+    eq(r.a[2], PLAYHEAD_W);
+    ok(r.a[1] < 0 && r.a[1] + r.a[3] > made[0].height, 'trece de marginile imaginii');
   }
+  // aceeași culoare: aceeași imagine; altă culoare: alta
+  drawPlayhead(fakeCtx(), 50, 0, 100, '#ffd84a');
+  eq(made.length, 1);
+  drawPlayhead(fakeCtx(), 50, 0, 100, '#d97706');
+  eq(made.length, 2);
+  // temele fără strălucire: fără lumină
+  globalThis.document.documentElement.dataset.glow = 'off';
+  const c2 = fakeCtx();
+  drawPlayhead(c2, 50, 0, 100, '#ffd84a');
+  ok(!c2.log.some((x) => x.op === 'drawImage'), 'fără lumină');
   ok(PLAYHEAD_GLOW >= 8, 'lumina se vede');
   // capul: un triunghi umplut și conturat, fără lumină
   const fill = ctx.log.find((x) => x.op === 'fill');
   ok(fill && fill.blur === 0, 'capul fără lumină');
   ok(ctx.log.some((x) => x.op === 'stroke'));
   ok(ctx.log.some((x) => x.op === 'save') && ctx.log.some((x) => x.op === 'restore'), 'nu strică setările pânzei');
+  } finally {
+    delete globalThis.document; // celelalte teste rulează fără „document”
+  }
 });
 test('capul de pe riglă: triunghi mare în josul riglei', () => {
   const ctx = fakeCtx();

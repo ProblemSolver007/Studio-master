@@ -1754,12 +1754,29 @@ body {
   inset: 0;
 }
 
-/* panourile: „sticlă” care lasă fundalul să se vadă discret */
+/* panourile: „sticlă” care lasă fundalul să se vadă discret.
+   1.51.1: estomparea stă pe un strat separat, în spatele panoului (::before), nu pe panou. Pusă pe panou, Chromium
+   refăcea estomparea fundalului la fiecare schimbare din panou (ceasul, căsuțele cu timpul, butoanele) — la selecția
+   trasă cu mouse-ul, de câte ori se mișca mouse-ul: 30+ ms pe cadru, „foarte sacadat”. Stratul gol nu se schimbă. */
 .toolbar,
 .transport-panel,
 .meters,
 .statusbar,
 .tabs {
+  position: relative;
+  z-index: 0;
+}
+.toolbar::before,
+.transport-panel::before,
+.meters::before,
+.statusbar::before,
+.tabs::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
   backdrop-filter: blur(var(--glass-blur)) saturate(1.15);
 }
 
@@ -8406,7 +8423,11 @@ body.help-mode .tooltip {
 :root[data-clean] .org-panel,
 :root[data-clean] .meters,
 :root[data-clean] .statusbar,
-:root[data-clean] .modal {
+:root[data-clean] .modal,
+:root[data-clean] .toolbar::before,
+:root[data-clean] .transport-panel::before,
+:root[data-clean] .meters::before,
+:root[data-clean] .statusbar::before {
   backdrop-filter: none !important;
 }
 .clean-waves {

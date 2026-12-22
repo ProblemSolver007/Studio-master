@@ -2451,4 +2451,45 @@ test('Ceasul în tema „Studio clasic” (1.51): pornește „Obișnuit”, dar
   assert.deepEqual(p.errors, []);
 });
 
+test('Selecția trasă cu mouse-ul nu mai e sacadată (1.51.1): sticla panourilor stă pe un strat separat, linia de redare fără estompare la fiecare desen', async (c) => {
+  const p = await c.open('ro');
+  await c.load(p, makeWav(20, { sr: 8000, ch: 2, fn: () => [0, 0] }), 'liniste.wav');
+  // tema implicită are sticlă: estomparea e pe ::before, nu pe panoul care se schimbă (ceasul, căsuțele, butoanele)
+  const glass = await p.evaluate(() => ['.view-ed .toolbar', '.view-ed .transport-panel', '.meters', '.statusbar', '.tabs'].map((sel) => {
+    const el = document.querySelector(sel);
+    return [sel, getComputedStyle(el).backdropFilter, getComputedStyle(el, '::before').backdropFilter];
+  }));
+  for (const [sel, on, before] of glass) {
+    assert.equal(on, 'none', `${sel}: fără estompare pe panou`);
+    assert.ok(/blur/.test(before), `${sel}: estomparea e pe stratul din spate (${before})`);
+  }
+  // la desen, pe undă nu se mai folosește shadowBlur (linia de redare: lumina e o imagine pregătită o dată)
+  const blurs = await p.evaluate(() => {
+    const ed = window.app.editor;
+    const ctx = ed.canvas.getContext('2d');
+    let n = 0;
+    const proto = Object.getPrototypeOf(ctx);
+    const d = Object.getOwnPropertyDescriptor(proto, 'shadowBlur');
+    Object.defineProperty(ctx, 'shadowBlur', { configurable: true, get() { return d.get.call(this); }, set(v) { if (v > 0) n++; d.set.call(this, v); } });
+    const sr = ed.buf.sampleRate;
+    for (let i = 0; i < 10; i++) ed.setSelection(2 * sr, (3 + i) * sr);
+    delete ctx.shadowBlur;
+    return n;
+  });
+  assert.equal(blurs, 0, 'nicio estompare pe undă la tragerea selecției');
+  // lumina liniei se vede (pixelii de lângă linie sunt mai luminoși decât fundalul de mai departe)
+  const glow = await p.evaluate(() => {
+    const ed = window.app.editor;
+    ed.setCursor(ed.buf.sampleRate * 10);
+    const ctx = ed.canvas.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    const x = Math.round(((ed.cursor - ed.scrollF) / ed.fpp) * dpr);
+    const y = Math.round(ed.canvas.height * 0.3);
+    const px = (dx) => { const d = ctx.getImageData(x + dx, y, 1, 1).data; return d[0] + d[1] + d[2]; };
+    return [px(-8), px(-40)];
+  });
+  assert.ok(glow[0] > glow[1] + 30, `lumina din jurul liniei: ${glow}`);
+  assert.deepEqual(p.errors, []);
+});
+
 run();
