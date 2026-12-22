@@ -2,6 +2,7 @@
 
 import { h, btn, icon, modal, toast, menuIsOpen, initTooltips, fitCanvas, css as cssVar } from './ui/dom.js';
 import { CLOCK_TYPES, CLOCK_FONTS, drawClock, clockType, loadClockFonts } from './ui/clocks.js';
+import { BTN_PACKS, btnPackKey, btnPackPreview } from './ui/btnpacks.js';
 import { WAVE_STYLES, WAVE_STYLE_INFO, waveStyleKey, drawWaveSample } from './ui/wavestyles.js';
 import { applyTheme, ACCENTS, BACKGROUNDS, CLASSIC_VARIANTS, MODERN_THEMES, STYLE_THEMES, STYLE_GROUPS, modernTone, themeThumb, PLAIN_COLORS, shrinkPhoto, toHex, cleanWavesOf, shownClock, pickClock } from './ui/theme.js';
 import { applyToolbarStyle, customizeToolbar } from './ui/toolbar.js';
@@ -44,7 +45,7 @@ import { Updater, updateSettings, updateAvailable } from './ui/updater.js';
 import { themeWorkshop } from './ui/themeworkshop.js';
 import { _t, lang, LANGS } from './i18n.js';
 
-const VERSION = '1.52.0';
+const VERSION = '1.53.0';
 
 class App {
   constructor() {
@@ -1135,6 +1136,42 @@ class App {
       h('div', { class: 'field' }, h('span', {}, _t('Poza ta')), h('span', { class: 'photo-row' }, photoInfo, pick, file)),
       h('label', { class: 'field' }, h('span', {}, _t('Cât de vizibil e fundalul')), strength),
     ];
+    // 1.53: butoanele — pachetul (miniaturi), pachetul butoanelor de redare, mărimea, culorile, textul
+    const bpCards = [];
+    const paintBp = () => {
+      for (const c of bpCards) {
+        const on = btnPackKey(draft.btnPack) === c.k;
+        c.el.classList.toggle('on', on);
+        c.el.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+    };
+    const bpGrid = h(
+      'div',
+      { class: 'bp-grid', 'data-role': 'btn-pack-grid' },
+      ...Object.entries(BTN_PACKS).map(([k, P]) => {
+        const el = h('button', { type: 'button', class: 'bp-card', 'data-role': `btn-pack-${k}`, 'aria-pressed': 'false' }, btnPackPreview(k), h('span', { class: 'bp-name' }, P.name), h('span', { class: 'bp-sub' }, P.sub));
+        el.addEventListener('click', () => {
+          draft.btnPack = k === 'default' ? null : k;
+          preview();
+          paintBp();
+        });
+        bpCards.push({ k, el });
+        return el;
+      }),
+    );
+    const sel = (role, cur, opts, onChange) => {
+      const el = h('select', { class: 'input', 'data-role': role }, ...opts.map(([v, t]) => h('option', { value: v, selected: (cur || '') === v || null }, t)));
+      el.addEventListener('change', () => {
+        onChange(el.value);
+        preview();
+      });
+      return el;
+    };
+    const bpTpSel = sel('btn-pack-tp', draft.btnPackTp, [['', _t('La fel ca bara de sus')], ...Object.entries(BTN_PACKS).map(([k, P]) => [k, P.name])], (v) => (draft.btnPackTp = v || null));
+    const bpSizeSel = sel('btn-size', draft.btnSize === 'small' || draft.btnSize === 'large' ? draft.btnSize : '', [['small', _t('Mici')], ['', _t('Normale')], ['large', _t('Mari')]], (v) => (draft.btnSize = v || null));
+    const bpColorSel = sel('btn-colors', draft.btnColors === 'theme' ? 'theme' : '', [['', _t('Ale pachetului')], ['theme', _t('Ale temei')]], (v) => (draft.btnColors = v || null));
+    const bpLabelSel = sel('btn-labels', draft.btnLabels === 'off' ? 'off' : '', [['', _t('Cu text')], ['off', _t('Doar pictogramele')]], (v) => (draft.btnLabels = v || null));
+    paintBp();
     paintCards();
     syncRows();
     requestAnimationFrame(() => {
@@ -1153,6 +1190,13 @@ class App {
       h('div', { class: 'tg-tools' }, h('h4', { class: 'tg-title' }, _t('Felul undei'))),
       waveGrid,
       waveNote,
+      h('div', { class: 'tg-tools' }, h('h4', { class: 'tg-title' }, _t('Butoanele'))),
+      bpGrid,
+      h('label', { class: 'field' }, h('span', {}, _t('Butoanele de redare')), bpTpSel),
+      h('label', { class: 'field' }, h('span', {}, _t('Mărimea butoanelor')), bpSizeSel),
+      h('label', { class: 'field' }, h('span', {}, _t('Culorile butoanelor')), bpColorSel),
+      h('label', { class: 'field' }, h('span', {}, _t('Textul de pe butoane')), bpLabelSel),
+      h('p', { class: 'muted small' }, _t('Toate pachetele sunt desenate de noi; „în stilul …” spune doar ce amintesc. „Doar pictogramele” scoate textul de pe butoanele din bara de sus (îl vezi când ții mouse-ul pe ele).')),
       accentRow,
       bgRows[0],
       plainRow,

@@ -11,6 +11,12 @@
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
+    <!-- 1.53: filtrul pentru pachetul de butoane „Schiță” (linii ușor tremurate, ca desenate de mână) -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true" focusable="false">
+      <filter id="sm-sketch"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="1" seed="4" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="1.7" xChannelSelector="R" yChannelSelector="G" /></filter>
+      <!-- 1.53: „Pixeli”: iconița în pătrățele de 2 px -->
+      <filter id="sm-pixel" x="0" y="0"><feFlood x="1" y="1" height="1" width="1" /><feComposite width="2" height="2" /><feTile result="a" /><feComposite in="SourceGraphic" in2="a" operator="in" /><feMorphology operator="dilate" radius="1" /></filter>
+    </svg>
     <script src="bundle.js"></script>
   </body>
 </html>

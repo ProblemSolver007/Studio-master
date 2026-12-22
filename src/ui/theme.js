@@ -4,6 +4,7 @@
 import { getSettings } from '../settings.js';
 import { _t } from '../i18n.js';
 import { clockType, clockFontKey } from './clocks.js';
+import { applyBtnLook } from './btnpacks.js';
 import { WAVE_STYLES } from '../audio/peaks.js';
 
 export const ACCENTS = {
@@ -1247,6 +1248,7 @@ export function applyTheme(override = null) {
 }
 
 function applyThemeInner(s) {
+  applyBtnLook(s); // 1.53: pachetul de butoane, mărimea, culorile, textul
   // 1.48: ceasul (tipul și culoarea: implicit a lui), pentru orice temă; ceasul îl citește de pe <html>
   document.documentElement.dataset.clock = clockType(s.clock);
   document.documentElement.dataset.clockOwn = s.clockOwn === false ? 'theme' : 'own';

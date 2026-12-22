@@ -9098,3 +9098,1277 @@ body.help-mode .tooltip {
   color: #d8dde2;
   border-color: rgba(255, 255, 255, 0.35);
 }
+
+/* ---------------------------------------------------------------- 1.53: pachetele de butoane (desenate de noi; „în stilul …” e doar o amintire)
+   Setări → Aspect → Butoanele. <html data-btnpack> = bara de sus, <html data-btnpacktp> = butoanele de redare (de obicei
+   același), .bp-prev[data-btnpack] = miniaturile din Setări. data-btncolors='theme' = culorile temei, nu ale pachetului;
+   data-btnsize = small | large; data-btnlabels='off' = doar pictogramele. Le pune applyBtnLook (src/ui/btnpacks.js). */
+:root[data-btnpack='thin'] .toolbar .ico svg,
+:root[data-btnpacktp='thin'] .tp-group .ico svg,
+.bp-prev[data-btnpack='thin'] .ico svg {
+  stroke-width: 1.2;
+}
+:root[data-btnpack='bold'] .toolbar .ico svg,
+:root[data-btnpacktp='bold'] .tp-group .ico svg,
+.bp-prev[data-btnpack='bold'] .ico svg {
+  stroke-width: 2.7;
+}
+:root[data-btnpack='filled'] .toolbar .ico svg :is(path, circle, rect, polygon, ellipse):not([fill]),
+:root[data-btnpacktp='filled'] .tp-group .ico svg :is(path, circle, rect, polygon, ellipse):not([fill]),
+.bp-prev[data-btnpack='filled'] .ico svg :is(path, circle, rect, polygon, ellipse):not([fill]) {
+  fill: currentColor;
+  fill-opacity: 0.32;
+}
+:root[data-btnpack='filled'] .toolbar .ico svg,
+:root[data-btnpacktp='filled'] .tp-group .ico svg,
+.bp-prev[data-btnpack='filled'] .ico svg {
+  stroke-width: 2.1;
+}
+:root[data-btnpack='duo'] .toolbar .ico svg :is(path, circle, rect, polygon, ellipse):not([fill]),
+:root[data-btnpacktp='duo'] .tp-group .ico svg :is(path, circle, rect, polygon, ellipse):not([fill]),
+.bp-prev[data-btnpack='duo'] .ico svg :is(path, circle, rect, polygon, ellipse):not([fill]) {
+  fill: var(--accent);
+  fill-opacity: 0.3;
+}
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-folder,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-import,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-file,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-files,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-recent,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-folder,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-import,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-file,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-files,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-recent,
+.bp-prev[data-btnpack='color'] .ico-folder,
+.bp-prev[data-btnpack='color'] .ico-import,
+.bp-prev[data-btnpack='color'] .ico-file,
+.bp-prev[data-btnpack='color'] .ico-files,
+.bp-prev[data-btnpack='color'] .ico-recent {
+  color: #e0a526;
+}
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-save,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-saveas,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-export,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-send,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-layers,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-wave,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-help,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-save,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-saveas,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-export,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-send,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-layers,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-wave,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-help,
+.bp-prev[data-btnpack='color'] .ico-save,
+.bp-prev[data-btnpack='color'] .ico-saveas,
+.bp-prev[data-btnpack='color'] .ico-export,
+.bp-prev[data-btnpack='color'] .ico-send,
+.bp-prev[data-btnpack='color'] .ico-layers,
+.bp-prev[data-btnpack='color'] .ico-wave,
+.bp-prev[data-btnpack='color'] .ico-help {
+  color: #2f7fd8;
+}
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-undo,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-redo,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-settings,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-sliders,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-headphones,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-sidebar,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-back,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-chevron,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-down,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-x,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-undo,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-redo,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-settings,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-sliders,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-headphones,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-sidebar,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-back,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-chevron,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-down,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-x,
+.bp-prev[data-btnpack='color'] .ico-undo,
+.bp-prev[data-btnpack='color'] .ico-redo,
+.bp-prev[data-btnpack='color'] .ico-settings,
+.bp-prev[data-btnpack='color'] .ico-sliders,
+.bp-prev[data-btnpack='color'] .ico-headphones,
+.bp-prev[data-btnpack='color'] .ico-sidebar,
+.bp-prev[data-btnpack='color'] .ico-back,
+.bp-prev[data-btnpack='color'] .ico-chevron,
+.bp-prev[data-btnpack='color'] .ico-down,
+.bp-prev[data-btnpack='color'] .ico-x {
+  color: #6b7a8f;
+}
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-cut,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-trash,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-split,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-cut,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-trash,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-split,
+.bp-prev[data-btnpack='color'] .ico-cut,
+.bp-prev[data-btnpack='color'] .ico-trash,
+.bp-prev[data-btnpack='color'] .ico-split {
+  color: #d94a4a;
+}
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-copy,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-paste,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-clipboards,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-mixpaste,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-update,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-plus,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-copy,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-paste,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-clipboards,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-mixpaste,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-update,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-plus,
+.bp-prev[data-btnpack='color'] .ico-copy,
+.bp-prev[data-btnpack='color'] .ico-paste,
+.bp-prev[data-btnpack='color'] .ico-clipboards,
+.bp-prev[data-btnpack='color'] .ico-mixpaste,
+.bp-prev[data-btnpack='color'] .ico-update,
+.bp-prev[data-btnpack='color'] .ico-plus {
+  color: #2ea36a;
+}
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-selectall,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-fx,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-generate,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-spectrum,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-freq,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-stats,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-metronome,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-film,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-midi,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-selectall,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-fx,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-generate,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-spectrum,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-freq,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-stats,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-metronome,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-film,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-midi,
+.bp-prev[data-btnpack='color'] .ico-selectall,
+.bp-prev[data-btnpack='color'] .ico-fx,
+.bp-prev[data-btnpack='color'] .ico-generate,
+.bp-prev[data-btnpack='color'] .ico-spectrum,
+.bp-prev[data-btnpack='color'] .ico-freq,
+.bp-prev[data-btnpack='color'] .ico-stats,
+.bp-prev[data-btnpack='color'] .ico-metronome,
+.bp-prev[data-btnpack='color'] .ico-film,
+.bp-prev[data-btnpack='color'] .ico-midi {
+  color: #8e6bd6;
+}
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-amp,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-normalize,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-fadein,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-fadeout,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-silence,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-trim,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-zero,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-envvol,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-envpan,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-envedit,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-alert,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-volume,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-amp,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-normalize,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-fadein,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-fadeout,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-silence,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-trim,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-zero,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-envvol,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-envpan,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-envedit,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-alert,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-volume,
+.bp-prev[data-btnpack='color'] .ico-amp,
+.bp-prev[data-btnpack='color'] .ico-normalize,
+.bp-prev[data-btnpack='color'] .ico-fadein,
+.bp-prev[data-btnpack='color'] .ico-fadeout,
+.bp-prev[data-btnpack='color'] .ico-silence,
+.bp-prev[data-btnpack='color'] .ico-trim,
+.bp-prev[data-btnpack='color'] .ico-zero,
+.bp-prev[data-btnpack='color'] .ico-envvol,
+.bp-prev[data-btnpack='color'] .ico-envpan,
+.bp-prev[data-btnpack='color'] .ico-envedit,
+.bp-prev[data-btnpack='color'] .ico-alert,
+.bp-prev[data-btnpack='color'] .ico-volume {
+  color: #e67e22;
+}
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-zoomin,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-zoomout,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-zoomsel,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-fit,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-vzoomin,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-vzoomout,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-zoomin,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-zoomout,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-zoomsel,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-fit,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-vzoomin,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-vzoomout,
+.bp-prev[data-btnpack='color'] .ico-zoomin,
+.bp-prev[data-btnpack='color'] .ico-zoomout,
+.bp-prev[data-btnpack='color'] .ico-zoomsel,
+.bp-prev[data-btnpack='color'] .ico-fit,
+.bp-prev[data-btnpack='color'] .ico-vzoomin,
+.bp-prev[data-btnpack='color'] .ico-vzoomout {
+  color: #16a3b8;
+}
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-marker,
+:root[data-btnpack='color']:not([data-btncolors='theme']) .toolbar .ico-star,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-marker,
+:root[data-btnpacktp='color']:not([data-btncolors='theme']) .tp-group .ico-star,
+.bp-prev[data-btnpack='color'] .ico-marker,
+.bp-prev[data-btnpack='color'] .ico-star {
+  color: #d6a10b;
+}
+:root[data-btnpack='color'] .toolbar .ico svg,
+:root[data-btnpacktp='color'] .tp-group .ico svg,
+.bp-prev[data-btnpack='color'] .ico svg {
+  stroke-width: 2;
+}
+:root[data-btnpack='bevel'] .toolbar .btn,
+:root[data-btnpacktp='bevel'] .tp-group .btn,
+.bp-prev[data-btnpack='bevel'] .btn {
+  background: linear-gradient(#e4e1da, #cfcbc2);
+  color: #111111;
+  border-radius: 0;
+  border: 1px solid;
+  border-color: #ffffff #6d6a63 #6d6a63 #ffffff;
+  box-shadow: inset -1px -1px 0 #a39f97, inset 1px 1px 0 #f4f2ec;
+}
+:root[data-btnpack='bevel'] .toolbar :is(.btn:active:not(:disabled), .btn.on),
+:root[data-btnpacktp='bevel'] .tp-group :is(.btn:active:not(:disabled), .btn.on),
+.bp-prev[data-btnpack='bevel'] :is(.btn:active:not(:disabled), .btn.on) {
+  border-color: #6d6a63 #ffffff #ffffff #6d6a63;
+  box-shadow: inset 1px 1px 0 #a39f97;
+  background: #c9c5bc;
+}
+:root[data-btnpack='bevel'] .toolbar .btn .btn-label,
+:root[data-btnpacktp='bevel'] .tp-group .btn .btn-label,
+.bp-prev[data-btnpack='bevel'] .btn .btn-label {
+  color: #111111;
+}
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-folder,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-import,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-file,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-files,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-recent,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-folder,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-import,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-file,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-files,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-recent,
+.bp-prev[data-btnpack='bevel'] .ico-folder,
+.bp-prev[data-btnpack='bevel'] .ico-import,
+.bp-prev[data-btnpack='bevel'] .ico-file,
+.bp-prev[data-btnpack='bevel'] .ico-files,
+.bp-prev[data-btnpack='bevel'] .ico-recent {
+  color: #e0a526;
+}
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-save,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-saveas,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-export,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-send,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-layers,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-wave,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-help,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-save,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-saveas,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-export,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-send,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-layers,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-wave,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-help,
+.bp-prev[data-btnpack='bevel'] .ico-save,
+.bp-prev[data-btnpack='bevel'] .ico-saveas,
+.bp-prev[data-btnpack='bevel'] .ico-export,
+.bp-prev[data-btnpack='bevel'] .ico-send,
+.bp-prev[data-btnpack='bevel'] .ico-layers,
+.bp-prev[data-btnpack='bevel'] .ico-wave,
+.bp-prev[data-btnpack='bevel'] .ico-help {
+  color: #2f7fd8;
+}
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-undo,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-redo,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-settings,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-sliders,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-headphones,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-sidebar,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-back,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-chevron,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-down,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-x,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-undo,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-redo,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-settings,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-sliders,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-headphones,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-sidebar,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-back,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-chevron,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-down,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-x,
+.bp-prev[data-btnpack='bevel'] .ico-undo,
+.bp-prev[data-btnpack='bevel'] .ico-redo,
+.bp-prev[data-btnpack='bevel'] .ico-settings,
+.bp-prev[data-btnpack='bevel'] .ico-sliders,
+.bp-prev[data-btnpack='bevel'] .ico-headphones,
+.bp-prev[data-btnpack='bevel'] .ico-sidebar,
+.bp-prev[data-btnpack='bevel'] .ico-back,
+.bp-prev[data-btnpack='bevel'] .ico-chevron,
+.bp-prev[data-btnpack='bevel'] .ico-down,
+.bp-prev[data-btnpack='bevel'] .ico-x {
+  color: #6b7a8f;
+}
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-cut,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-trash,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-split,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-cut,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-trash,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-split,
+.bp-prev[data-btnpack='bevel'] .ico-cut,
+.bp-prev[data-btnpack='bevel'] .ico-trash,
+.bp-prev[data-btnpack='bevel'] .ico-split {
+  color: #d94a4a;
+}
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-copy,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-paste,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-clipboards,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-mixpaste,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-update,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-plus,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-copy,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-paste,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-clipboards,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-mixpaste,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-update,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-plus,
+.bp-prev[data-btnpack='bevel'] .ico-copy,
+.bp-prev[data-btnpack='bevel'] .ico-paste,
+.bp-prev[data-btnpack='bevel'] .ico-clipboards,
+.bp-prev[data-btnpack='bevel'] .ico-mixpaste,
+.bp-prev[data-btnpack='bevel'] .ico-update,
+.bp-prev[data-btnpack='bevel'] .ico-plus {
+  color: #2ea36a;
+}
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-selectall,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-fx,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-generate,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-spectrum,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-freq,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-stats,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-metronome,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-film,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-midi,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-selectall,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-fx,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-generate,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-spectrum,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-freq,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-stats,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-metronome,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-film,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-midi,
+.bp-prev[data-btnpack='bevel'] .ico-selectall,
+.bp-prev[data-btnpack='bevel'] .ico-fx,
+.bp-prev[data-btnpack='bevel'] .ico-generate,
+.bp-prev[data-btnpack='bevel'] .ico-spectrum,
+.bp-prev[data-btnpack='bevel'] .ico-freq,
+.bp-prev[data-btnpack='bevel'] .ico-stats,
+.bp-prev[data-btnpack='bevel'] .ico-metronome,
+.bp-prev[data-btnpack='bevel'] .ico-film,
+.bp-prev[data-btnpack='bevel'] .ico-midi {
+  color: #8e6bd6;
+}
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-amp,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-normalize,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-fadein,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-fadeout,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-silence,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-trim,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-zero,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-envvol,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-envpan,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-envedit,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-alert,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-volume,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-amp,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-normalize,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-fadein,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-fadeout,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-silence,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-trim,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-zero,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-envvol,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-envpan,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-envedit,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-alert,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-volume,
+.bp-prev[data-btnpack='bevel'] .ico-amp,
+.bp-prev[data-btnpack='bevel'] .ico-normalize,
+.bp-prev[data-btnpack='bevel'] .ico-fadein,
+.bp-prev[data-btnpack='bevel'] .ico-fadeout,
+.bp-prev[data-btnpack='bevel'] .ico-silence,
+.bp-prev[data-btnpack='bevel'] .ico-trim,
+.bp-prev[data-btnpack='bevel'] .ico-zero,
+.bp-prev[data-btnpack='bevel'] .ico-envvol,
+.bp-prev[data-btnpack='bevel'] .ico-envpan,
+.bp-prev[data-btnpack='bevel'] .ico-envedit,
+.bp-prev[data-btnpack='bevel'] .ico-alert,
+.bp-prev[data-btnpack='bevel'] .ico-volume {
+  color: #e67e22;
+}
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-zoomin,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-zoomout,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-zoomsel,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-fit,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-vzoomin,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-vzoomout,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-zoomin,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-zoomout,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-zoomsel,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-fit,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-vzoomin,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-vzoomout,
+.bp-prev[data-btnpack='bevel'] .ico-zoomin,
+.bp-prev[data-btnpack='bevel'] .ico-zoomout,
+.bp-prev[data-btnpack='bevel'] .ico-zoomsel,
+.bp-prev[data-btnpack='bevel'] .ico-fit,
+.bp-prev[data-btnpack='bevel'] .ico-vzoomin,
+.bp-prev[data-btnpack='bevel'] .ico-vzoomout {
+  color: #16a3b8;
+}
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-marker,
+:root[data-btnpack='bevel']:not([data-btncolors='theme']) .toolbar .ico-star,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-marker,
+:root[data-btnpacktp='bevel']:not([data-btncolors='theme']) .tp-group .ico-star,
+.bp-prev[data-btnpack='bevel'] .ico-marker,
+.bp-prev[data-btnpack='bevel'] .ico-star {
+  color: #d6a10b;
+}
+:root[data-btnpack='bevel'] .toolbar .ico svg,
+:root[data-btnpacktp='bevel'] .tp-group .ico svg,
+.bp-prev[data-btnpack='bevel'] .ico svg {
+  stroke-width: 2;
+}
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-folder),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-import),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-file),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-files),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-recent),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-folder),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-import),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-file),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-files),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-recent),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-folder),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-import),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-file),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-files),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-recent) {
+  --bp-c: #e0a526;
+}
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-loop),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-loop),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-loop) {
+  --bp-c: #2f7fd8;
+}
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-undo),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-redo),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-settings),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-sliders),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-headphones),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-sidebar),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-back),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-chevron),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-down),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-x),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-undo),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-redo),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-settings),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-sliders),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-headphones),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-sidebar),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-back),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-chevron),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-down),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-x),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-undo),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-redo),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-settings),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-sliders),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-headphones),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-sidebar),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-back),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-chevron),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-down),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-x) {
+  --bp-c: #6b7a8f;
+}
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-stop),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-rec),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-stop),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-rec),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-stop),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-rec) {
+  --bp-c: #d94a4a;
+}
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-play),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-mic),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-play),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-mic),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-play),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-mic) {
+  --bp-c: #2ea36a;
+}
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-selectall),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-fx),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-generate),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-spectrum),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-freq),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-stats),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-metronome),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-film),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-midi),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-selectall),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-fx),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-generate),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-spectrum),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-freq),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-stats),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-metronome),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-film),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-midi),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-selectall),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-fx),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-generate),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-spectrum),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-freq),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-stats),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-metronome),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-film),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-midi) {
+  --bp-c: #8e6bd6;
+}
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-amp),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-normalize),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-fadein),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-fadeout),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-silence),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-trim),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-zero),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-envvol),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-envpan),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-envedit),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-alert),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-volume),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-amp),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-normalize),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-fadein),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-fadeout),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-silence),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-trim),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-zero),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-envvol),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-envpan),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-envedit),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-alert),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-volume),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-amp),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-normalize),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-fadein),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-fadeout),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-silence),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-trim),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-zero),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-envvol),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-envpan),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-envedit),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-alert),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-volume) {
+  --bp-c: #e67e22;
+}
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-zoomin),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-zoomout),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-zoomsel),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-fit),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-vzoomin),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-vzoomout),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-zoomin),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-zoomout),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-zoomsel),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-fit),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-vzoomin),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-vzoomout),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-zoomin),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-zoomout),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-zoomsel),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-fit),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-vzoomin),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-vzoomout) {
+  --bp-c: #16a3b8;
+}
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-pause),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-pause),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-pause) {
+  --bp-c: #d6a10b;
+}
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-start),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-end),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-rew),
+:root[data-btnpack='gloss']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-ff),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-start),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-end),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-rew),
+:root[data-btnpacktp='gloss']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-ff),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-start),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-end),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-rew),
+.bp-prev[data-btnpack='gloss'] .btn:has(> .ico-ff) {
+  --bp-c: #56616d;
+}
+:root[data-btnpack='gloss'] .toolbar .btn,
+:root[data-btnpacktp='gloss'] .tp-group .btn,
+.bp-prev[data-btnpack='gloss'] .btn {
+  --bp-c: var(--accent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bp-c) 55%, #ffffff) 0%, var(--bp-c) 48%, color-mix(in srgb, var(--bp-c) 78%, #000000) 52%, color-mix(in srgb, var(--bp-c) 90%, #ffffff) 100%);
+  border: 1px solid color-mix(in srgb, var(--bp-c) 60%, #000000);
+  border-radius: 999px;
+  color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+}
+:root[data-btnpack='gloss'] .toolbar .btn .ico,
+:root[data-btnpacktp='gloss'] .tp-group .btn .ico,
+.bp-prev[data-btnpack='gloss'] .btn .ico {
+  color: #ffffff;
+}
+:root[data-btnpack='gloss'] .toolbar .btn .ico svg,
+:root[data-btnpacktp='gloss'] .tp-group .btn .ico svg,
+.bp-prev[data-btnpack='gloss'] .btn .ico svg {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.45));
+  stroke-width: 2.1;
+}
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-folder),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-import),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-file),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-files),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-recent),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-folder),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-import),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-file),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-files),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-recent),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-folder),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-import),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-file),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-files),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-recent) {
+  --bp-c: #e0a526;
+}
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-loop),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-loop),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-loop) {
+  --bp-c: #2f7fd8;
+}
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-undo),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-redo),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-settings),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-sliders),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-headphones),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-sidebar),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-back),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-chevron),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-down),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-x),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-undo),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-redo),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-settings),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-sliders),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-headphones),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-sidebar),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-back),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-chevron),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-down),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-x),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-undo),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-redo),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-settings),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-sliders),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-headphones),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-sidebar),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-back),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-chevron),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-down),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-x) {
+  --bp-c: #6b7a8f;
+}
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-stop),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-rec),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-stop),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-rec),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-stop),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-rec) {
+  --bp-c: #d94a4a;
+}
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-play),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-mic),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-play),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-mic),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-play),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-mic) {
+  --bp-c: #2ea36a;
+}
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-selectall),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-fx),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-generate),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-spectrum),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-freq),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-stats),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-metronome),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-film),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-midi),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-selectall),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-fx),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-generate),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-spectrum),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-freq),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-stats),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-metronome),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-film),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-midi),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-selectall),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-fx),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-generate),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-spectrum),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-freq),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-stats),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-metronome),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-film),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-midi) {
+  --bp-c: #8e6bd6;
+}
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-amp),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-normalize),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-fadein),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-fadeout),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-silence),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-trim),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-zero),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-envvol),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-envpan),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-envedit),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-alert),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-volume),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-amp),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-normalize),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-fadein),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-fadeout),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-silence),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-trim),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-zero),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-envvol),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-envpan),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-envedit),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-alert),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-volume),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-amp),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-normalize),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-fadein),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-fadeout),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-silence),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-trim),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-zero),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-envvol),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-envpan),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-envedit),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-alert),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-volume) {
+  --bp-c: #e67e22;
+}
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-zoomin),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-zoomout),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-zoomsel),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-fit),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-vzoomin),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-vzoomout),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-zoomin),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-zoomout),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-zoomsel),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-fit),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-vzoomin),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-vzoomout),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-zoomin),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-zoomout),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-zoomsel),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-fit),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-vzoomin),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-vzoomout) {
+  --bp-c: #16a3b8;
+}
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-pause),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-pause),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-pause) {
+  --bp-c: #d6a10b;
+}
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-start),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-end),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-rew),
+:root[data-btnpack='tiles']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-ff),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-start),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-end),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-rew),
+:root[data-btnpacktp='tiles']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-ff),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-start),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-end),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-rew),
+.bp-prev[data-btnpack='tiles'] .btn:has(> .ico-ff) {
+  --bp-c: #56616d;
+}
+:root[data-btnpack='tiles'] .toolbar .btn,
+:root[data-btnpacktp='tiles'] .tp-group .btn,
+.bp-prev[data-btnpack='tiles'] .btn {
+  --bp-c: var(--accent);
+  background: var(--bp-c);
+  border: 0;
+  border-radius: 3px;
+  color: #ffffff;
+}
+:root[data-btnpack='tiles'] .toolbar .btn .ico,
+:root[data-btnpacktp='tiles'] .tp-group .btn .ico,
+.bp-prev[data-btnpack='tiles'] .btn .ico {
+  color: #ffffff;
+}
+:root[data-btnpack='tiles'] .toolbar .btn:hover:not(:disabled),
+:root[data-btnpacktp='tiles'] .tp-group .btn:hover:not(:disabled),
+.bp-prev[data-btnpack='tiles'] .btn:hover:not(:disabled) {
+  filter: brightness(1.12);
+  background: var(--bp-c);
+}
+:root[data-btnpack='tiles'] .toolbar .ico svg,
+:root[data-btnpacktp='tiles'] .tp-group .ico svg,
+.bp-prev[data-btnpack='tiles'] .ico svg {
+  stroke-width: 2.1;
+}
+:root[data-btnpack='neon'] .toolbar .btn,
+:root[data-btnpacktp='neon'] .tp-group .btn,
+.bp-prev[data-btnpack='neon'] .btn {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 60%, transparent), inset 0 0 6px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+:root[data-btnpack='neon'] .toolbar .btn .ico svg,
+:root[data-btnpacktp='neon'] .tp-group .btn .ico svg,
+.bp-prev[data-btnpack='neon'] .btn .ico svg {
+  filter: drop-shadow(0 0 3px currentColor);
+  stroke-width: 1.6;
+}
+:root[data-btnpack='neon'] .toolbar .btn .btn-label,
+:root[data-btnpacktp='neon'] .tp-group .btn .btn-label,
+.bp-prev[data-btnpack='neon'] .btn .btn-label {
+  text-shadow: 0 0 6px var(--accent);
+}
+:root[data-btnpack='round'] .toolbar .btn,
+:root[data-btnpacktp='round'] .tp-group .btn,
+.bp-prev[data-btnpack='round'] .btn {
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #fafafa, #c9cdd1 55%, #9aa0a6);
+  border: 1px solid #6f757b;
+  color: #1d2125;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4), inset 0 -2px 3px rgba(0, 0, 0, 0.2);
+}
+:root[data-btnpack='round'] .toolbar .btn .btn-label,
+:root[data-btnpacktp='round'] .tp-group .btn .btn-label,
+.bp-prev[data-btnpack='round'] .btn .btn-label {
+  color: #1d2125;
+}
+:root[data-btnpack='metal'] .toolbar .btn,
+:root[data-btnpacktp='metal'] .tp-group .btn,
+.bp-prev[data-btnpack='metal'] .btn {
+  border-radius: 4px;
+  background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, rgba(0, 0, 0, 0.04) 1px 2px), linear-gradient(#c3c8cd, #8f969c);
+  border: 1px solid #50565c;
+  color: #15191d;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+:root[data-btnpack='metal'] .toolbar .btn .btn-label,
+:root[data-btnpacktp='metal'] .tp-group .btn .btn-label,
+.bp-prev[data-btnpack='metal'] .btn .btn-label {
+  color: #15191d;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+:root[data-btnpack='metal'] .toolbar .ico svg,
+:root[data-btnpacktp='metal'] .tp-group .ico svg,
+.bp-prev[data-btnpack='metal'] .ico svg {
+  stroke-width: 2.2;
+}
+:root[data-btnpack='sketch'] .toolbar .btn,
+:root[data-btnpacktp='sketch'] .tp-group .btn,
+.bp-prev[data-btnpack='sketch'] .btn {
+  background: transparent;
+  border: 1.6px solid currentColor;
+  border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+}
+:root[data-btnpack='sketch'] .toolbar .ico svg,
+:root[data-btnpacktp='sketch'] .tp-group .ico svg,
+.bp-prev[data-btnpack='sketch'] .ico svg {
+  filter: url(#sm-sketch);
+  stroke-width: 1.9;
+}
+:root[data-btnpack='pixel'] .toolbar .btn,
+:root[data-btnpacktp='pixel'] .tp-group .btn,
+.bp-prev[data-btnpack='pixel'] .btn {
+  border-radius: 0;
+  border: 2px solid currentColor;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.55);
+}
+:root[data-btnpack='pixel'] .toolbar .ico svg,
+:root[data-btnpacktp='pixel'] .tp-group .ico svg,
+.bp-prev[data-btnpack='pixel'] .ico svg {
+  filter: url(#sm-pixel);
+  stroke-width: 2.4;
+  shape-rendering: crispEdges;
+}
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-folder),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-import),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-file),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-files),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-recent),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-marker),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-star),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-folder),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-import),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-file),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-files),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-recent),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-marker),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-star),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-folder),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-import),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-file),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-files),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-recent),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-marker),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-star) {
+  --bp-c: #f6d58e;
+}
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-save),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-saveas),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-export),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-send),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-layers),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-wave),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-help),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-loop),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-save),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-saveas),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-export),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-send),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-layers),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-wave),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-help),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-loop),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-save),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-saveas),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-export),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-send),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-layers),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-wave),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-help),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-loop) {
+  --bp-c: #a9cdf5;
+}
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-cut),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-trash),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-split),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-stop),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-rec),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-cut),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-trash),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-split),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-stop),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-rec),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-cut),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-trash),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-split),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-stop),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-rec) {
+  --bp-c: #f4b0b0;
+}
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-copy),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-paste),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-clipboards),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-mixpaste),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-update),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-plus),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-play),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-mic),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-copy),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-paste),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-clipboards),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-mixpaste),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-update),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-plus),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-play),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-mic),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-copy),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-paste),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-clipboards),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-mixpaste),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-update),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-plus),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-play),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-mic) {
+  --bp-c: #b3e2c4;
+}
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-selectall),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-fx),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-generate),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-spectrum),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-freq),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-stats),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-metronome),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-film),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-midi),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-selectall),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-fx),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-generate),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-spectrum),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-freq),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-stats),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-metronome),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-film),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-midi),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-selectall),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-fx),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-generate),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-spectrum),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-freq),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-stats),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-metronome),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-film),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-midi) {
+  --bp-c: #d3c3f3;
+}
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-amp),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-normalize),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-fadein),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-fadeout),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-silence),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-trim),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-zero),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-envvol),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-envpan),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-envedit),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-alert),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-volume),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-pause),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-amp),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-normalize),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-fadein),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-fadeout),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-silence),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-trim),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-zero),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-envvol),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-envpan),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-envedit),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-alert),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-volume),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-pause),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-amp),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-normalize),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-fadein),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-fadeout),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-silence),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-trim),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-zero),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-envvol),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-envpan),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-envedit),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-alert),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-volume),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-pause) {
+  --bp-c: #f8c79d;
+}
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-zoomin),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-zoomout),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-zoomsel),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-fit),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-vzoomin),
+:root[data-btnpack='pastel']:not([data-btncolors='theme']) .toolbar .btn:has(> .ico-vzoomout),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-zoomin),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-zoomout),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-zoomsel),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-fit),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-vzoomin),
+:root[data-btnpacktp='pastel']:not([data-btncolors='theme']) .tp-group .btn:has(> .ico-vzoomout),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-zoomin),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-zoomout),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-zoomsel),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-fit),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-vzoomin),
+.bp-prev[data-btnpack='pastel'] .btn:has(> .ico-vzoomout) {
+  --bp-c: #a6e1ea;
+}
+:root[data-btnpack='pastel'] .toolbar .btn,
+:root[data-btnpacktp='pastel'] .tp-group .btn,
+.bp-prev[data-btnpack='pastel'] .btn {
+  --bp-c: #dfe3e8;
+  background: var(--bp-c);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 12px;
+  color: #2b2f36;
+}
+:root[data-btnpack='pastel'] .toolbar .btn .ico,
+:root[data-btnpacktp='pastel'] .tp-group .btn .ico,
+.bp-prev[data-btnpack='pastel'] .btn .ico {
+  color: #2b2f36;
+}
+:root[data-btnpack='pastel'] .toolbar .btn .btn-label,
+:root[data-btnpacktp='pastel'] .tp-group .btn .btn-label,
+.bp-prev[data-btnpack='pastel'] .btn .btn-label {
+  color: #2b2f36;
+}
+:root[data-btnpack='contrast'] .toolbar .btn,
+:root[data-btnpacktp='contrast'] .tp-group .btn,
+.bp-prev[data-btnpack='contrast'] .btn {
+  background: #000000;
+  border: 2px solid #ffd400;
+  border-radius: 4px;
+  color: #ffffff;
+}
+:root[data-btnpack='contrast'] .toolbar .btn .ico,
+:root[data-btnpacktp='contrast'] .tp-group .btn .ico,
+.bp-prev[data-btnpack='contrast'] .btn .ico {
+  color: #ffffff;
+}
+:root[data-btnpack='contrast'] .toolbar .btn .btn-label,
+:root[data-btnpacktp='contrast'] .tp-group .btn .btn-label,
+.bp-prev[data-btnpack='contrast'] .btn .btn-label {
+  color: #ffffff;
+  font-weight: 700;
+}
+:root[data-btnpack='contrast'] .toolbar .ico svg,
+:root[data-btnpacktp='contrast'] .tp-group .ico svg,
+.bp-prev[data-btnpack='contrast'] .ico svg {
+  stroke-width: 2.6;
+}
+:root[data-btnpack='contrast'] .toolbar .btn:disabled,
+:root[data-btnpacktp='contrast'] .tp-group .btn:disabled,
+.bp-prev[data-btnpack='contrast'] .btn:disabled {
+  border-color: #7a6a00;
+  opacity: 0.55;
+}
+:root[data-btnpack='wood'] .toolbar .btn,
+:root[data-btnpacktp='wood'] .tp-group .btn,
+.bp-prev[data-btnpack='wood'] .btn {
+  border-radius: 6px;
+  background: repeating-linear-gradient(100deg, rgba(0, 0, 0, 0.06) 0 2px, rgba(255, 255, 255, 0.04) 2px 5px), linear-gradient(#9b6a3c, #6e4521);
+  border: 1px solid #3b230f;
+  color: #f6e7c8;
+  box-shadow: inset 0 1px 0 rgba(255, 230, 190, 0.35), 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+:root[data-btnpack='wood'] .toolbar .btn .ico,
+:root[data-btnpacktp='wood'] .tp-group .btn .ico,
+.bp-prev[data-btnpack='wood'] .btn .ico {
+  color: #f6e7c8;
+}
+:root[data-btnpack='wood'] .toolbar .btn .btn-label,
+:root[data-btnpacktp='wood'] .tp-group .btn .btn-label,
+.bp-prev[data-btnpack='wood'] .btn .btn-label {
+  color: #f6e7c8;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* mărimea butoanelor și „doar pictogramele” (1.53) */
+:root[data-btnsize='small'] :is(.toolbar, .tp-group) .btn {
+  height: 26px;
+  min-width: 26px;
+  font-size: 12px;
+}
+:root[data-btnsize='small'] :is(.toolbar, .tp-group) .btn .ico svg {
+  width: 15px;
+  height: 15px;
+}
+:root[data-btnsize='large'] :is(.toolbar, .tp-group) .btn {
+  height: 40px;
+  min-width: 40px;
+  font-size: 14px;
+}
+:root[data-btnsize='large'] .tp-group .btn {
+  width: 40px;
+}
+:root[data-btnsize='large'] .tp-group .btn.transport-play.big {
+  width: 56px;
+}
+:root[data-btnsize='large'] :is(.toolbar, .tp-group) .btn .ico svg {
+  width: 22px;
+  height: 22px;
+}
+:root[data-btnlabels='off'] .toolbar .btn .btn-label {
+  display: none;
+}
+:root[data-btnlabels='off'] .toolbar .btn:has(> .btn-label) {
+  padding: 0 7px;
+  gap: 2px;
+}
+/* miniaturile din Setări */
+.bp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 8px;
+  margin: 4px 0 10px;
+}
+.bp-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+.bp-card.on {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.bp-card .bp-name {
+  font-size: 12px;
+  font-weight: 600;
+}
+.bp-card .bp-sub {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+.bp-prev {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 8px;
+  background: var(--panel);
+  pointer-events: none;
+}
+.bp-prev .btn {
+  height: 28px;
+  min-width: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+.bp-prev .btn.icon-btn {
+  width: 28px;
+  padding: 0;
+}

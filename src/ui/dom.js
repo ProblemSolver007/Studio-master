@@ -98,7 +98,7 @@ const P = {
 
 export function icon(name, size = 18) {
   const span = document.createElement('span');
-  span.className = 'ico';
+  span.className = `ico ico-${name}`; // 1.53: numele, ca pachetele de butoane să poată colora fiecare iconiță
   span.innerHTML = `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
   return span;
 }

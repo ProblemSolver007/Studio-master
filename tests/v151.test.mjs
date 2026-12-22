@@ -150,3 +150,25 @@ test('„Fontul cifrelor”: se pune doar pe ceasurile cu litere, cu felul lor (
   drawClock('comic', ctx, { ...o, font: '' });
   ok(fonts.some((f) => /'SM Bangers'/.test(f)), 'fără alegere: fontul ceasului');
 });
+
+// ---------------------------------------------------------------- 1.53: pachetele de butoane
+const { BTN_PACKS, btnPackKey } = await import('../src/ui/btnpacks.js');
+group('pachetele de butoane (1.53)');
+test('17 pachete, cu nume și descriere; fiecare (în afară de „Implicit”) are reguli pentru bara de sus, butoanele de redare și miniaturi', () => {
+  const keys = Object.keys(BTN_PACKS);
+  eq(keys.length, 17);
+  eq(keys[0], 'default');
+  for (const k of keys) ok(BTN_PACKS[k].name && BTN_PACKS[k].sub, k);
+  eq(btnPackKey('bevel'), 'bevel');
+  eq(btnPackKey('nu-exista'), 'default');
+  eq(btnPackKey(null), 'default');
+  const css = readFileSync(new URL('../renderer/styles.css', import.meta.url), 'utf8');
+  for (const k of keys.slice(1)) {
+    ok(css.includes(`:root[data-btnpack='${k}'] .toolbar`), `${k}: bara de sus`);
+    ok(css.includes(`:root[data-btnpacktp='${k}'] .tp-group`), `${k}: butoanele de redare`);
+    ok(css.includes(`.bp-prev[data-btnpack='${k}']`), `${k}: miniatura`);
+  }
+  // filtrele pentru „Schiță” și „Pixeli” sunt în pagină
+  const html = readFileSync(new URL('../renderer/index.html', import.meta.url), 'utf8');
+  ok(html.includes('id="sm-sketch"') && html.includes('id="sm-pixel"'));
+});

@@ -2617,4 +2617,53 @@ test('Ceasurile noi (1.52): cele 24 de fonturi libere se încarcă la pornire; �
   assert.deepEqual(p.errors, []);
 });
 
+test('Pachetele de butoane (1.53): 17 în Setări; bara de sus și butoanele de redare cu pachete diferite, mărimea, doar pictogramele, culorile temei; rămân după repornire; „Implicit” le scoate', async (c) => {
+  const p = await c.open('ro');
+  await c.load(p, makeWav(4, { sr: 8000, ch: 1, freq: 220 }), 'b.wav');
+  const css = (sel, prop) => p.evaluate(([sel, prop]) => getComputedStyle(document.querySelector(sel))[prop], [sel, prop]);
+  const r0 = await css('.view-ed .toolbar .btn', 'borderRadius');
+  await p.locator('[data-action="settings"]').click();
+  await p.waitForSelector('[data-role="btn-pack-grid"]');
+  assert.equal(await p.locator('[data-role="btn-pack-grid"] .bp-card').count(), 17);
+  await p.locator('[data-role="btn-pack-bevel"]').click();
+  await p.locator('[data-role="btn-pack-tp"]').selectOption('round');
+  await p.locator('[data-role="btn-size"]').selectOption('large');
+  await p.locator('[data-role="btn-labels"]').selectOption('off');
+  // se vede pe loc, înainte de „Salvează”
+  assert.equal(await css('.view-ed .toolbar .btn', 'borderRadius'), '0px', 'bara de sus: colțuri drepte (Clasic 3D)');
+  await p.locator('.modal-back .modal-foot .btn.primary').click();
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  await c.load(p, makeWav(4, { sr: 8000, ch: 1, freq: 220 }), 'b.wav');
+  const ds = await p.evaluate(() => ({ ...document.documentElement.dataset }));
+  assert.equal(ds.btnpack, 'bevel');
+  assert.equal(ds.btnpacktp, 'round');
+  assert.equal(ds.btnsize, 'large');
+  assert.equal(ds.btnlabels, 'off');
+  assert.equal(await css('.view-ed .toolbar .btn', 'borderRadius'), '0px', 'după repornire');
+  assert.ok(parseFloat(await css('.view-ed .tp-transport .btn[data-action="ed-stop"]', 'borderTopLeftRadius')) >= 20, 'butoanele de redare: rotunde');
+  const hb = await p.locator('.view-ed .toolbar .btn').first().boundingBox();
+  assert.ok(Math.abs(hb.height - 40) < 1.5, 'mari: ' + hb.height);
+  assert.equal(await p.locator('.view-ed .toolbar .btn .btn-label').first().isVisible(), false, 'doar pictogramele');
+  assert.ok(await p.locator('.view-ed .toolbar .btn').first().getAttribute('data-tip'), 'textul rămâne la mouse');
+  // „Colorat” cu culorile pachetului, apoi cu ale temei
+  await p.locator('[data-action="settings"]').click();
+  await p.locator('[data-role="btn-pack-color"]').click();
+  const folder = () => p.evaluate(() => getComputedStyle(document.querySelector('.view-ed .toolbar .ico-folder')).color);
+  assert.equal(await folder(), 'rgb(224, 165, 38)', 'dosarul galben');
+  await p.locator('[data-role="btn-colors"]').selectOption('theme');
+  assert.notEqual(await folder(), 'rgb(224, 165, 38)', 'în culoarea temei');
+  // „Implicit” și restul la normal: ca la început
+  await p.locator('[data-role="btn-pack-default"]').click();
+  await p.locator('[data-role="btn-pack-tp"]').selectOption('');
+  await p.locator('[data-role="btn-size"]').selectOption('');
+  await p.locator('[data-role="btn-labels"]').selectOption('');
+  await p.locator('[data-role="btn-colors"]').selectOption('');
+  await p.locator('.modal-back .modal-foot .btn.primary').click();
+  const ds2 = await p.evaluate(() => ({ ...document.documentElement.dataset }));
+  for (const k of ['btnpack', 'btnpacktp', 'btnsize', 'btnlabels', 'btncolors']) assert.equal(ds2[k], undefined, k);
+  assert.equal(await css('.view-ed .toolbar .btn', 'borderRadius'), r0);
+  assert.deepEqual(p.errors, []);
+});
+
 run();
