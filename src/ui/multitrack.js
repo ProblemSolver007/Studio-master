@@ -237,6 +237,7 @@ export class MultitrackView {
       onSpeed: (b) => this.app.speedMenu(b),
       onMetronome: () => this.toggleMetronome(),
       onTempo: () => this.openTempoDialog(),
+      onViewEdit: (a, b) => this.setView(a, b),
       onSelEdit: (a, b) => {
         this.sel = b - a > 0.001 ? [a, b] : null;
         this.cursor = a;
@@ -3368,7 +3369,59 @@ export class MultitrackView {
       buffer: src.buffer,
       fileInfo: src.fileInfo || null,
       select: [Math.round(clip.offset * sr), Math.round((clip.offset + clip.duration) * sr)],
+      // 1.51 (ca în Cool Edit Pro): ce modifici în Editor ajunge și în clipurile din Multitrack
+      link: { project: this.project, sourceId: clip.sourceId },
     });
+  }
+
+  /**
+   * Sunetul unui fișier din proiect s-a schimbat în Editor (1.51, ca în Cool Edit Pro: clipul și fișierul din Editor
+   * sunt același sunet). `link` = {project, sourceId}; `edit` (opțional) spune ce bucată s-a schimbat: {a, b, len}
+   * (cadre: [a, b) a devenit lungă de `len`) sau {trim: [a, b]}. Clipurile care foloseau tot fișierul îl folosesc tot;
+   * celorlalte li se mută începutul și sfârșitul odată cu sunetul (sau doar se scurtează, dacă nu se știe ce s-a
+   * schimbat, de ex. la Ctrl+Z). Întoarce true dacă a schimbat ceva.
+   */
+  sourceEdited(link, oldBuf, newBuf, edit = null) {
+    if (!link || !this.project || link.project !== this.project || !newBuf) return false;
+    const src = this.project.sources.get(link.sourceId);
+    if (!src || src.buffer === newBuf) return false;
+    const before = oldBuf || src.buffer;
+    const srOld = before.sampleRate;
+    const sr = newBuf.sampleRate;
+    const oldSec = before.length / srOld;
+    const newSec = newBuf.length / sr;
+    src.buffer = newBuf;
+    src.peaks = null; // se face din nou la desen
+    if (this.project.fxCache) this.project.fxCache.clear(); // sunetul pregătit cu efectele pistelor, din nou
+    const map = (t) => {
+      if (!edit) return Math.min(t, newSec);
+      if (edit.trim) return Math.max(0, Math.min(newSec, t - edit.trim[0] / sr));
+      const a = edit.a / sr;
+      const b = edit.b / sr;
+      const len = edit.len / sr;
+      if (t <= a) return t;
+      if (t >= b) return Math.min(newSec, t + len - (b - a));
+      return Math.min(a + len, t); // în bucata schimbată: cel mult până la capătul ei
+    };
+    for (const t of this.project.tracks) {
+      for (const c of t.clips || []) {
+        if (c.sourceId !== link.sourceId) continue;
+        const whole = c.offset < 1e-6 && Math.abs(c.duration - oldSec) < 2 / srOld;
+        if (whole) {
+          c.duration = newSec;
+        } else {
+          const s0 = map(c.offset);
+          const s1 = map(c.offset + c.duration);
+          c.offset = s0;
+          c.duration = Math.max(1 / sr, s1 - s0);
+        }
+        c.fadeIn = Math.min(c.fadeIn || 0, c.duration);
+        c.fadeOut = Math.min(c.fadeOut || 0, c.duration - (c.fadeIn || 0));
+      }
+    }
+    this.setDirty(true);
+    if (this.root && this.root.isConnected) this.draw();
+    return true;
   }
 
   // ---------------------------------------------------------------- proiecte
@@ -3737,7 +3790,7 @@ export class MultitrackView {
         await sink.abort();
         throw e;
       }
-      toast(_t("Gata! Am exportat {0}.", platform.basename(sink.path)), 'ok', 6000);
+      toast(_t("Gata! Am exportat {0}.", platform.savedText(sink.path)), 'ok', 6000);
       if (opts.format !== 'wav' && (p.markers || []).length) toast(_t('Markerele rămân în proiect; în fișier se păstrează doar la WAV.'), 'info', 6000);
     } catch (e) {
       if (e && e.name === 'AbortError') toast(_t('Export anulat.'));

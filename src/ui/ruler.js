@@ -42,25 +42,27 @@ export function drawRuler(ctx, w, h, startSec, pps, colors, tempo = null) {
   const step = chooseStep(pps);
   const minor = step / 5;
   const endSec = startSec + w / pps;
+  // 1.51: colors.flip = rigla stă sub undă (tema „Studio clasic”): gradațiile pornesc de sus, numerele dedesubt
+  const flip = !!colors.flip;
   ctx.strokeStyle = colors.tick;
   ctx.lineWidth = 1;
   ctx.beginPath();
   for (let t = Math.floor(startSec / minor) * minor; t <= endSec; t += minor) {
     const x = Math.round((t - startSec) * pps) + 0.5;
     const major = Math.abs(t / step - Math.round(t / step)) < 1e-6;
-    ctx.moveTo(x, h);
-    ctx.lineTo(x, major ? h - 12 : h - 5);
+    ctx.moveTo(x, flip ? 0 : h);
+    ctx.lineTo(x, flip ? (major ? 9 : 4) : major ? h - 12 : h - 5);
   }
   ctx.stroke();
   ctx.fillStyle = colors.text;
-  ctx.font = '11px Inter, system-ui, sans-serif';
-  ctx.textBaseline = 'top';
+  ctx.font = flip ? '700 10px Tahoma, Verdana, Inter, system-ui, sans-serif' : '11px Inter, system-ui, sans-serif';
+  ctx.textBaseline = flip ? 'bottom' : 'top';
   for (let t = Math.max(0, Math.floor(startSec / step) * step); t <= endSec; t += step) {
     const x = Math.round((t - startSec) * pps);
-    ctx.fillText(label(t, step), x + 4, 5);
+    ctx.fillText(label(t, step), flip ? x + 2 : x + 4, flip ? h - 3 : 5);
   }
   ctx.fillStyle = colors.line;
-  ctx.fillRect(0, h - 1, w, 1);
+  ctx.fillRect(0, flip ? 0 : h - 1, w, 1);
   return step;
 }
 

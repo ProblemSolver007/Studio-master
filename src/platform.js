@@ -51,6 +51,16 @@ export const basename = (p) => {
   return n.length ? n[n.length - 1] : '';
 };
 export const stripExt = (name) => name.replace(/\.[^./\\]+$/, '');
+/**
+ * Unde a ajuns un fișier salvat (1.51), pentru mesajul „Salvat”: „Salvat: x.wav (în folderul Desktop)”.
+ * Prin portalul Flatpak calea e ascunsă (/run/user/…/doc/…): atunci nu spunem nimic despre folder.
+ */
+export const savedText = (p) => {
+  const name = basename(p);
+  if (!p || /^\/run\/(user\/\d+|flatpak)\/doc\//.test(p)) return name;
+  const dir = basename(dirname(p));
+  return dir ? _t('{0} (în folderul {1})', name, dir) : name;
+};
 /** dir + nume, cu despărțitorul potrivit sistemului. */
 export const joinPath = (dir, name) => {
   const { root, parts, win } = parsePath(dir);

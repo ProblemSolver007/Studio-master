@@ -2,7 +2,8 @@
 // Pornește exact la cadrul cerut (ca înregistrarea să fie aliniată cu redarea celorlalte piste)
 // și trimite bucăți de câte 4096 de cadre către program.
 
-const CHUNK = 4096;
+// 1.51: 1024 de cadre (~23 ms) în loc de 4096 (~93 ms): unda din timpul înregistrării crește lin, nu în trepte
+const CHUNK = 1024;
 
 class StudioMasterRecorder extends AudioWorkletProcessor {
   constructor() {

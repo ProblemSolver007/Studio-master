@@ -4,6 +4,7 @@ const { app, BrowserWindow, ipcMain, dialog, Menu, session, nativeImage, net } =
 const { setupAsr } = require('./asr.js');
 const { setupLv2 } = require('./lv2.js');
 const { setupUpdate } = require('./update.js');
+const { isPortalPath, finalSavePath } = require('./savepath.js');
 const path = require('node:path');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
@@ -121,7 +122,8 @@ function saveState() {
 }
 function lastDir(kind, fallback) {
   const d = state[`dir_${kind}`];
-  if (d && fs.existsSync(d)) return d;
+  // folderul ascuns al portalului nu e un loc bun de deschis data viitoare (fișierul ar ajunge acolo, nu unde vrei)
+  if (d && !isPortalPath(d) && fs.existsSync(d)) return d;
   try {
     return app.getPath(fallback);
   } catch {
@@ -129,6 +131,7 @@ function lastDir(kind, fallback) {
   }
 }
 function rememberDir(kind, filePath) {
+  if (isPortalPath(filePath)) return;
   state[`dir_${kind}`] = path.dirname(filePath);
   saveState();
 }
@@ -252,8 +255,8 @@ async function chooseSavePath({ defaultName, kind }) {
     properties: ['showOverwriteConfirmation', 'createDirectory'],
   });
   if (r.canceled || !r.filePath) return null;
-  let p = r.filePath;
-  if (![k.ext, ...(k.alt || [])].some((e) => p.toLowerCase().endsWith(`.${e}`))) p += `.${k.ext}`;
+  // fără terminația potrivită o adăugăm, dar nu printr-un portal Flatpak: acolo alt nume nu ajunge niciodată pe disc
+  const p = finalSavePath(r.filePath, [k.ext, ...(k.alt || [])]);
   rememberDir(k.dir, p);
   return p;
 }

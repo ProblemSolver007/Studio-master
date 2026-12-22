@@ -3,7 +3,7 @@
 import { h, btn, icon, modal, toast, menuIsOpen, initTooltips, fitCanvas, css as cssVar } from './ui/dom.js';
 import { CLOCK_TYPES, drawClock, clockType } from './ui/clocks.js';
 import { WAVE_STYLES, WAVE_STYLE_INFO, waveStyleKey, drawWaveSample } from './ui/wavestyles.js';
-import { applyTheme, ACCENTS, BACKGROUNDS, CLASSIC_VARIANTS, MODERN_THEMES, STYLE_THEMES, STYLE_GROUPS, modernTone, themeThumb, PLAIN_COLORS, shrinkPhoto, toHex, cleanWavesOf } from './ui/theme.js';
+import { applyTheme, ACCENTS, BACKGROUNDS, CLASSIC_VARIANTS, MODERN_THEMES, STYLE_THEMES, STYLE_GROUPS, modernTone, themeThumb, PLAIN_COLORS, shrinkPhoto, toHex, cleanWavesOf, shownClock, pickClock } from './ui/theme.js';
 import { applyToolbarStyle, customizeToolbar } from './ui/toolbar.js';
 import { actionFor, statusHint, ACTIONS } from './keymap.js';
 import { shortcutsDialog } from './ui/keysdialog.js';
@@ -44,7 +44,7 @@ import { Updater, updateSettings, updateAvailable } from './ui/updater.js';
 import { themeWorkshop } from './ui/themeworkshop.js';
 import { _t, lang, LANGS } from './i18n.js';
 
-const VERSION = '1.50.0';
+const VERSION = '1.51.0';
 
 class App {
   constructor() {
@@ -1040,7 +1040,7 @@ class App {
     const paintClocks = () => {
       for (const c of clockCards) {
         clockThumb(c.cv, c.k);
-        const on = clockType(draft.clock) === c.k;
+        const on = shownClock(draft) === c.k;
         c.el.classList.toggle('on', on);
         c.el.setAttribute('aria-pressed', on ? 'true' : 'false');
       }
@@ -1052,7 +1052,7 @@ class App {
         const cv = h('canvas', { class: 'cc-prev', 'aria-hidden': 'true' });
         const el = h('button', { type: 'button', class: 'clock-card', 'data-role': `clock-${k}`, 'aria-pressed': 'false', 'data-tip': `${T.name} — ${T.sub}` }, cv, h('span', { class: 'cc-name' }, T.name));
         el.addEventListener('click', () => {
-          draft.clock = k;
+          pickClock(draft, k); // 1.51: la „Studio clasic” ceasul ales rămâne al temei
           preview();
           paintClocks();
         });
@@ -1215,6 +1215,13 @@ class App {
     );
     const xfade = h('input', { type: 'checkbox', checked: s.autoCrossfade !== false, 'data-role': 'auto-xfade' });
     // formatul timpului (1.18): ceasul mare și câmpurile Început / Sfârșit / Durată
+    // rotița pe undă (1.51): amplitudinea, ca în Cool Edit Pro, sau zoom pe timp, ca înainte
+    const wheelSel = h(
+      'select',
+      { class: 'input', 'data-role': 'wheel-wave' },
+      h('option', { value: 'amp', selected: (s.wheelWave || 'amp') === 'amp' || null }, _t('Amplitudinea mai mare / mai mică (ca în Cool Edit Pro)')),
+      h('option', { value: 'time', selected: s.wheelWave === 'time' || null }, _t('Zoom pe timp')),
+    );
     const tfSel = h('select', { class: 'input', 'data-role': 'time-format' }, ...Object.entries(TIME_FORMATS).map(([k, f]) => h('option', { value: k, selected: (s.timeFormat || 'dec') === k || null }, f.name)));
     const snapZero = h('input', { type: 'checkbox', checked: !!s.snapZero, 'data-role': 'snap-zero' });
     const menuHelp = h('input', { type: 'checkbox', checked: s.menuHelp !== false, 'data-role': 'menu-help' });
@@ -1228,8 +1235,10 @@ class App {
     // cu mouse-ul (tastele de la tastatură se schimbă din „Editează scurtăturile…”)
     const keys = [
       [_t('Rotița'), _t('Zoom pe linia timpului')],
+      [_t('Rotița pe dunga verde de sus'), _t('Zoom pe timp (Editor)')],
+      [_t('Rotița pe undă'), _t('Amplitudinea (Editor; se poate schimba mai sus, la „Rotița pe undă”) / zoom (Multitrack)')],
       [_t('Shift + rotița'), _t('Derulare stânga–dreapta')],
-      [_t('Ctrl + rotița'), _t('Zoom vertical (Editor) / sus-jos printre piste (Multitrack)')],
+      [_t('Ctrl + rotița'), _t('Pe undă, celălalt zoom (Editor) / sus-jos printre piste (Multitrack)')],
       [_t('Alt + rotița'), _t('Zoom vertical (Multitrack)')],
       [_t('Tras pe undă / pe bara clipului'), _t('Selectezi o bucată (D o taie) / muți clipul; click dreapta tras = mută, ca în Cool Edit')],
       [_t('R, D (la pistă)'), _t('Pregătită pentru înregistrare, ducking')],
@@ -1253,6 +1262,8 @@ class App {
         h('h3', {}, _t('Lucru')),
         h('label', { class: 'field' }, h('span', {}, _t('Pornește în')), start),
         h('label', { class: 'field' }, h('span', {}, _t('Cum arată timpul')), tfSel),
+        h('label', { class: 'field' }, h('span', {}, _t('Rotița pe undă (Editor)')), wheelSel),
+        h('p', { class: 'muted' }, _t('Pe dunga verde de sus și pe rigla de timp, rotița face mereu zoom pe timp. Ctrl + rotița pe undă face celălalt zoom; Shift + rotița derulează stânga-dreapta.')),
         h('label', { class: 'check' }, xfade, h('span', {}, _t('Crossfade automat când suprapui două clipuri pe aceeași pistă (Multitrack)'))),
         h('label', { class: 'check' }, snapZero, h('span', {}, _t('Lipește selecția de trecerile prin zero (Editor): tăieturile nu mai fac clic'))),
         h('label', { class: 'check' }, menuHelp, h('span', {}, _t('Meniuri: arată lângă meniu ce face fiecare element, când ții mouse-ul pe el'))),
@@ -1304,7 +1315,12 @@ class App {
       if (mic.value !== ch.in) await chooseDevice('input', mic.value);
       if (tfSel.value !== (s.timeFormat || 'dec')) setTimeFormat(tfSel.value);
       setSettings({ update: { ...updateSettings(), auto: updAuto.checked } });
-      setSettings({ menuHelp: menuHelp.checked, logoMotion: logoMotion.checked, taskbarMotion: taskbarMotion.checked, snapZero: snapZero.checked, autoCrossfade: xfade.checked, startView: start.value, autosaveMinutes: parseInt(auto.value, 10), recordLatencyMs: parseFloat(lat.value) || 0, recFormatAsk: recAsk.checked, mtConvertAsk: mtAsk.checked });
+      if (wheelSel.value !== (s.wheelWave || 'amp')) {
+        setSettings({ wheelWave: wheelSel.value });
+        if (this.editor.hint) this.editor.hint.textContent = this.editor.wheelHint();
+        if (this.statusHint && !this.readoutOn) this.statusHint.textContent = statusHint();
+      }
+      setSettings({ wheelWave: wheelSel.value, menuHelp: menuHelp.checked, logoMotion: logoMotion.checked, taskbarMotion: taskbarMotion.checked, snapZero: snapZero.checked, autoCrossfade: xfade.checked, startView: start.value, autosaveMinutes: parseInt(auto.value, 10), recordLatencyMs: parseFloat(lat.value) || 0, recFormatAsk: recAsk.checked, mtConvertAsk: mtAsk.checked });
       const sr = parseInt(rate.value, 10);
       if (sr !== s.sampleRate) {
         setSettings({ sampleRate: sr });

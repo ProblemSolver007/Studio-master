@@ -8,6 +8,7 @@ import { TIME_FORMATS, fmtTime, parseTimeFmt } from '../audio/timefmt.js';
 import { glowOff } from './playhead.js';
 import { drawClock, clockType } from './clocks.js';
 import { toHex } from './theme.js';
+import { applyCeSizes, ceSplitter } from './cesizes.js';
 
 // butoanele „SYNC” de sub ceasul mare (1.33), din Editor și din Multitrack: starea lor o scrie ui/sync.js
 export const syncButtons = new Set();
@@ -272,11 +273,18 @@ export class TransportPanel {
       field('sel-start'),
       field('sel-end'),
       field('sel-len'),
+      // 1.51: și ce se vede pe ecran (rândul „Vedere”, ca în Cool Edit Pro); arătat la tema „Studio clasic”
+      h('span', { class: 'rg-label rg-view' }, _t('Vedere')),
+      field('view-start'),
+      field('view-end'),
+      field('view-len'),
     );
+    for (const k of ['view-start', 'view-end', 'view-len']) this.fields[k].classList.add('rg-view');
+    this.grid = grid;
     this.root = h(
       'div',
       { class: 'transport-panel' },
-      h(
+      (this.tGroup = h(
         'div',
         { class: 'tp-group tp-transport' },
         btn('stop', null, () => o.onStop(), { title: 'Stop', action: `${p}-stop`, size: 18 }),
@@ -293,23 +301,40 @@ export class TransportPanel {
         h('span', { class: 'tp-sep' }),
         this.speedBtn,
         this.tempoBox,
-      ),
+      )),
       this.clockCol,
       h(
         'div',
         { class: 'tp-group tp-zoom' },
-        btn('zoomin', null, () => o.onZoomIn(), { title: _t('Mărește (rotița mouse-ului sau +)'), action: `${p}-zoomin`, size: 18 }),
-        btn('zoomout', null, () => o.onZoomOut(), { title: _t('Micșorează (rotița mouse-ului sau −)'), action: `${p}-zoomout`, size: 18 }),
+        btn('zoomin', null, () => o.onZoomIn(), { title: _t('Mărește (rotița pe dunga verde de sus, sau +)'), action: `${p}-zoomin`, size: 18 }),
+        btn('zoomout', null, () => o.onZoomOut(), { title: _t('Micșorează (rotița pe dunga verde de sus, sau −)'), action: `${p}-zoomout`, size: 18 }),
         btn('zoomsel', null, () => o.onZoomSel(), { title: _t('Zoom pe selecție (Z)'), action: `${p}-zoomsel`, size: 18 }),
         btn('fit', null, () => o.onFit(), { title: _t('Tot pe ecran (și zoom vertical normal)'), action: `${p}-fit`, size: 18 }),
         h('span', { class: 'tp-sep' }),
-        btn('vzoomin', null, () => o.onVZoomIn(), { title: p === 'ed' ? _t('Zoom vertical: undele mai mari (Ctrl + rotița)') : _t('Zoom vertical: undele mai mari (Alt + rotița)'), action: `${p}-vzoomin`, size: 18 }),
+        btn('vzoomin', null, () => o.onVZoomIn(), { title: p === 'ed' ? _t('Zoom vertical: undele mai mari (rotița pe undă)') : _t('Zoom vertical: undele mai mari (Alt + rotița)'), action: `${p}-vzoomin`, size: 18 }),
         btn('vzoomout', null, () => o.onVZoomOut(), { title: _t('Zoom vertical: undele mai mici'), action: `${p}-vzoomout`, size: 18 }),
       ),
       h('div', { class: 'spacer' }),
       grid,
     );
     this.last = {};
+    // 1.51, tema „Studio clasic” (ca în Cool Edit Pro): marginile de tras (înălțimea panoului, lățimea zoom-ului și
+    // a tabelului Selecție / Vedere; ceasul ia ce rămâne)
+    applyCeSizes();
+    const tipW = _t('Trage ca să muți marginea (dublu click: mărimea obișnuită)');
+    const splitH = h('div', { class: 'ce-split-h', title: _t('Trage ca să faci unda mai mare sau panoul de jos mai mare (dublu click: mărimea obișnuită)') });
+    const splitA = h('div', { class: 'ce-split ce-split-a', title: tipW });
+    const splitB = h('div', { class: 'ce-split ce-split-b', title: tipW });
+    this.root.append(splitH, splitA, splitB);
+    const zoomG = this.root.querySelector('.tp-zoom');
+    ceSplitter(splitH, 'bottom', { axis: 'y', sign: -1, measure: () => this.root.offsetHeight });
+    ceSplitter(splitA, 'zoom', { axis: 'x', measure: () => zoomG.offsetWidth, min: () => zoomG.scrollWidth > zoomG.offsetWidth ? zoomG.scrollWidth : 60 });
+    ceSplitter(splitB, 'sel', { axis: 'x', sign: -1, measure: () => grid.offsetWidth });
+    // SYNC și viteza stau în colțurile ceasului, care umple panoul
+    this.clockOv = h('div', { class: 'tp-clock-ov' });
+    this.timerBox.appendChild(this.clockOv);
+    this.placeForLayout();
+    window.addEventListener('themechange', () => this.placeForLayout());
     new ResizeObserver(() => {
       this.drawTimer(this.last.time || 0, true);
       this.queueLayout();
@@ -329,8 +354,31 @@ export class TransportPanel {
    *  - totul pe un rând (ecran lat): panoul are jos loc pentru buton;
    *  - ceva chiar sub ceas (ecran foarte îngust): butonul ia loc normal, sub ceas.
    */
+  /** Unde stau SYNC, tempo-ul și viteza: lângă ceas (de obicei) sau în colțurile lui (tema „Studio clasic”). */
+  placeForLayout() {
+    const ce = document.documentElement.dataset.layout === 'ce';
+    if (ce === this.ceOn) return;
+    this.ceOn = ce;
+    if (ce) {
+      const left = h('span', { class: 'tp-ov-left' }, this.syncBtn, this.tempoBox);
+      this.clockOv.replaceChildren(left, this.speedBtn);
+    } else {
+      this.clockCol.appendChild(this.syncBtn);
+      this.tGroup.append(this.speedBtn);
+      if (this.tempoBox) this.tGroup.append(this.tempoBox);
+      this.clockOv.replaceChildren();
+    }
+    this.layoutKey = '';
+    this.queueLayout();
+    this.drawTimer(this.last.time || 0, true);
+  }
+
   layoutClock() {
     const panel = this.root;
+    if (this.ceOn) {
+      panel.classList.remove('sync-hang', 'sync-pad');
+      return;
+    }
     const col = this.clockCol;
     const w = panel.clientWidth;
     const key = `${w}|${col.offsetWidth}`;
@@ -390,6 +438,40 @@ export class TransportPanel {
     if (key === 'sel-start') this.o.onSelEdit(v, Math.max(v, sb));
     else if (key === 'sel-end') this.o.onSelEdit(Math.min(sa, v), v);
     else if (key === 'sel-len') this.o.onSelEdit(sa, sa + v);
+    // 1.51: vederea (ce se vede pe ecran), dacă o schimbi de mână
+    const [va, vb] = s.view;
+    if (!this.o.onViewEdit) return this.fill(true);
+    if (key === 'view-start') this.o.onViewEdit(v, Math.max(v + 0.01, vb));
+    else if (key === 'view-end') this.o.onViewEdit(Math.min(va, v - 0.01), v);
+    else if (key === 'view-len') this.o.onViewEdit(va, va + Math.max(0.01, v));
+  }
+
+  /**
+   * Ceasul care umple tot locul lui (1.51, tema „Studio clasic”): cifrele cresc când tragi de margini; TOTAL rămâne
+   * lângă, în dreapta. Desenat de clocks.js, în orice tip de ceas (și „Cifre LCD”).
+   */
+  drawTimerFill(text, time, fmt) {
+    const box = this.timerBox;
+    const W = Math.max(160, box.clientWidth - 6);
+    const H = Math.max(36, box.clientHeight - 6);
+    const ctx = fitCanvas(this.timer, W, H);
+    const root = document.documentElement;
+    const rec = this.last && this.last.recording;
+    drawClock(root.dataset.clock || 'lcd', ctx, {
+      W,
+      H,
+      main: text,
+      probe: TIME_FORMATS[fmt].probe,
+      total: this.total || TIME_FORMATS[fmt].probe,
+      sec: Math.max(0, time),
+      on: toHex(css('--seg-on')) || '#f2f2f2',
+      bg: toHex(css('--clock-bg')) || '#8b929a',
+      line: toHex(css('--clock-border')) || '#5b6168',
+      label: _t('TOTAL'),
+      glow: false, // ca în poză: cifre curate, fără strălucire
+      rec: !!rec,
+      own: root.dataset.clockOwn !== 'theme',
+    });
   }
 
   /**
@@ -445,6 +527,10 @@ export class TransportPanel {
     set('sel-start', sa);
     set('sel-end', sb);
     set('sel-len', sb - sa);
+    const [va, vb] = s.view;
+    set('view-start', va);
+    set('view-end', vb);
+    set('view-len', vb - va);
     // durata totală (cerută pe 4 nov 2026): în ceasul mare, la zi după orice modificare
     const tt = fmtTime(Math.max(0, s.total || 0), fmt, sr, true);
     if (tt !== this.total) {
@@ -463,6 +549,7 @@ export class TransportPanel {
     const text = fmtTime(Math.max(0, time), fmt, (this.last && this.last.sr) || 44100);
     if (!force && text === this.lastText) return;
     this.lastText = text;
+    if (this.ceOn) return this.drawTimerFill(text, time, fmt);
     // cifre mari, cât încape: la lățimea proprietarului (1707 px) 48 px, pe ecrane mai înguste mai mici
     const vw = window.innerWidth || 1707;
     const dh = vw >= 1600 ? 48 : vw > 1380 ? 38 : vw >= 1120 ? 30 : 26;

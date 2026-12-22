@@ -3,6 +3,7 @@
 // și cu „lumini de distorsiune” care rămân roșii până dai click pe ele.
 
 import { h, fitCanvas, css } from './dom.js';
+import { ceSplitter } from './cesizes.js';
 import { getMeterAnalysers, onPlay } from '../audio/engine.js';
 import { _t } from '../i18n.js';
 
@@ -28,7 +29,10 @@ const LABELS = [-60, -54, -48, -42, -36, -30, -24, -21, -18, -15, -12, -9, -6, -
 export class LevelMeter {
   constructor() {
     this.canvas = h('canvas', { class: 'meter-canvas', 'aria-label': _t('Indicatoare de nivel (click = șterge semnalul de distorsiune)') });
-    this.root = h('div', { class: 'meters' }, this.canvas);
+    // 1.51: în tema „Studio clasic” indicatorul se poate face mai înalt, trăgând de marginea de sus
+    const grip = h('div', { class: 'ce-split-h meter-grip', title: _t('Trage ca să faci indicatorul mai înalt sau mai scund (dublu click: mărimea obișnuită)') });
+    this.root = h('div', { class: 'meters' }, this.canvas, grip);
+    ceSplitter(grip, 'meter', { axis: 'y', sign: -1, measure: () => this.root.offsetHeight });
     this.level = [-Infinity, -Infinity];
     this.hold = [-Infinity, -Infinity];
     this.holdAt = [0, 0];
@@ -124,14 +128,14 @@ export class LevelMeter {
 
   draw() {
     const w = Math.max(100, this.root.clientWidth);
-    const H = 34;
+    const H = Math.max(34, Math.min(160, this.root.clientHeight || 34));
     const ctx = fitCanvas(this.canvas, w, H);
     ctx.fillStyle = css('--meter-bg');
     ctx.fillRect(0, 0, w, H);
     const left = 22;
     const right = 30;
     const bw = w - left - right;
-    const barH = 8;
+    const barH = H <= 34 ? 8 : Math.floor((H - 15) / 2);
     const ys = [4, 4 + barH + 3];
     const xOf = (db) => left + ((Math.max(MIN_DB, Math.min(0, db)) - MIN_DB) / -MIN_DB) * bw;
     const seg = 4;

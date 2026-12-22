@@ -72,3 +72,21 @@ function triangle(ctx, x, y, halfW, hgt, fill, stroke) {
   ctx.strokeStyle = stroke;
   ctx.stroke();
 }
+
+/**
+ * Cursorul în tema „Studio clasic” (1.51, ca în Cool Edit Pro): o linie punctată subțire pe toată înălțimea, cu un
+ * triunghi mic sus. (Cât se redă, linia de redare rămâne cea obișnuită.)
+ */
+export function drawDottedCursor(ctx, x, hgt, color) {
+  const X = Math.round(x);
+  ctx.save();
+  ctx.fillStyle = color;
+  for (let y = 0; y < hgt; y += 4) ctx.fillRect(X, y, 1, 2);
+  ctx.beginPath();
+  ctx.moveTo(X - 5, 0);
+  ctx.lineTo(X + 6, 0);
+  ctx.lineTo(X + 0.5, 7);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}

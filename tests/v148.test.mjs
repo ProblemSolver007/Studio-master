@@ -35,9 +35,9 @@ function fakeCtx() {
 }
 
 group('ceasurile (1.48)');
-test('20 de tipuri, cu nume și descriere; necunoscut → „Cifre LCD”', () => {
+test('21 de tipuri (1.51: +Obișnuit), cu nume și descriere; necunoscut → „Cifre LCD”', () => {
   const keys = Object.keys(C.CLOCK_TYPES);
-  eq(keys.length, 20);
+  eq(keys.length, 21);
   for (const k of keys) ok(C.CLOCK_TYPES[k].name && C.CLOCK_TYPES[k].sub, k);
   eq(C.clockType('altceva'), 'lcd');
   eq(C.clockType('nixie'), 'nixie');

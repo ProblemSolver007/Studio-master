@@ -31,8 +31,16 @@ export function drawLivePeaks(ctx, pk, { x0, fpp, w, y, h, color, vzoom = 1 }) {
   }
 }
 
-/** Fereastra de timp pentru o înregistrare nouă: primele 10 s pe toată lățimea, apoi crește, până la 2 minute, apoi se derulează. */
-export function liveWindow(frames, sr) {
-  const win = Math.min(120 * sr, Math.max(10 * sr, frames));
-  return { start: Math.max(0, frames - win), win };
+/**
+ * Fereastra de timp pentru o înregistrare nouă (1.51, ca în Cool Edit Pro): lățime fixă (`secs`, implicit 20 s), fără
+ * să se strângă; când capătul ajunge la 85 % din lățime, unda se derulează odată cu el. `start` e pe pixeli întregi
+ * (multiplu de cadre pe pixel), ca fiecare coloană să arate mereu aceeași bucată de sunet: unda alunecă, nu „tremură”.
+ * Înainte (până la 1.50) fereastra creștea de la 10 s la 2 minute, iar unda se strângea tot timpul.
+ */
+export function liveWindow(frames, sr, W = 1000, secs = 20) {
+  const win = secs * sr;
+  const fpp = win / Math.max(1, W);
+  const lead = win * 0.85;
+  const start = frames > lead ? Math.floor((frames - lead) / fpp) * fpp : 0;
+  return { start, win, fpp };
 }

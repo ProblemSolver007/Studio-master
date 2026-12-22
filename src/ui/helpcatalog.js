@@ -82,7 +82,7 @@ export const HELP = {
   "mt-zoomsel": { n: _t("Zoom pe selecție"), d: _t("Selecția umple ecranul."), u: _t("O vezi de aproape ca să-i tai marginile exact."), k: "Z", g: ["editor", "Redare"] },
   "ed-fit": { n: _t("Tot pe ecran"), d: _t("Cuprinde tot fișierul pe ecran și readuce zoom-ul vertical la normal."), u: _t("Revii la imaginea de ansamblu după ce ai lucrat de aproape."), g: ["editor", "Redare"] },
   "mt-fit": { n: _t("Tot pe ecran"), d: _t("Cuprinde tot fișierul pe ecran și readuce zoom-ul vertical la normal."), u: _t("Revii la imaginea de ansamblu după ce ai lucrat de aproape."), g: ["editor", "Redare"] },
-  "ed-vzoomin": { n: _t("Zoom vertical +"), d: _t("Undele devin mai mari pe verticală; sunetul nu se schimbă, doar cum îl vezi."), u: _t("Vezi mai bine părțile slabe, de exemplu o respirație."), k: "Ctrl + rotița", g: ["editor", "Redare"] },
+  "ed-vzoomin": { n: _t("Zoom vertical +"), d: _t("Undele devin mai mari pe verticală; sunetul nu se schimbă, doar cum îl vezi."), u: _t("Vezi mai bine părțile slabe, de exemplu o respirație."), k: _t("rotița pe undă"), g: ["editor", "Redare"] },
   "ed-vzoomout": { n: _t("Zoom vertical −"), d: _t("Undele devin mai mici pe verticală."), u: _t("Vezi toată amplitudinea, fără să se taie în ecran."), g: ["editor", "Redare"] },
   "mt-vzoomin": { n: _t("Zoom vertical +"), d: _t("Undele clipurilor devin mai mari pe verticală; sunetul nu se schimbă."), u: _t("Vezi mai bine părțile slabe."), k: "Alt + rotița", g: ["multitrack", "Pe scurt"] },
   "mt-vzoomout": { n: _t("Zoom vertical −"), d: _t("Undele clipurilor devin mai mici pe verticală."), u: _t("Vezi toată amplitudinea."), g: ["multitrack", "Pe scurt"] },

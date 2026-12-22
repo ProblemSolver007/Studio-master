@@ -164,6 +164,8 @@ export const CLOCK_TYPES = {
   dots: { name: _t('Matrice de puncte'), sub: _t('panouri cu becuri'), own: { on: '#ffcf3a', bg: '#070500' }, p: () => gridPainter(DOT57, 5, 7, { round: true }) },
   pixel: { name: _t('Joc vechi'), sub: _t('cifre din pixeli'), own: { on: '#7dff5a', bg: '#040a03' }, p: () => gridPainter(PIX35, 3, 5, { round: false, off: 0 }) },
   plain: { name: _t('Simplu, subțire'), sub: _t('litere subțiri'), p: () => fontPainter(INTER, { weight: 200 }) },
+  // 1.51: litere drepte, obișnuite (ceasul temei „Studio clasic”, alb pe gri)
+  regular: { name: _t('Obișnuit'), sub: _t('litere drepte, ca pe un ecran de birou'), p: () => fontPainter(INTER, { weight: 400 }) },
   bold: { name: _t('Gros'), sub: _t('litere groase'), p: () => fontPainter(INTER, { weight: 800 }) },
   serif: { name: _t('Elegant'), sub: _t('litere cu serife'), own: { on: '#f1e6cf', bg: '#0b0906' }, p: () => fontPainter(SERIF, { weight: 400 }) },
   mono: { name: _t('Terminal'), sub: _t('ca în Konsole'), own: { on: '#3dff6e', bg: '#020602' }, term: true, p: () => fontPainter(MONO, { weight: 400, track: 0 }) },

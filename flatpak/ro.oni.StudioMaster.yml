@@ -24,6 +24,7 @@ finish-args:
   - --share=network
   # fișierele mele de lucru; restul îl dau, la nevoie, din ferestrele „Deschide” și „Salvează” (portalul)
   - --filesystem=xdg-music
+  - --filesystem=xdg-desktop
   - --filesystem=xdg-documents
   - --filesystem=xdg-download
   - --filesystem=xdg-videos

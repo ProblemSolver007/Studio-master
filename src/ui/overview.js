@@ -48,6 +48,7 @@ export class Overview {
 
   draw() {
     if (!this.root.isConnected) return;
+    if (document.documentElement.dataset.layout === 'ce') return this.drawBar();
     const w = this.w;
     const H = this.height;
     const total = this.o.total();
@@ -104,6 +105,44 @@ export class Overview {
     const cx = this.toX(this.o.cursor());
     ctx.fillStyle = css('--playhead');
     ctx.fillRect(Math.round(cx), 0, 1.5, H);
+  }
+
+  /**
+   * Tema „Studio clasic” (1.51, ca în Cool Edit Pro): o dungă subțire, fără undă; partea verde e ce se vede acum.
+   * Rotița pe ea face zoom pe timp, trasul mută vederea (ca până acum).
+   */
+  drawBar() {
+    const w = this.w;
+    const H = Math.max(10, this.root.clientHeight || 18);
+    const ctx = fitCanvas(this.canvas, w, H);
+    ctx.fillStyle = css('--wave-bg');
+    ctx.fillRect(0, 0, w, H);
+    const total = this.o.total();
+    if (total <= 0) return;
+    const [a, b] = this.o.view();
+    const x0 = Math.max(0, Math.round(this.toX(a)));
+    const x1 = Math.min(w, Math.round(this.toX(b)));
+    ctx.fillStyle = css('--overview-box');
+    ctx.fillRect(x0, 1, Math.max(3, x1 - x0), H - 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillRect(x0, 1, Math.max(3, x1 - x0), 1);
+    const sel = this.o.selection();
+    if (sel && sel[1] > sel[0]) {
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.fillRect(this.toX(sel[0]), 1, Math.max(1, this.toX(sel[1]) - this.toX(sel[0])), H - 2);
+    }
+    if (this.drag && this.drag.mode === 'pick') {
+      const p0 = Math.min(this.drag.x0, this.drag.x);
+      const p1 = Math.max(this.drag.x0, this.drag.x);
+      ctx.fillStyle = 'rgba(255,255,255,0.25)';
+      ctx.fillRect(p0, 0, p1 - p0, H);
+    }
+    if (this.o.markers) {
+      ctx.fillStyle = css('--marker');
+      for (const p of this.o.markers()) ctx.fillRect(Math.round(this.toX(p)), 0, 1, H);
+    }
+    ctx.fillStyle = css('--playhead');
+    ctx.fillRect(Math.round(this.toX(this.o.cursor())), 0, 2, H);
   }
 
   pos(e) {

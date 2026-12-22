@@ -84,8 +84,8 @@ globalThis.window = globalThis.window || { addEventListener() {}, dispatchEvent(
 globalThis.localStorage = globalThis.localStorage || { getItem: () => null, setItem() {} };
 const { STYLE_THEMES, STYLE_GROUPS, styleVars } = await import('../src/ui/theme.js');
 const KEYS = Object.keys(STYLE_THEMES);
-test('122 de stiluri în 8 grupe (1.48: +66 pe negru), fiecare cu grupa lui', () => {
-  eq(KEYS.length, 122);
+test('124 de stiluri în 8 grupe (1.48: +66 pe negru; 1.51: +Studio clasic, deschis și închis), fiecare cu grupa lui', () => {
+  eq(KEYS.length, 124);
   for (const k of ['s98', 'sme', 's2000', 'sxp', 'svista', 's7', 's8', 's81', 's10', 's11', 'sios', 'sfilm', 'saud', 'sprem', 'sres', 'saudy', 'sfl', 'sabl', 'scap', 'sspot']) ok(STYLE_THEMES[k], `lipsește ${k}`);
   const count = {};
   for (const [k, d] of Object.entries(STYLE_THEMES)) {
@@ -93,7 +93,7 @@ test('122 de stiluri în 8 grupe (1.48: +66 pe negru), fiecare cu grupa lui', ()
     count[d.group] = (count[d.group] || 0) + 1;
   }
   eq(Object.keys(count).sort(), Object.keys(STYLE_GROUPS).sort());
-  eq([count.os, count.audio, count.video, count.apps, count.more, count.bcode, count.bapps, count.bstyle], [18, 12, 10, 8, 8, 40, 17, 9]);
+  eq([count.os, count.audio, count.video, count.apps, count.more, count.bcode, count.bapps, count.bstyle], [18, 14, 10, 8, 8, 40, 17, 9]);
 });
 test('numele sunt ale noastre (fără nume de mărci); de ce stil amintesc scrie doar în descriere', () => {
   const brands = /\b(windows|microsoft|apple|ios|filmora|wondershare|adobe|audition|premiere|davinci|resolve|audacity|fl studio|ableton|capcut|spotify|macos|android|ubuntu|kde|gnome|linux|chrome|pro tools|logic|reaper|cubase|studio one|garageband|sound forge|bitwig|final cut|vegas|avid|kdenlive|shotcut|obs|winamp|vlc|itunes|discord|visual studio|photoshop|steam|dracula|nord|gruvbox|catppuccin|solarized|monokai|tokyo night|ros[eé] pine|everforest|kanagawa|ayu|night owl|cobalt2|palenight|github|oceanic|zenburn|poimandres|oxocarbon|snazzy|andromeda|panda|flexoki|nightfox|vesper|melange|sonokai|gotham|jellybeans|darcula|jetbrains|xcode|twilight|fleet|blender|figma|slack|obsidian|youtube|twitch|telegram|whatsapp|tiktok|soundcloud|netflix|xbox|playstation|notion|deezer|apple music)\b/i;

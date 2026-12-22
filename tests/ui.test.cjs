@@ -787,10 +787,10 @@ test('Ghidul (1.44): fiecare punct are animația lui (cameră, cursor, chenar, t
   await q.close();
 });
 
-test('Stilurile (1.45, 1.46, 1.48): 122 de stiluri, cu numele nostru și „în stilul …” dedesubt; alese, se văd și rămân după repornire', async (c) => {
+test('Stilurile (1.45, 1.46, 1.48, 1.51): 124 de stiluri, cu numele nostru și „în stilul …” dedesubt; alese, se văd și rămân după repornire', async (c) => {
   const p = await c.open('ro');
   await p.locator('[data-action="settings"]').click();
-  assert.equal(await p.locator('[data-theme^="style:"]').count(), 122);
+  assert.equal(await p.locator('[data-theme^="style:"]').count(), 124);
   await p.locator('[data-role="theme-group-os"]').click();
   const grid = p.locator('[data-role="themes-os"]');
   await grid.scrollIntoViewIfNeeded();
@@ -834,7 +834,7 @@ test('Temele în grupe (1.46, varianta A; 1.48: +3 pe negru; 1.49: + Curate): 13
   const names = await p.locator('.tg-name').allTextContents();
   assert.deepEqual(names, ['Temele mele', 'Moderne închise', 'Moderne deschise', 'Clasice', 'Sisteme de operare', 'Programe audio', 'Programe video', 'Alte aplicații', 'Alte stiluri', 'Pe negru · editoare de cod', 'Pe negru · aplicații', 'Pe negru · stiluri', 'Curate']);
   const counts = (await p.locator('.tg-count').allTextContents()).map(Number);
-  assert.deepEqual(counts, [0, 13, 10, 18, 18, 12, 10, 8, 8, 40, 17, 9, 163]);
+  assert.deepEqual(counts, [0, 13, 10, 18, 18, 14, 10, 8, 8, 40, 17, 9, 165]); // 1.51: +Studio clasic (deschis și închis)
   const open = () => p.evaluate(() => [...document.querySelectorAll('.theme-group.open')].map((g) => g.dataset.group));
   // tema implicită e „Închisă” → e deschisă grupa „Moderne închise”; restul arată doar câteva miniaturi
   assert.deepEqual(await open(), ['mdark']);
@@ -980,7 +980,7 @@ test('Atelierul de teme (1.48): culorile simple, butoanele, colțurile, marginil
   assert.deepEqual(p.errors, []);
 });
 
-test('Ceasul (1.48): 20 de tipuri în Setări; alegi unul, se vede în ceasul din Editor și Multitrack, rămâne; culoarea lui sau a temei', async (c) => {
+test('Ceasul (1.48, 1.51): 21 de tipuri în Setări; alegi unul, se vede în ceasul din Editor și Multitrack, rămâne; culoarea lui sau a temei', async (c) => {
   const p = await c.open('ro');
   await c.load(p, makeWav(30, { sr: 8000, ch: 1, fn: () => [0] }), 'liniste.wav');
   const reds = () => p.evaluate(() => {
@@ -992,7 +992,7 @@ test('Ceasul (1.48): 20 de tipuri în Setări; alegi unul, se vede în ceasul di
   });
   assert.equal(await reds(), 0, 'cifrele LCD, în culoarea temei');
   await p.locator('[data-action="settings"]').click();
-  assert.equal(await p.locator('[data-role="clock-grid"] .clock-card').count(), 20);
+  assert.equal(await p.locator('[data-role="clock-grid"] .clock-card').count(), 21);
   assert.equal(await p.locator('[data-role="clock-lcd"]').getAttribute('aria-pressed'), 'true');
   await p.locator('[data-role="clock-led"]').click();
   assert.equal(await p.locator('[data-role="clock-led"]').getAttribute('aria-pressed'), 'true');
@@ -1070,7 +1070,7 @@ test('Bun venit (1.48, trei pași): tema din orice grupă, apoi ceasul și unda,
   assert.equal(await p.evaluate(() => document.documentElement.dataset.style), 'ndracula', 'se vede pe loc');
   await p.locator('[data-role="wl-next"]').click();
   assert.match(await p.locator('[data-role="wl-stepno"]').textContent(), /Pasul 2 din 3/);
-  assert.equal(await p.locator('[data-role="wl-clocks"] .clock-card').count(), 20);
+  assert.equal(await p.locator('[data-role="wl-clocks"] .clock-card').count(), 21);
   assert.equal(await p.locator('[data-role="wl-waves"] .clock-card').count(), 20);
   await p.locator('[data-role="wl-clock-nixie"]').click();
   await p.locator('[data-role="wl-wave-pills"]').click();
@@ -1638,8 +1638,11 @@ test('Derularea la margini (1.45.1): Multitrack — selecția și mutarea clipul
 });
 
 test('Zoom out cu rotița (1.45.1): în Editor și în Multitrack ajunge să arate tot, de la început, oriunde e mouse-ul', async (c) => {
-  // Editor
+  // Editor, cu rotița pe undă = zoom pe timp (felul de dinainte de 1.51, ales în Setări)
   const p = await c.open('ro');
+  await p.evaluate(() => localStorage.setItem('studio-master.settings.v1', JSON.stringify({ welcomeDone: true, wheelWave: 'time' })));
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
   await c.load(p, makeWav(30, { sr: 8000, ch: 1, freq: 220 }), 'z.wav');
   const box = await p.locator('.wave-canvas').boundingBox();
   // cazul de pe Bazzite: te uiți spre sfârșitul fișierului, cu mouse-ul în dreapta, și micșorezi
@@ -2202,5 +2205,250 @@ test('Efectele în fundal (1.50): fereastra rămâne liberă cât lucrează efec
   assert.ok(after.toast, 'mesajul „Efect anulat”');
   assert.ok(keep > 0);
 }, { timeout: 90000 });
+
+test('Rotița ca în Cool Edit Pro (1.51): pe undă amplitudinea, pe dunga verde și pe riglă zoom pe timp, Ctrl = celălalt; în Setări se pune la loc felul vechi', async (c) => {
+  const p = await c.open('ro');
+  await c.load(p, makeWav(30, { sr: 8000, ch: 2, freq: 220 }), 'r.wav');
+  const st = () => p.evaluate(() => { const d = window.app.editor; return { v: d.vzoom || 1, fpp: d.fpp, max: d.maxFpp() }; });
+  const at = async (sel, fx = 0.5) => { const b = await p.locator(sel).first().boundingBox(); await p.mouse.move(b.x + b.width * fx, b.y + b.height / 2); };
+  const wheel = async (dy, n = 1) => { for (let i = 0; i < n; i++) await p.mouse.wheel(0, dy); await p.waitForTimeout(80); };
+  const s0 = await st();
+  // pe undă: rotița în sus = unda mai mare, timpul rămâne
+  await at('.view-ed .wave-canvas');
+  await wheel(-100, 3);
+  let s1 = await st();
+  assert.ok(Math.abs(s1.v / s0.v - Math.pow(1.25, 3)) < 0.01, `amplitudinea mai mare: ${s0.v} → ${s1.v}`);
+  assert.equal(s1.fpp, s0.fpp, 'timpul neschimbat');
+  await wheel(100, 3);
+  s1 = await st();
+  assert.ok(Math.abs(s1.v - s0.v) < 0.01, 'înapoi la amplitudinea de dinainte');
+  // pe dunga verde de sus: zoom pe timp (în sus = mai aproape), amplitudinea rămâne
+  await at('.view-ed .overview');
+  await wheel(-100, 4);
+  const s2 = await st();
+  assert.ok(s2.fpp < s0.fpp * 0.5, `mai aproape: ${s0.fpp} → ${s2.fpp}`);
+  assert.ok(Math.abs(s2.v - s0.v) < 0.01, 'amplitudinea neschimbată');
+  await wheel(100, 40);
+  assert.ok(Math.abs((await st()).fpp - s0.max) < 1e-6, 'pe dungă se ajunge iar la tot fișierul');
+  // pe rigla de timp: tot zoom pe timp
+  await at('.view-ed .ed-ruler');
+  await wheel(-100, 2);
+  assert.ok((await st()).fpp < s0.max, 'rigla: mai aproape');
+  // Ctrl + rotița pe undă: celălalt zoom (timpul)
+  const s3 = await st();
+  await at('.view-ed .wave-canvas');
+  await p.keyboard.down('Control');
+  await wheel(-100, 2);
+  await p.keyboard.up('Control');
+  const s4 = await st();
+  assert.ok(s4.fpp < s3.fpp, 'Ctrl + rotița pe undă = zoom pe timp');
+  assert.ok(Math.abs(s4.v - s3.v) < 0.01);
+  // Setări → Lucru → „Rotița pe undă”: zoom pe timp
+  await p.locator('[data-action="settings"]').click();
+  await p.locator('[data-role="wheel-wave"]').selectOption('time');
+  await p.locator('.modal-back .modal-foot .btn.primary').last().click();
+  await p.waitForTimeout(200);
+  const s5 = await st();
+  await at('.view-ed .wave-canvas');
+  await wheel(100, 2);
+  const s6 = await st();
+  assert.ok(s6.fpp > s5.fpp, 'cu „zoom pe timp” ales, rotița pe undă face zoom pe timp');
+  assert.ok(Math.abs(s6.v - s5.v) < 0.01);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Înregistrarea se derulează lin, ca în Cool Edit Pro (1.51): fără fișier, lățimea rămâne aceeași (nu se strânge); cu fișier deschis, vederea alunecă odată cu capătul și unda se desenează la fiecare cadru', async (c) => {
+  const p = await c.open('ro');
+  await p.evaluate(() => localStorage.setItem('studio-master.settings.v1', JSON.stringify({ welcomeDone: true, recFormatAsk: false })));
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  // fără fișier: o fereastră de 3 s, înregistrăm ~4 s; capătul rămâne pe la 85 %, nu ajunge la margine
+  const r = await p.evaluate(async () => {
+    const e = window.app.editor;
+    e.liveSecs = 3;
+    await e.toggleRecord();
+    await new Promise((res) => setTimeout(res, 4200));
+    const cv = document.querySelector('[data-role="rec-live"]');
+    const out = { has: !!cv, secs: e.liveSecs, frames: e.recFrames() };
+    await e.stopRecording();
+    return out;
+  });
+  assert.ok(r.has, 'unda înregistrării se vede');
+  assert.ok(r.frames > 3.4 * 44100 * 0.8, 'a înregistrat peste 3 s: ' + r.frames);
+  // cu fișier deschis: înregistrare la mijloc, cu o vedere de 2 s
+  await c.load(p, makeWav(20, { sr: 44100, ch: 2, freq: 330 }), 'f.wav');
+  const q = await p.evaluate(async () => {
+    const e = window.app.editor;
+    const sr = e.buf.sampleRate;
+    e.setViewFrames(5 * sr, 7 * sr);
+    e.cursor = 6 * sr;
+    e.selA = e.selB = 6 * sr;
+    let draws = 0;
+    const f = e.draw.bind(e);
+    e.draw = (...a) => (draws++, f(...a));
+    await e.toggleRecord();
+    await new Promise((res) => setTimeout(res, 3000));
+    const head = e.recLen;
+    const x = (head - e.scrollF) / e.fpp;
+    const out = { x, w: e.viewW, scrolled: e.scrollF > 5 * sr, draws, aligned: Math.abs(e.scrollF / e.fpp - Math.round(e.scrollF / e.fpp)) < 1e-6 };
+    e.draw = f;
+    await e.stopRecording();
+    return out;
+  });
+  assert.ok(q.scrolled, 'vederea a mers după capăt');
+  assert.ok(q.x > q.w * 0.7 && q.x < q.w * 0.95, `capătul pe la 85 %: ${Math.round(q.x)} din ${q.w}`);
+  assert.ok(q.aligned, 'pe pixeli întregi (unda nu tremură)');
+  assert.ok(q.draws > 40, 'desenat des, nu doar când vine sunet: ' + q.draws + ' în 3 s');
+}, { timeout: 60000 });
+
+test('Clipul deschis din Multitrack în Editor (1.51, ca în Cool Edit Pro): ce modifici în Editor (Normalizează, ștergere, Ctrl+Z) se vede și în Multitrack', async (c) => {
+  const p = await mtWithLongClip(c, 20);
+  const mt = () => p.evaluate(() => { const m = window.app.multitrack; const cl = m.project.tracks.flatMap((t) => t.clips)[0]; const src = m.project.sources.get(cl.sourceId); let pk = 0; for (const ch of src.buffer.channels) for (let i = 0; i < ch.length; i += 7) pk = Math.max(pk, Math.abs(ch[i])); return { dur: cl.duration, off: cl.offset, len: src.buffer.length, sr: src.buffer.sampleRate, pk, dirty: m.dirty }; });
+  const m0 = await mt();
+  // dublu click pe clip: se deschide în Editor
+  await p.evaluate(() => { const m = window.app.multitrack; m.openClipInEditor(m.project.tracks.flatMap((t) => t.clips)[0]); });
+  await p.waitForFunction(() => window.app.active === 'editor' && window.app.editor.buf);
+  // Normalizează la 50 %: amplitudinea din Multitrack se schimbă, lungimea nu
+  await p.evaluate(() => { const e = window.app.editor; e.setSelection(0, 0); return e.runEffect('normalize', { percent: 50 }); });
+  let m1 = await mt();
+  assert.ok(Math.abs(m1.pk - 0.5) < 0.02, `vârful în Multitrack: ${m0.pk} → ${m1.pk}`);
+  assert.equal(m1.len, m0.len);
+  assert.equal(m1.dur, m0.dur, 'clipul are aceeași durată');
+  assert.equal(m1.dirty, true, 'proiectul are modificări');
+  // ștergem 2 s: clipul care folosea tot fișierul îl folosește tot (2 s mai scurt)
+  await p.evaluate(() => { const e = window.app.editor; const sr = e.buf.sampleRate; e.setSelection(5 * sr, 7 * sr); e.deleteSel(); });
+  m1 = await mt();
+  assert.ok(Math.abs(m1.dur - (m0.dur - 2)) < 1e-3, `durata: ${m0.dur} → ${m1.dur}`);
+  assert.equal(m1.len, m0.len - 2 * m0.sr);
+  // Ctrl+Z: înapoi la lungimea de dinainte, și în Multitrack
+  await p.evaluate(() => window.app.editor.undo());
+  m1 = await mt();
+  assert.ok(Math.abs(m1.dur - m0.dur) < 1e-3, 'după Ctrl+Z, durata de dinainte: ' + m1.dur);
+  // un clip care folosește doar o parte: începutul și sfârșitul se mută odată cu sunetul
+  await p.evaluate(() => { const m = window.app.multitrack; const cl = m.project.tracks.flatMap((t) => t.clips)[0]; cl.offset = 10; cl.duration = 6; });
+  await p.evaluate(() => { const e = window.app.editor; const sr = e.buf.sampleRate; e.setSelection(2 * sr, 5 * sr); e.deleteSel(); });
+  m1 = await mt();
+  assert.ok(Math.abs(m1.off - 7) < 1e-3 && Math.abs(m1.dur - 6) < 1e-3, `partea folosită s-a mutat cu 3 s: ${m1.off} + ${m1.dur}`);
+  // înapoi în Multitrack: unda clipului se desenează din sunetul nou, fără erori
+  await p.locator('.tab[data-tab="multitrack"]').click();
+  await p.waitForTimeout(400);
+  assert.deepEqual(p.errors, []);
+});
+
+test('Tema „Studio clasic” (1.51, ca în Cool Edit Pro): scala în eșantioane în dreapta, rigla sub undă, butoane pe 2 rânduri, ceasul umple panoul, rândul Vedere, margini de tras ținute minte', async (c) => {
+  const p = await c.open('ro');
+  await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('studio-master.settings.v1') || '{}'); s.appearance = { mode: 'style', style: 'sce' }; localStorage.setItem('studio-master.settings.v1', JSON.stringify(s)); });
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  await c.load(p, makeWav(30, { sr: 8000, ch: 2, freq: 220 }), 'r.wav');
+  await p.waitForTimeout(300);
+  const box = (sel) => p.locator(sel).first().boundingBox();
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.layout), 'ce');
+  // lista de fișiere din stânga: plină, în gri închis (nu albă), cu litere deschise
+  const lum = (c) => { const m = c.match(/\d+/g).map(Number); return m[0] + m[1] + m[2]; };
+  const [lbg, lfg] = await p.evaluate(() => { const cs = getComputedStyle(document.querySelector('.view-ed .org-list')); return [cs.backgroundColor, getComputedStyle(document.querySelector('.view-ed .org-list .org-name')).color]; });
+  assert.ok(lum(lbg) < 250 && lum(lfg) > 600, `lista: fundal ${lbg}, litere ${lfg}`);
+  // unda: scala de volum în dreapta, rigla de timp dedesubt, dunga verde deasupra (subțire)
+  const wave = await box('.view-ed .ed-wave');
+  const amp = await box('.view-ed .amp-ruler-box');
+  const ruler = await box('.view-ed .ed-ruler');
+  const ov = await box('.view-ed .overview');
+  assert.ok(amp && amp.width > 30 && Math.abs(amp.x - (wave.x + wave.width)) < 2, `scala lângă undă, în dreapta: ${JSON.stringify(amp)}`);
+  assert.ok(ruler.y >= wave.y + wave.height - 1, 'rigla sub undă');
+  assert.ok(ov.y + ov.height <= wave.y + 1 && ov.height < 26, `dunga verde deasupra, subțire: ${ov.height}`);
+  // butoanele de redare pe două rânduri: ■ ▶ ❚❚ ⟲ 🎙 / ⏮ ⏪ ⏩ ⏭ ●
+  const stop = await box('.view-ed [data-action="ed-stop"]');
+  const rec = await box('.view-ed [data-action="ed-rec"]');
+  const home = await box('.view-ed [data-action="ed-home"]');
+  assert.ok(home.y > stop.y + 10 && Math.abs(home.x - stop.x) < 2, 'Începutul sub Stop');
+  assert.ok(Math.abs(rec.y - home.y) < 2 && rec.x > home.x, 'Înregistrarea pe rândul al doilea, la capăt');
+  // ceasul umple căsuța lui; SYNC și viteza stau în colțurile lui
+  const tb = await box('.view-ed .timer-box');
+  const cv = await box('.view-ed .big-timer');
+  assert.ok(cv.width > tb.width * 0.95 && cv.height > tb.height * 0.9, `ceasul umple căsuța: ${cv.width}×${cv.height} din ${tb.width}×${tb.height}`);
+  const sync = await box('.view-ed .tp-clock-ov .sync-btn');
+  const speed = await box('.view-ed .tp-clock-ov .speed-btn');
+  assert.ok(sync && speed && sync.x < tb.x + 40 && speed.x + speed.width > tb.x + tb.width - 40, 'SYNC jos în stânga, viteza jos în dreapta');
+  // rândul „Vedere”: arată ce se vede și se poate scrie în el
+  assert.ok(await p.locator('.view-ed .range-grid .rg-view').first().isVisible(), 'rândul Vedere se vede');
+  const vs = p.locator('.view-ed .range-grid input.rg-view').nth(0);
+  const ve = p.locator('.view-ed .range-grid input.rg-view').nth(1);
+  await ve.fill('00:10.000'); await ve.press('Enter');
+  await vs.fill('00:05.000'); await vs.press('Enter');
+  await p.waitForTimeout(150);
+  const view = await p.evaluate(() => { const e = window.app.editor; const sr = e.buf.sampleRate; return [e.scrollF / sr, (e.scrollF + e.viewW * e.fpp) / sr]; });
+  assert.ok(Math.abs(view[0] - 5) < 0.05 && Math.abs(view[1] - 10) < 0.1, `vederea 5–10 s: ${view}`);
+  // margini de tras: panoul de jos mai înalt (unda mai mică), tabelul mai lat (ceasul mai îngust), indicatorul mai înalt
+  const drag = async (sel, dx, dy) => { const b = await box(sel); const x = b.x + b.width / 2; const y = b.y + b.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx / 2, y + dy / 2); await p.mouse.move(x + dx, y + dy); await p.mouse.up(); await p.waitForTimeout(150); };
+  const tp0 = await box('.view-ed .transport-panel');
+  const rg0 = await box('.view-ed .range-grid');
+  const me0 = await box('.meters');
+  await drag('.view-ed .transport-panel .ce-split-h', 0, -60);
+  await drag('.view-ed .ce-split-b', -80, 0);
+  await drag('.meters .meter-grip', 0, -30);
+  const tp1 = await box('.view-ed .transport-panel');
+  const rg1 = await box('.view-ed .range-grid');
+  const me1 = await box('.meters');
+  const tb1 = await box('.view-ed .timer-box');
+  assert.ok(Math.abs(tp1.height - tp0.height - 60) < 3, `panoul de jos: ${tp0.height} → ${tp1.height}`);
+  assert.ok(Math.abs(rg1.width - rg0.width - 80) < 3, `tabelul: ${rg0.width} → ${rg1.width}`);
+  assert.ok(Math.abs(me1.height - me0.height - 30) < 3, `indicatorul: ${me0.height} → ${me1.height}`);
+  assert.ok(tb1.width < tb.width - 60, 'ceasul a luat ce a rămas');
+  // se țin minte după repornire
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  await p.waitForTimeout(300);
+  const tp2 = await box('.view-ed .transport-panel');
+  assert.ok(Math.abs(tp2.height - tp1.height) < 2, 'înălțimea panoului ținută minte');
+  // altă temă: totul ca înainte (fără rândul Vedere, fără scala din dreapta)
+  await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('studio-master.settings.v1')); s.appearance = { mode: 'dark', accent: 'blue' }; localStorage.setItem('studio-master.settings.v1', JSON.stringify(s)); });
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  await c.load(p, makeWav(5, { sr: 8000, ch: 2, freq: 220 }), 'r.wav');
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.layout || ''), '');
+  assert.equal(await p.locator('.view-ed .range-grid .rg-view').first().isVisible(), false, 'rândul Vedere ascuns');
+  assert.equal(await p.locator('.view-ed .amp-ruler-box').first().isVisible(), false, 'scala din dreapta ascunsă');
+  assert.ok(await p.locator('.view-ed .tp-clock > .sync-btn').count(), 'SYNC înapoi sub ceas');
+  assert.deepEqual(p.errors, []);
+});
+
+test('Ceasul în tema „Studio clasic” (1.51): pornește „Obișnuit”, dar alegi altul din Setări (și LCD) și rămâne al temei; celelalte teme își păstrează ceasul tău', async (c) => {
+  const p = await c.open('ro');
+  const clock = () => p.evaluate(() => document.documentElement.dataset.clock);
+  const settings = async () => { await p.locator('[data-action="settings"]').click(); await p.waitForSelector('[data-role="clock-grid"]'); };
+  const save = async () => { await p.locator('.modal-back .modal-foot .btn.primary').click(); await p.waitForTimeout(200); };
+  const onCard = () => p.evaluate(() => [...document.querySelectorAll('[data-role="clock-grid"] .clock-card.on')].map((e) => e.dataset.role));
+  // ceasul obișnuit al tuturor temelor: LCD (implicit)
+  assert.equal(await clock(), 'lcd');
+  await settings();
+  await p.locator('[data-role="theme-group-audio"]').click();
+  await p.locator('[data-theme="style:sce"]').click();
+  await p.waitForTimeout(150);
+  assert.equal(await clock(), 'regular', 'tema își aduce ceasul ei');
+  assert.deepEqual(await onCard(), ['clock-regular'], 'în Setări e bifat ceasul pe care îl vezi');
+  await p.locator('[data-role="clock-lcd"]').click();
+  assert.equal(await clock(), 'lcd', 'LCD se poate alege și în tema asta');
+  await save();
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  assert.equal(await p.evaluate(() => document.documentElement.dataset.style), 'sce');
+  assert.equal(await clock(), 'lcd', 'rămâne după repornire');
+  // altă temă, cu alt ceas ales: tema clasică își păstrează alegerea ei (grupa ei e deschisă, e tema aleasă)
+  await settings();
+  await p.locator('[data-theme="style:saud"]').click();
+  await p.locator('[data-role="clock-nixie"]').click();
+  assert.equal(await clock(), 'nixie');
+  await p.locator('[data-theme="style:sce"]').click();
+  await p.waitForTimeout(150);
+  assert.equal(await clock(), 'lcd', 'la „Studio clasic”, ceasul ales pentru ea');
+  await p.locator('[data-theme="style:scen"]').click();
+  await p.waitForTimeout(150);
+  assert.equal(await clock(), 'regular', 'varianta închisă: ceasul ei, până alegi altul');
+  await p.locator('[data-theme="style:saud"]').click();
+  await p.waitForTimeout(150);
+  assert.equal(await clock(), 'nixie', 'celelalte teme: ceasul tău');
+  await save();
+  assert.deepEqual(p.errors, []);
+});
 
 run();

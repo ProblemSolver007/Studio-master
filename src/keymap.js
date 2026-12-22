@@ -177,5 +177,7 @@ export function saveKeys(draft) {
 /** Textul scurt din bara de jos, cu tastele de acum. */
 export function statusHint() {
   const k = (id) => prettyCombo(keysFor(id)[0] || '—');
+  // 1.51: cu rotița ca în Cool Edit Pro (implicit), pe undă se schimbă mărimea undei, nu zoom-ul pe timp
+  if ((getSettings().wheelWave || 'amp') === 'amp') return _t("{0} = redă/pauză · {1} = înregistrează · rotița: pe undă = mărimea undei, pe dunga verde = zoom · {2} = șterge · {3} = normalizează · {4} = liniște · {5} = repetă · {6} = ghid", k('play'), k('record'), k('delete'), k('normalize'), k('ed.silence'), k('loop'), k('help'));
   return _t("{0} = redă/pauză · {1} = înregistrează · rotița = zoom · {2} = șterge · {3} = normalizează · {4} = liniște · {5} = repetă · {6} = ghid", k('play'), k('record'), k('delete'), k('normalize'), k('ed.silence'), k('loop'), k('help'));
 }

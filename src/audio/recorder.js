@@ -100,6 +100,7 @@ export class Recorder {
     this.writeError = null;
     this.recording = true;
     this.paused = false;
+    this.dataAt = 0;
     this.startedAt = null;
     this.node.port.postMessage({ cmd: 'start', atFrame });
   }
@@ -116,6 +117,17 @@ export class Recorder {
     });
     this.paused = true;
     return true;
+  }
+
+  /**
+   * Unde a ajuns înregistrarea chiar acum (1.51, pentru desen): cadrele primite plus timpul trecut de la ultima bucată
+   * (cel mult o bucată), ca linia roșie și derularea să meargă lin între bucăți. `rate` = rata plăcii de sunet.
+   */
+  liveFrames(rate) {
+    const f = this.frames || 0;
+    if (!this.recording || this.paused || !this.dataAt || !rate) return f;
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    return f + Math.min(1024, Math.max(0, ((now - this.dataAt) / 1000) * rate));
   }
 
   /** Continuă la cadrul `atFrame` al contextului audio (în Multitrack, același cu pornirea redării). */
@@ -153,6 +165,7 @@ export class Recorder {
         this.peaks.max.push(mx);
       }
       this.frames += n;
+      this.dataAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
       if (this.makeSink) {
         const pcm = floatToPcm(ch, n, this.bits);
         this.writeQueue = this.writeQueue

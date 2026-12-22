@@ -324,3 +324,26 @@ test('poziția după „Șterge liniștea” și pentru rezultatele din firul de
   eq(mapPosOf({}), null);
   eq(mapPosOf(null), null);
 });
+
+import { liveWindow } from '../src/ui/livewave.js';
+
+group('înregistrarea, ca în Cool Edit Pro (1.51)');
+
+test('liveWindow: lățime fixă (nu se strânge), capătul stă la 85 %, începutul pe pixeli întregi și crește odată cu capătul', () => {
+  const sr = 44100;
+  const W = 1000;
+  const a = liveWindow(5 * sr, sr, W, 20);
+  eq(a.start, 0, 'la început, de la 0');
+  eq(a.win, 20 * sr);
+  let last = 0;
+  for (const secs of [17.5, 18, 30, 60.37, 600]) {
+    const r = liveWindow(secs * sr, sr, W, 20);
+    eq(r.win, 20 * sr, 'aceeași lățime la ' + secs + ' s');
+    ok(Math.abs(r.start / r.fpp - Math.round(r.start / r.fpp)) < 1e-9, 'pe pixeli întregi');
+    const x = (secs * sr - r.start) / r.fpp;
+    if (secs > 17.1) ok(x > W * 0.84 && x <= W * 0.851 + 1, 'capătul pe la 85 %: ' + x);
+    ok(r.start >= last, 'începutul doar crește');
+    last = r.start;
+  }
+  eq(liveWindow(100 * sr, sr, W, 5).win, 5 * sr, 'altă lățime aleasă');
+});

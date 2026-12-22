@@ -306,6 +306,23 @@ export const STYLE_THEMES = {
     acc: '#13d6c1', wave: '#13d6c1', head: '#17171a', bg: '#111113', font: "'Inter', 'Noto Sans', system-ui, sans-serif",
   },
   // 1.45: și în stilul altor programe de sunet și video (culori și forme alese de noi, fără nimic luat de la ele)
+  // 1.51: așezarea „ca în poza” unui prieten al proprietarului, în stilul Cool Edit Pro (layout: 'ce'): rigla sub undă,
+  // scala cu eșantioane în dreapta, Play/Stop pe două rânduri, ceasul mare alb care umple panoul, tabelul Selecție /
+  // Vedere, zonele care se trag de margine. Numele, culorile și iconițele sunt ale noastre (nimic copiat).
+  sce: {
+    name: _t('Studio clasic'), like: 'Cool Edit Pro', base: 'classic', group: 'audio', layout: 'ce', clock: 'regular',
+    // 1.51: lista de fișiere din stânga plină, în griul închis din poză (nu albă), cu litere deschise
+    v: { face: '#8b929a', hi: '#b8bec5', shade: '#5b6168', darkest: '#24282c', acc: '#1d3f7a', panel3: '#9aa1a9', field: '#3b4148', menu: '#dfe2e6', titleA: '#1d3f7a', titleB: '#5f7fae' },
+    wave: '#22e8a0', bg: '#8b929a', font: "Tahoma, Verdana, 'DejaVu Sans', sans-serif",
+    vars: { '--seg-on': '#f2f2f2', '--seg-off': 'rgba(242, 242, 242, 0.08)', '--clock-bg': '#8b929a', '--clock-border': '#5b6168', '--time-text': '#ffffff', '--overview-box': '#22e8a0' },
+  },
+  // 1.51: același aspect, în gri închis (varianta C din machete, cerută și ea)
+  scen: {
+    th: '#3d4249', name: _t('Studio clasic închis'), like: 'Cool Edit Pro', base: 'classic', group: 'audio', layout: 'ce', clock: 'regular',
+    v: { dark: true, face: '#3d4249', hi: '#5c636c', shade: '#23272c', darkest: '#0f1113', acc: '#2c5fae', accInk: '#ffffff', accText: '#a9cbff', panel3: '#464c54', field: '#24282d', menu: '#353a40', text: '#eef0f2', muted: '#c3c8ce', dim: '#8f969e', titleA: '#1d3f7a', titleB: '#4a6fa8' },
+    wave: '#22e8a0', bg: '#3d4249', font: "Tahoma, Verdana, 'DejaVu Sans', sans-serif",
+    vars: { '--seg-on': '#f2f2f2', '--seg-off': 'rgba(242, 242, 242, 0.08)', '--clock-bg': '#2f343a', '--clock-border': '#1c1f23', '--time-text': '#ffffff', '--overview-box': '#22e8a0' },
+  },
   saud: {
     th: '#262626', name: _t('Studio întunecat'), like: 'Adobe Audition', base: 'dark', group: 'audio',
     tone: { base: '#1b1b1b', panel: '#262626', text: '#e8e8e8', muted: '#a8a8a8', dim: '#787878' },
@@ -1105,6 +1122,23 @@ function applyStyle(key, s) {
   return applyStyleDef(STYLE_THEMES[key], key, s);
 }
 
+/**
+ * Ceasul arătat de aspectul `s` (1.51). O temă cu ceasul ei („Studio clasic”) pornește cu el, dar poți alege altul
+ * pentru ea; alegerea se ține minte doar pentru tema aceea (themeClock), celelalte teme au ceasul tău obișnuit.
+ */
+export function shownClock(s) {
+  const d = s && s.mode === 'style' ? STYLE_THEMES[s.style] : null;
+  if (d && d.clock) return clockType(((s.themeClock || {})[s.style]) || d.clock);
+  return clockType(s && s.clock);
+}
+
+/** Alegi ceasul `k` în aspectul `s` (Setări sau Bun venit): la tema cu ceasul ei, doar pentru ea. */
+export function pickClock(s, k) {
+  const d = s && s.mode === 'style' ? STYLE_THEMES[s.style] : null;
+  if (d && d.clock) s.themeClock = { ...(s.themeClock || {}), [s.style]: k };
+  else s.clock = k;
+}
+
 /** Aplică un stil dat prin descriere; `key` ajunge în data-style ('custom' pentru tema din Atelier). */
 function applyStyleDef(d, key, s) {
   const root = document.documentElement;
@@ -1119,6 +1153,11 @@ function applyStyleDef(d, key, s) {
   else delete root.dataset.glow;
   applyTw(root, d);
   if (d.waveStyle) root.dataset.wave = d.waveStyle; // 1.48: tema ta își are felul ei de undă
+  // 1.51: așezarea temei (doar „Studio clasic”, în stilul Cool Edit Pro) și ceasul ei, dacă n-ai ales tu altul
+  if (d.layout) root.dataset.layout = d.layout;
+  else delete root.dataset.layout;
+  // (ceasul ales de tine pentru tema asta, din Setări, rămâne al ei: themeClock[cheie])
+  if (d.clock) root.dataset.clock = clockType(((s.themeClock || {})[key]) || d.clock);
   root.dataset.classic = d.base === 'classic' ? key : '';
   root.dataset.tone = '';
   root.dataset.clips = s.clipColors === 'accent' ? 'accent' : 'track';
@@ -1213,6 +1252,7 @@ function applyThemeInner(s) {
   document.documentElement.dataset.clockOwn = s.clockOwn === false ? 'theme' : 'own';
   // 1.48: felul undei pentru toate temele (o temă din Atelier poate avea felul ei, pus mai jos, în applyStyleDef)
   document.documentElement.dataset.wave = WAVE_STYLES.includes(s.waveStyle) ? s.waveStyle : 'filled';
+  delete document.documentElement.dataset.layout; // pusă din nou doar de tema care o are
   if (s.mode === 'style') return applyStyle(STYLE_THEMES[s.style] ? s.style : 's98', s);
   if (s.mode === 'custom') {
     // 1.46: o temă din Atelier (din „Temele mele”, sau cea la care lucrezi, pentru previzualizare)

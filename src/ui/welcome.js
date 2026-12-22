@@ -10,7 +10,7 @@
 import { h, modal, fitCanvas, css } from './dom.js';
 import { getSettings, setSettings } from '../settings.js';
 import { _t } from '../i18n.js';
-import { applyTheme, CLASSIC_VARIANTS, MODERN_THEMES, STYLE_THEMES, STYLE_GROUPS, modernTone, themeThumb, SIMPLE_COLORS, simpleTheme, toHex, newThemeId } from './theme.js';
+import { applyTheme, CLASSIC_VARIANTS, MODERN_THEMES, STYLE_THEMES, STYLE_GROUPS, modernTone, themeThumb, SIMPLE_COLORS, simpleTheme, toHex, newThemeId, shownClock, pickClock } from './theme.js';
 import { CLOCK_TYPES, drawClock, clockType } from './clocks.js';
 import { WAVE_STYLES, WAVE_STYLE_INFO, waveStyleKey, drawWaveSample } from './wavestyles.js';
 import { EXAMPLES, fmtSecs } from './examples.js';
@@ -127,7 +127,7 @@ export function openWelcome() {
     const glow = document.documentElement.dataset.glow !== 'off';
     for (const c of miniCards.clock) {
       drawClock(c.k, fitCanvas(c.cv, 150, 30), { W: 150, H: 30, main: '02:47.381', probe: '00:00.000', total: '', sec: 167.381, on, bg: cbg, line: '#333333', glow, own: draft.clockOwn !== false, compact: true });
-      const sel = clockType(draft.clock) === c.k;
+      const sel = shownClock(draft) === c.k;
       c.el.classList.toggle('on', sel);
       c.el.setAttribute('aria-pressed', sel ? 'true' : 'false');
     }
@@ -142,7 +142,7 @@ export function openWelcome() {
     const cv = h('canvas', { class: 'cc-prev', 'aria-hidden': 'true' });
     const el = h('button', { type: 'button', class: 'clock-card', 'data-role': `wl-${kind}-${k}`, 'aria-pressed': 'false', 'data-tip': tip }, cv, h('span', { class: 'cc-name' }, name));
     el.addEventListener('click', () => {
-      if (kind === 'clock') draft.clock = k;
+      if (kind === 'clock') pickClock(draft, k);
       else draft.waveStyle = k;
       preview();
       paintMinis();
@@ -219,7 +219,7 @@ export function openWelcome() {
   const save = () => {
     const s = getSettings();
     const cur = s.appearance || {};
-    const next = { ...cur, mode: draft.mode, tone: draft.tone, classic: draft.classic, style: draft.style, custom: draft.custom, accent: draft.accent, clock: draft.clock, clockOwn: draft.clockOwn, waveStyle: draft.waveStyle };
+    const next = { ...cur, mode: draft.mode, tone: draft.tone, classic: draft.classic, style: draft.style, custom: draft.custom, accent: draft.accent, clock: draft.clock, themeClock: draft.themeClock, clockOwn: draft.clockOwn, waveStyle: draft.waveStyle };
     if (simple) {
       // o culoare simplă devine o temă a ta („Temele mele”), ca s-o poți modifica apoi în Atelier
       const list = (s.customThemes || []).filter((t) => t && t.id);

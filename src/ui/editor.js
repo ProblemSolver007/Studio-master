@@ -58,7 +58,7 @@ import { plural } from '../audio/silence.js';
 import { _t, dec } from '../i18n.js';
 import { inputDeviceId } from '../audio/devices.js';
 import { EdgeScroller } from './edgescroll.js';
-import { drawPlayhead, drawPlayheadHead } from './playhead.js';
+import { drawPlayhead, drawPlayheadHead, drawDottedCursor } from './playhead.js';
 
 const RULER_H = 30;
 /** De la câți pixeli de mers cu mouse-ul apăsat un clic devine selecție (1.46.1). */
@@ -238,6 +238,10 @@ export class EditorView {
     this.rulerCanvas = h('canvas', { class: 'ruler-canvas' });
     this.canvas = h('canvas', { class: 'wave-canvas', tabindex: '0', 'aria-label': _t('Forma de undă') });
     this.waveWrap = h('div', { class: 'ed-wave' }, this.canvas);
+    // 1.51: scala din dreapta (eșantioane / dB / procente), ca în Cool Edit Pro; se vede la tema „Studio clasic”
+    this.ampRuler = h('canvas', { class: 'amp-ruler', 'data-role': 'amp-ruler' });
+    this.ampRulerBox = h('div', { class: 'amp-ruler-box', title: _t('Amplitudinea · click dreapta pe undă pentru unități') }, this.ampRuler);
+    this.ampRulerBox.addEventListener('contextmenu', (e) => this.waveMenu(e));
     this.hscrollInner = h('div', { class: 'hscroll-inner' });
     this.hscroll = h('div', { class: 'hscroll' }, this.hscrollInner);
     this.hscroll.addEventListener('scroll', () => {
@@ -248,7 +252,7 @@ export class EditorView {
       this.draw();
     });
     this.info = h('div', { class: 'ed-info' });
-    this.hint = h('div', { class: 'ed-sel' }, _t('Rotița mouse-ului = zoom · Shift + rotița = derulare · trage = selectezi'));
+    this.hint = h('div', { class: 'ed-sel' }, this.wheelHint());
     this.empty = h(
       'div',
       { class: 'empty-state' },
@@ -279,13 +283,14 @@ export class EditorView {
       onMonitor: () => this.app.multitrack.toggleMonitor(),
       onSpeed: (b) => this.app.speedMenu(b),
       onSelEdit: (a, b) => this.buf && this.setSelection(Math.round(a * this.buf.sampleRate), Math.round(b * this.buf.sampleRate)),
+      onViewEdit: (a, b) => this.buf && this.setViewFrames(Math.round(a * this.buf.sampleRate), Math.round(b * this.buf.sampleRate)),
     });
     this.main = h(
       'div',
       { class: 'ed-main' },
       this.overview.root,
       h('div', { class: 'ed-ruler' }, this.rulerCanvas),
-      this.waveWrap,
+      h('div', { class: 'ed-wave-row' }, this.waveWrap, this.ampRulerBox),
       h('div', { class: 'ed-bottom' }, this.hscroll),
       h('div', { class: 'ed-status' }, this.info, this.hint),
     );
@@ -478,6 +483,7 @@ export class EditorView {
     this.updateTransport();
     this.draw();
     if (!this.buf) this.drawRecordingOverlay();
+    else this.recLoop();
   }
 
   /** Câte cadre are înregistrarea de acum (pentru teste și pentru ceas). */
@@ -586,9 +592,106 @@ export class EditorView {
       this.recLen = 0;
       return;
     }
-    const head = this.rec.atFrame + ((recorder.frames || 0) * this.buf.sampleRate) / getAudioContext().sampleRate;
+    const ctxSr = getAudioContext().sampleRate;
+    const head = this.rec.atFrame + (recorder.liveFrames(ctxSr) * this.buf.sampleRate) / ctxSr;
     this.recLen = head;
-    if ((head - this.scrollF) / this.fpp > this.viewW - 60) this.scrollF = Math.max(0, head - this.viewW * 0.7 * this.fpp);
+    // 1.51: vederea alunecă odată cu capătul (ca în Cool Edit Pro), nu sare câte o pagină; pe pixeli întregi, ca unda
+    // să nu „tremure”
+    if (!this.rec.paused && (head - this.scrollF) / this.fpp > this.viewW * 0.85) this.scrollF = Math.max(0, Math.floor((head - this.viewW * 0.85 * this.fpp) / this.fpp) * this.fpp);
+  }
+
+  /** Cât timp se înregistrează într-un fișier deschis, unda se desenează la fiecare cadru al ecranului (1.51). */
+  recLoop() {
+    if (!this.rec || !this.buf) return;
+    this.draw();
+    requestAnimationFrame(() => this.recLoop());
+  }
+
+  /**
+   * Treptele scalei din dreapta (1.51), pentru o bandă de înălțime `laneH`: valori de amplitudine (0…1, pozitive) la
+   * care se pun numere, cât să încapă la cel puțin ~16 px una de alta. Unitățile: eșantioane pe 16 biți (ca în Cool Edit
+   * Pro), dB sau procente (click dreapta pe undă → „Scara de volum”).
+   */
+  ampTicks(laneH) {
+    const half = (laneH / 2 - 4) * 0.92;
+    const g = this.vzoom || 1;
+    const mode = getSettings().ampScale || 'smpl';
+    const top = 1 / g; // amplitudinea de la marginea de sus
+    if (mode === 'db') {
+      const out = [];
+      for (const d of [0, -1, -2, -3, -4, -6, -9, -12, -18, -24, -30, -36, -48, -60]) {
+        const a = Math.pow(10, d / 20);
+        if (a <= top * 1.0001 && (!out.length || (out[out.length - 1].a - a) * g * half >= 16)) out.push({ a, t: d === 0 ? '0' : String(d).replace('-', '−') });
+      }
+      return { mode, unit: 'dB', ticks: out };
+    }
+    const full = mode === 'pct' ? 100 : 32768;
+    const span = top * full;
+    // pasul: 1, 2 sau 5 × 10^k, cel puțin ~18 px
+    const per = span / Math.max(1, half / 18);
+    const p10 = Math.pow(10, Math.floor(Math.log10(per)));
+    const step = [1, 2, 5, 10].map((m) => m * p10).find((x) => x >= per) || 10 * p10;
+    const out = [];
+    for (let v = 0; v <= span + 1e-9; v += step) out.push({ a: v / full, t: String(Math.round(v * 100) / 100) });
+    return { mode, unit: mode === 'pct' ? '%' : 'smpl', ticks: out };
+  }
+
+  /** Scala din dreapta (1.51, tema „Studio clasic”): pentru fiecare canal, numerele de sus până jos, cu gradații. */
+  drawAmpRuler(hgt, nch, laneH) {
+    const RW = Math.max(30, this.ampRulerBox.clientWidth);
+    const ctx = fitCanvas(this.ampRuler, RW, hgt);
+    ctx.fillStyle = css('--panel-2');
+    ctx.fillRect(0, 0, RW, hgt);
+    ctx.fillStyle = css('--line-strong');
+    ctx.fillRect(0, 0, 1, hgt);
+    if (getSettings().ampScale === 'off') return;
+    const { unit, ticks } = this.ampTicks(laneH);
+    const half = (laneH / 2 - 4) * 0.92;
+    const g = this.vzoom || 1;
+    ctx.font = '10px Tahoma, Verdana, Inter, system-ui, sans-serif';
+    ctx.textBaseline = 'middle';
+    for (let c = 0; c < nch; c++) {
+      const mid = c * laneH + laneH / 2;
+      if (c > 0) {
+        ctx.fillStyle = css('--line-strong');
+        ctx.fillRect(0, Math.round(c * laneH), RW, 1);
+      }
+      for (const { a, t } of ticks) {
+        for (const sgn of a === 0 ? [1] : [1, -1]) {
+          const y = Math.round(mid - sgn * a * g * half) + 0.5;
+          if (y < c * laneH + 4 || y > (c + 1) * laneH - 4) continue;
+          ctx.fillStyle = css('--text');
+          ctx.fillRect(1, y - 0.5, 5, 1);
+          const label = sgn < 0 && t !== '0' ? (unit === 'dB' ? t : `−${t}`) : t;
+          ctx.fillText(label, 9, y);
+        }
+      }
+    }
+    // unitățile, sus în colț
+    ctx.fillStyle = css('--text-dim');
+    ctx.font = '9px Tahoma, Verdana, Inter, system-ui, sans-serif';
+    ctx.textBaseline = 'top';
+    ctx.fillText(unit, RW - ctx.measureText(unit).width - 3, 2);
+  }
+
+  /** Liniile punctate de ajutor pe undă, la numerele din scala din dreapta (1.51, „Studio clasic”). */
+  drawCeGrid(ctx, y, laneH, x1) {
+    if (getSettings().ampScale === 'off') return;
+    const { ticks } = this.ampTicks(laneH);
+    const half = (laneH / 2 - 4) * 0.92;
+    const mid = y + laneH / 2;
+    const g = this.vzoom || 1;
+    ctx.save();
+    ctx.fillStyle = css('--grid-soft');
+    for (const { a } of ticks) {
+      if (a === 0) continue;
+      for (const sgn of [1, -1]) {
+        const yy = Math.round(mid - sgn * a * g * half);
+        if (yy < y + 2 || yy > y + laneH - 2) continue;
+        for (let x = 0; x < x1; x += 4) ctx.fillRect(x, yy, 2, 1);
+      }
+    }
+    ctx.restore();
   }
 
   /** Unda care se înregistrează acum, desenată pe loc peste fișier, de la locul înregistrării (1.15), cu capătul roșu. */
@@ -617,7 +720,7 @@ export class EditorView {
 
   drawLiveTake(ctx, w, hgt, nch, laneH) {
     const ctxSr = getAudioContext().sampleRate;
-    const frames = recorder.frames || 0;
+    const frames = recorder.liveFrames(ctxSr);
     const fppRec = (this.fpp * ctxSr) / this.buf.sampleRate;
     const x0 = (this.rec.atFrame - this.scrollF) / this.fpp;
     const x1 = x0 + frames / fppRec;
@@ -634,7 +737,17 @@ export class EditorView {
 
   /** Înregistrare nouă (fără fișier deschis): unda se desenează pe loc sub ceas, ca în Cool Edit. */
   drawLiveNew() {
-    if (!this.recCanvas) this.recCanvas = h('canvas', { class: 'rec-live', 'data-role': 'rec-live' });
+    if (!this.recCanvas) {
+      this.recCanvas = h('canvas', { class: 'rec-live', 'data-role': 'rec-live', title: _t('Rotița: cât timp se vede (5 secunde – 2 minute)') });
+      this.recCanvas.addEventListener(
+        'wheel',
+        (e) => {
+          e.preventDefault();
+          this.liveSecs = clamp((this.liveSecs || 20) * Math.pow(1.25, clamp(e.deltaY / 100, -3, 3)), 5, 120);
+        },
+        { passive: false },
+      );
+    }
     if (!this.recCanvas.isConnected) this.emptyRec.after(this.recCanvas);
     const W = Math.round(Math.min(1400, Math.max(300, this.empty.clientWidth - 80)));
     const H = 220;
@@ -644,12 +757,12 @@ export class EditorView {
     ctx.fillStyle = css('--grid');
     ctx.fillRect(0, Math.round(H / 2), W, 1);
     const sr = getAudioContext().sampleRate;
-    const frames = recorder.frames || 0;
-    const { start, win } = liveWindow(frames, sr);
-    const fpp = win / W;
-    drawLivePeaks(ctx, recorder.peaks, { x0: -start / fpp, fpp, w: W, y: 0, h: H, color: css('--wave') });
+    const head = recorder.liveFrames(sr);
+    // lățime fixă care se derulează (1.51); rotița pe ea o schimbă (5 s – 2 minute)
+    const { start, fpp } = liveWindow(head, sr, W, this.liveSecs || 20);
+    drawLivePeaks(ctx, recorder.peaks, { x0: -Math.round(start / fpp), fpp, w: W, y: 0, h: H, color: css('--wave') });
     // linia înregistrării: roșie, dar la fel de vizibilă ca linia de redare (1.46)
-    drawPlayhead(ctx, Math.min(W - 3, Math.round((frames - start) / fpp)), 0, H, '#ff4a3d');
+    drawPlayhead(ctx, Math.min(W - 3, Math.round((head - start) / fpp)), 0, H, '#ff4a3d');
   }
 
   /** Când nu e niciun fișier deschis: un panou mare cu timpul înregistrării. */
@@ -808,13 +921,20 @@ export class EditorView {
   }
 
   /** Deschide un buffer deja decodat (de ex. din Multitrack). Lucrăm pe o copie. */
-  openBuffer({ name, path, buffer, select, fileInfo = null }) {
+  openBuffer({ name, path, buffer, select, fileInfo = null, link = null }) {
     let d = this.findDoc(path);
-    if (d) this.activate(d);
-    else {
+    if (d) {
+      this.activate(d);
+      if (link) {
+        // era deja deschis: de acum e legat de clip; dacă avea modificări, clipurile le primesc acum
+        d.mtLink = link;
+        if (d.dirty) this.app.multitrack.sourceEdited(link, null, d.buf, null);
+      }
+    } else {
       const copy = ops.makeBuffer(buffer.sampleRate, buffer.channels.map((c) => c.slice()));
       d = this.newDoc(copy, name, path);
       d.fileInfo = fileInfo;
+      d.mtLink = link;
       this.loadMarkersFromDisk(d);
     }
     if (select && select[1] - select[0] > 0 && (select[0] > 0 || select[1] < this.buf.length)) {
@@ -823,7 +943,7 @@ export class EditorView {
       this.cursor = this.selA;
       this.updateState();
       this.draw();
-      toast(_t('Am deschis tot fișierul; partea folosită în clip e selectată.'), 'info', 4500);
+      toast(link ? _t('Am deschis tot fișierul; partea folosită în clip e selectată. Ce modifici aici se vede și în Multitrack.') : _t('Am deschis tot fișierul; partea folosită în clip e selectată.'), 'info', 5000);
     }
   }
 
@@ -881,7 +1001,9 @@ export class EditorView {
     }
     if (!names.length) return;
     const entry = this.undoEntry();
+    const old = this.buf;
     this.buf = out;
+    this.syncToMultitrack(old);
     this.markers = markers;
     this.selA = start;
     this.selB = out.length;
@@ -905,7 +1027,9 @@ export class EditorView {
       this.doc.fileInfo = info;
       this.stopPlay(false);
       this.clearRecovery(this.doc);
+      const old = this.buf;
       this.buf = buffer;
+      this.syncToMultitrack(old);
       this.markers = wm && wm.markers.length ? scaleMarkers(wm.markers, buffer.sampleRate / (wm.sampleRate || buffer.sampleRate)) : [];
       this.playlist = cleanPlaylist(wm && wm.playlist, this.markers);
       this.undoStack = [];
@@ -1075,8 +1199,10 @@ export class EditorView {
     const sr = this.buf.sampleRate;
     const pps = sr / this.fpp;
     const rctx = fitCanvas(this.rulerCanvas, w, RULER_H);
+    // 1.51: tema „Studio clasic” (ca în Cool Edit Pro): rigla sub undă (gradațiile sus), scala în dreapta, cursorul punctat
+    const ce = document.documentElement.dataset.layout === 'ce';
     // în bare și bătăi (1.22, tempo-ul proiectului) când ceasul e în formatul acela
-    drawRuler(rctx, w, RULER_H, this.scrollF / sr, pps, { bg: css('--panel-2'), tick: css('--line-strong'), text: css('--text-muted'), line: css('--line') }, getSettings().timeFormat === 'bars' ? currentTempo() : null);
+    drawRuler(rctx, w, RULER_H, this.scrollF / sr, pps, { bg: css('--panel-2'), tick: css('--line-strong'), text: css('--text-muted'), line: css('--line'), flip: ce }, getSettings().timeFormat === 'bars' ? currentTempo() : null);
     this.markerLayer.drawRuler(rctx, w, RULER_H);
 
     const ctx = fitCanvas(this.canvas, w, hgt);
@@ -1130,14 +1256,15 @@ export class EditorView {
         ctx.fillStyle = css('--accent-text');
         ctx.fillText(c === 0 ? _t('doar stânga') : _t('doar dreapta'), Math.max(selX0 + 6, 60), y + laneH - 9);
       }
-      this.drawAmpScale(ctx, y, laneH, nch > 1 ? 22 : 6);
+      if (!ce) this.drawAmpScale(ctx, y, laneH, nch > 1 ? 22 : 6);
+      else this.drawCeGrid(ctx, y, laneH, Math.min(w, endX));
       if (c > 0) {
         ctx.fillStyle = css('--line-strong');
         ctx.fillRect(0, y, w, 1);
       }
       if (nch > 1) {
-        ctx.fillStyle = css('--text-muted');
-        ctx.font = '600 10px Inter, system-ui, sans-serif';
+        ctx.fillStyle = ce ? '#ffffff' : css('--text-muted');
+        ctx.font = ce ? "bold 11px Tahoma, Verdana, 'DejaVu Sans', sans-serif" : '600 10px Inter, system-ui, sans-serif';
         ctx.fillText(nch === 2 ? (c === 0 ? _t('S|stânga') : _t('D|dreapta')).split('|')[0] : String(c + 1), 6, y + 14);
       }
     }
@@ -1172,10 +1299,18 @@ export class EditorView {
     const ph = this.playheadFrame;
     const px = xOf(ph);
     if (px >= -8 && px <= w + 8) {
-      // 1.46: linia mai groasă, cu contur, halou și cap (playhead.js); capul și pe riglă
-      drawPlayhead(ctx, px, 0, hgt, css('--playhead'));
-      drawPlayheadHead(rctx, px, RULER_H, css('--playhead'));
+      if (ce && !this.player.playing && !this.rec) {
+        // „Studio clasic”: cursorul e o linie punctată subțire, cu un triunghi mic sus și unul pe riglă
+        drawDottedCursor(ctx, px, hgt, css('--playhead'));
+        drawPlayheadHead(rctx, px, RULER_H, css('--playhead'));
+      } else {
+        // 1.46: linia mai groasă, cu contur, halou și cap (playhead.js); capul și pe riglă
+        drawPlayhead(ctx, px, 0, hgt, css('--playhead'));
+        drawPlayheadHead(rctx, px, RULER_H, css('--playhead'));
+      }
     }
+    if (ce) this.drawAmpRuler(hgt, nch, laneH);
+    else if (this.ampRuler.width > 1) fitCanvas(this.ampRuler, 1, 1);
     this.overview.draw();
     this.updateTransport();
   }
@@ -1232,27 +1367,43 @@ export class EditorView {
     this.setViewFrames(Math.max(0, this.selA - m), Math.min(this.buf.length, this.selB + m));
   }
 
+  /**
+   * Rotița (1.51, ca în Cool Edit Pro, cerut de un prieten al proprietarului): pe dunga verde de sus și pe rigla de
+   * timp = zoom pe timp; pe undă = amplitudinea mai mare / mai mică (zoom vertical). Setări → Lucru → „Rotița pe undă”
+   * poate pune la loc felul de dinainte (pe undă = zoom pe timp). Ctrl + rotița pe undă = celălalt zoom; Shift + rotița
+   * sau rotița în lateral = derulare stânga-dreapta.
+   */
   onWheel(e) {
     if (!this.buf || !this.root.contains(e.target)) return;
     if (!e.target.closest('.ed-main')) return;
     e.preventDefault();
-    if (e.ctrlKey) {
-      // Ctrl + rotița = zoom vertical
-      this.vzoomBy(e.deltaY < 0 ? 1.25 : 1 / 1.25);
-      return;
-    }
-    const horizontal = e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY);
+    const horizontal = !e.ctrlKey && (e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY));
     if (horizontal) {
       const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       this.userScrolled();
       this.scrollF = Math.max(0, this.scrollF + d * this.fpp);
       this.draw();
-    } else {
-      // rotița = zoom în jurul mouse-ului (ca în ocenaudio)
-      const r = this.waveWrap.getBoundingClientRect();
-      const steps = clamp(e.deltaY / 100, -3, 3);
-      this.zoom(Math.pow(1.25, steps), clamp(e.clientX - r.left, 0, this.viewW));
+      return;
     }
+    const steps = clamp(-e.deltaY / 100, -3, 3); // în sus = mai aproape / mai mare
+    const onBar = !!e.target.closest('.overview, .ed-ruler');
+    const ampOnWave = (getSettings().wheelWave || 'amp') === 'amp';
+    // pe undă: amplitudinea (sau timpul, după Setări); Ctrl inversează; pe dunga de sus și pe riglă: mereu timpul
+    const amp = !onBar && ampOnWave !== !!e.ctrlKey;
+    if (amp) {
+      this.vzoomBy(Math.pow(1.25, steps));
+      return;
+    }
+    const r = this.waveWrap.getBoundingClientRect();
+    let x = clamp(e.clientX - r.left, 0, this.viewW);
+    if (e.target.closest('.overview')) {
+      // pe dunga verde (tot fișierul): zoom în jurul locului de sub mouse, dacă se vede; altfel în jurul mijlocului
+      const ov = this.overview.root.getBoundingClientRect();
+      const f = ((e.clientX - ov.left) / Math.max(1, ov.width)) * this.buf.length;
+      const xf = (f - this.scrollF) / this.fpp;
+      x = xf >= 0 && xf <= this.viewW ? xf : this.viewW / 2;
+    }
+    this.zoom(Math.pow(1.25, -steps), x); // factorul > 1 = mai departe; rotița în sus = mai aproape
   }
 
   // ---------------------------------------------------------------- selecție cu mouse-ul
@@ -1559,11 +1710,27 @@ export class EditorView {
     const pe = span || (edit && edit.a != null ? edit : edit && edit.trim ? { a: 0, b: edit.trim[0], len: 0 } : null);
     this.rebuildPeaks(pe, old);
     this.pushUndo(entry);
+    this.syncToMultitrack(old, edit && (edit.a != null || edit.trim) ? edit : null);
     if (label) toast(label, 'ok', 1800);
+  }
+
+  /** Ce face rotița (1.51): textul din bara de sub undă, după setare. */
+  wheelHint() {
+    return (getSettings().wheelWave || 'amp') === 'amp'
+      ? _t('Rotița pe undă = mărimea undei · pe dunga verde = zoom · Shift + rotița = derulare · trage = selectezi')
+      : _t('Rotița mouse-ului = zoom · Shift + rotița = derulare · trage = selectezi');
+  }
+
+  /** Fișierul deschis dintr-un clip (1.51, ca în Cool Edit Pro): sunetul nou ajunge și în Multitrack. */
+  syncToMultitrack(old, edit = null) {
+    const d = this.doc;
+    if (!d || !d.mtLink || !this.buf || old === this.buf) return;
+    this.app.multitrack.sourceEdited(d.mtLink, old, this.buf, edit);
   }
 
   restoreEntry(u) {
     const sameAudio = u.buf === this.buf;
+    const old = this.buf;
     this.buf = u.buf;
     this.selA = u.selA;
     this.selB = u.selB;
@@ -1573,6 +1740,7 @@ export class EditorView {
     this.dirty = true;
     this.version++;
     if (!sameAudio) this.rebuildPeaks(); // la markere nu recalculăm forma de undă
+    if (!sameAudio) this.syncToMultitrack(old);
     this.updateState();
     this.app.updateTitle();
     this.draw();
@@ -2505,7 +2673,7 @@ export class EditorView {
     this.clearRecovery(this.doc);
     this.updateState();
     this.app.updateTitle();
-    toast(_t("Salvat: {0}", platform.basename(sink.path)), 'ok', 5000);
+    toast(_t("Salvat: {0}", platform.savedText(sink.path)), 'ok', 6000);
     if (opts.format !== 'wav' && this.markers.length) toast(_t("Markerele nu se pot păstra în {0}. Ca să le păstrezi, salvează (și) ca WAV.", FORMATS[opts.format].label), 'info', 7000);
     return sink.path;
   }
@@ -2541,7 +2709,7 @@ export class EditorView {
     }
     pb.close();
     if (platform.isDesktop) addRecent('recentAudio', sink.path, platform.basename(sink.path));
-    toast(_t("Selecția ({0}) e salvată în „{1}”. Fișierul deschis a rămas neschimbat.", formatTime(piece.length / piece.sampleRate), platform.basename(sink.path)), 'ok', 6000);
+    toast(_t("Selecția ({0}) e salvată în „{1}”. Fișierul deschis a rămas neschimbat.", formatTime(piece.length / piece.sampleRate), platform.savedText(sink.path)), 'ok', 6000);
     return sink.path;
   }
 
@@ -2575,13 +2743,14 @@ export class EditorView {
       { id: 'w-copy-new', label: _t('Copiază selecția într-un fișier nou'), disabled: !this.hasSel, action: () => this.copyToNew() },
       { sep: true },
       {
-        label: _t('Scara de volum (stânga undei)'),
+        label: document.documentElement.dataset.layout === 'ce' ? _t('Scara de volum (dreapta undei)') : _t('Scara de volum (stânga undei)'),
         help: 'menu-w-scale',
         submenu: [
           ['db', _t('În decibeli (dB)')],
           ['pct', _t('În procente')],
+          ['smpl', _t('În eșantioane (ca în Cool Edit Pro)')],
           ['off', _t('Ascunsă')],
-        ].map(([k, l]) => ({ id: `w-amp-${k}`, label: `${dot((getSettings().ampScale || 'db') === k)}${l}`, action: () => (setSettings({ ampScale: k }), this.draw()) })),
+        ].map(([k, l]) => ({ id: `w-amp-${k}`, label: `${dot((getSettings().ampScale || (document.documentElement.dataset.layout === 'ce' ? 'smpl' : 'db')) === k)}${l}`, action: () => (setSettings({ ampScale: k }), this.draw()) })),
       },
       { id: 'w-timefmt', label: _t('Cum arată timpul (ceasul de jos)…'), action: () => setTimeout(() => timeFormatMenu(e.clientX, e.clientY), 0) },
     ]);
