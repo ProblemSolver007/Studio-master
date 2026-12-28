@@ -108,7 +108,7 @@ function harness(title) {
         for (const { page } of pages) if (page.errors.length) throw new Error('erori în consolă: ' + page.errors.slice(0, 3).join(' | ').slice(0, 300));
       } catch (e) { err = e; }
       for (const { c } of pages) await c.close().catch(() => {});
-      if (err) { fail++; console.log(`  ✗ ${title} › ${t.name}\n      ${String(err.message || err).split('\n')[0].slice(0, 400)}`); }
+      if (err) { fail++; console.log(`  ✗ ${title} › ${t.name}\n      ${(process.env.UI_FULL_ERR ? String(err.stack || err) : String(err.message || err).split('\n')[0].slice(0, 400))}`); }
       else { pass++; console.log(`  ok ${t.name}`); }
     }
     await browser.close(); srv.close();

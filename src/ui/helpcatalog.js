@@ -1,9 +1,21 @@
 // Explicațiile butoanelor pentru modul „Ce face?” (1.37): pentru fiecare buton (după data-action) — numele, ce face,
 // la ce folosește, cum (opțional), tasta și pagina din ghid. Textele sunt scrise de mână; testul v137 / ui137 cere o
 // intrare pentru fiecare buton văzut în Editor și în Multitrack. Generat o dată din scripturi de lucru; de acum se editează aici.
-import { _t } from '../i18n.js';
+import { _t, lang } from '../i18n.js';
 
 export const HELP = {
+  // 1.54: meniul de sus (în temele „Studio clasic”, sau din Setări → Aspect → „Meniul de sus”)
+  "menubar-file": { n: _t("Meniul Fișier"), d: _t("Deschizi, salvezi și închizi fișierele (în Multitrack: proiectele), imporți și exporți, ieși din program."), u: _t("Găsești toate comenzile pentru fișiere într-un singur loc, cu tastele lor."), k: "Alt+F" },
+  "menubar-edit": { n: _t("Meniul Editare"), d: _t("Anulezi și refaci, tai, copiezi, lipești, ștergi, selectezi și pui markere."), u: _t("Ai la îndemână comenzile de tăiere, cu tastele scrise lângă ele."), k: "Alt+E" },
+  "menubar-view": { n: _t("Meniul Vizualizare"), d: _t("Zoom pe timp și pe înălțime, vederea (undă, frecvențe, stereo), liniile de pe clipuri, bara din stânga."), u: _t("Schimbi ce și cât de aproape vezi, fără să cauți butoanele."), k: "Alt+V" },
+  "menubar-fx": { n: _t("Meniul Efecte"), d: _t("Toate efectele, pe grupe, ca la butonul „Efecte”: amplitudine, dinamică, filtre, timp și pitch, ecou, zgomot, voce…"), u: _t("Alegi efectul potrivit pentru selecție sau pentru tot fișierul."), k: "Alt+C" },
+  "menubar-gen": { n: _t("Meniul Generează"), d: _t("Pui la cursor liniște, un ton (bip de cenzură), zgomot sau tonuri de telefon."), u: _t("Faci pauze, acoperi un cuvânt sau faci sunete de probă."), k: "Alt+G" },
+  "menubar-an": { n: _t("Meniul Analiză"), d: _t("Statistici, frecvențe, fază stereo, căutarea problemelor, frazele și bătăile."), u: _t("Afli cum stă sunetul înainte să-l repari sau să-l trimiți."), k: "Alt+A" },
+  "menubar-fav": { n: _t("Meniul Favorite"), d: _t("Efectele salvate ca favorite, cu setările lor."), u: _t("Aplici dintr-un click reglajele pe care le folosești mereu."), k: "Alt+R" },
+  "menubar-ins": { n: _t("Meniul Inserează"), d: _t("Pistă nouă, audio, film, timp la cursor, bounce, marker, metronom și tempo."), u: _t("Adaugi lucruri noi în proiect dintr-un singur loc."), k: "Alt+I" },
+  "menubar-opt": { n: _t("Meniul Opțiuni"), d: _t("Setări, scurtături, bara de butoane, aparatele audio, controlerul MIDI, înregistrarea programată și scripturile."), u: _t("Potrivești programul cum îți place."), k: "Alt+O" },
+  "menubar-win": { n: _t("Meniul Fereastră"), d: _t("Treci între Multitrack și Editor, alegi fișierul deschis, arăți sau ascunzi bara din stânga."), u: _t("Te muți repede între părțile programului și între fișiere."), k: lang() === 'en' ? "Alt+W" : "Alt+T" },
+  "menubar-help": { n: _t("Meniul Ajutor"), d: _t("Ghidul cu poze, „Ce face?”, lista scurtăturilor, „Bun venit și tema”, versiunea nouă și „Despre”."), u: _t("Găsești explicațiile când nu știi ce face ceva."), k: lang() === 'en' ? "Alt+H" : "Alt+J" },
   "organizer": { n: _t("Bara din stânga"), d: _t("Arată sau ascunde bara cu fișierele, efectele, favoritele, pluginurile și curățarea vorbirii."), u: _t("Ascunsă, ai mai mult loc pentru undă; deschisă, ai efectele și fișierele la îndemână."), h: _t("Marginea ei din dreapta se trage ca s-o lărgești."), k: "Alt+9", g: ["editor", "Bara din stânga"] },
   "customize": { n: _t("Personalizează butoanele"), d: _t("Alegi ce butoane se văd în bara de sus, în ce ordine și cum arată (doar pentru partea în care ești)."), u: _t("Păstrezi doar butoanele pe care le folosești, ca bara să fie curată și la îndemână."), h: _t("Apeși, apoi bifezi sau tragi butoanele în ordinea dorită."), g: ["editor", "Personalizare"] },
   "help": { n: _t("Ghid"), d: _t("Deschide ghidul cu capitole (poze, explicații pe fiecare buton și tur pe program) pentru partea în care ești."), u: _t("Înveți programul pas cu pas sau cauți un lucru anume."), h: _t("Pentru explicația unui singur buton, apasă Shift+F1 și apoi butonul."), k: "F1" },

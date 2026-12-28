@@ -10372,3 +10372,74 @@ body.help-mode .tooltip {
   width: 28px;
   padding: 0;
 }
+
+/* ---------------------------------------------------------------- 1.54: meniul de sus (Fișier · Editare · … · Ajutor)
+   Apare singur în temele „Studio clasic” (așezarea „ce”); Setări → Aspect → „Meniul de sus”: în toate temele sau ascuns. */
+.menubar {
+  display: none;
+  flex: none;
+  align-items: center;
+  height: 26px;
+  padding: 0 8px;
+  font-size: 13px;
+  user-select: none;
+  position: relative;
+  z-index: 3;
+}
+
+:root[data-layout='ce']:not([data-menubar='off']) .menubar,
+:root[data-menubar='on'] .menubar {
+  display: flex;
+}
+
+.mb-item {
+  all: unset;
+  box-sizing: border-box;
+  padding: 2px 9px;
+  line-height: 18px;
+  border-radius: 5px;
+  color: var(--text);
+  cursor: default;
+  white-space: nowrap;
+}
+
+.mb-item u {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.mb-item:hover {
+  background: var(--panel-3);
+}
+
+.mb-item.open {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.mb-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+:root[data-mode='classic'] .menubar {
+  height: 24px;
+  padding: 0 6px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--bevel-shade);
+  box-shadow: 0 1px 0 var(--bevel-hi);
+}
+
+:root[data-mode='classic'] .mb-item {
+  border-radius: 0;
+}
+
+:root[data-mode='classic'] .mb-item:hover,
+:root[data-mode='classic'] .mb-item.open {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.about-body p {
+  margin: 0 0 8px;
+}

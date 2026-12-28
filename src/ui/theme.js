@@ -1249,6 +1249,9 @@ export function applyTheme(override = null) {
 
 function applyThemeInner(s) {
   applyBtnLook(s); // 1.53: pachetul de butoane, mărimea, culorile, textul
+  // 1.54: meniul de sus: gol = doar în temele cu așezarea „ce” (Studio clasic); 'on' = mereu; 'off' = ascuns
+  if (s.menuBar === 'on' || s.menuBar === 'off') document.documentElement.dataset.menubar = s.menuBar;
+  else delete document.documentElement.dataset.menubar;
   // 1.48: ceasul (tipul și culoarea: implicit a lui), pentru orice temă; ceasul îl citește de pe <html>
   document.documentElement.dataset.clock = clockType(s.clock);
   document.documentElement.dataset.clockOwn = s.clockOwn === false ? 'theme' : 'own';

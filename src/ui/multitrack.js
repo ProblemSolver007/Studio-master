@@ -2190,18 +2190,23 @@ export class MultitrackView {
 
   // ---------------------------------------------------------------- fișiere recente
   recentMenu() {
+    const r = this.recentBtn.getBoundingClientRect();
+    showMenu(r.left, r.bottom + 4, this.recentItems());
+  }
+
+  /** Proiectele și fișierele recente (butonul „Recente” și Fișier → Recente, 1.54). */
+  recentItems() {
     const s = getSettings();
     const projects = (s.recentProjects || []).map((r) => ({ help: 'menu-recent-project', label: r.name, action: () => this.openRecentProject(r.path) }));
     const audio = (s.recentAudio || []).map((r) => ({ help: 'menu-recent-import', label: r.name, action: () => this.importRecent(r.path) }));
     const none = { label: _t('Nimic încă'), disabled: true };
-    const r = this.recentBtn.getBoundingClientRect();
-    showMenu(r.left, r.bottom + 4, [
+    return [
       { heading: _t('Proiecte recente') },
       ...(projects.length ? projects : [none]),
       { sep: true },
       { heading: _t('Fișiere audio recente (se importă la cursor)') },
       ...(audio.length ? audio : [none]),
-    ]);
+    ];
   }
 
   async openRecentProject(path) {
@@ -3820,6 +3825,17 @@ export class MultitrackView {
       return;
     }
     e.preventDefault();
+    this.runCommand(id);
+  }
+
+  /** O comandă după numele ei din `keymap.js` (tastele și meniul de sus, 1.54). Întoarce false dacă acum nu se poate. */
+  runCommand(id) {
+    if (this.rec) {
+      if (id === 'pause') this.togglePause();
+      else if (id === 'record' || id === 'play') this.stopRecording();
+      else return false;
+      return true;
+    }
     const run = {
       play: () => this.togglePlay(),
       pause: () => this.togglePause(),
@@ -3857,7 +3873,9 @@ export class MultitrackView {
       zoomIn: () => this.zoom(1.5),
       zoomOut: () => this.zoom(1 / 1.5),
     }[id];
-    if (run) run();
+    if (!run) return false;
+    run();
+    return true;
   }
 
   onShow() {

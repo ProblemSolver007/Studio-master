@@ -877,11 +877,16 @@ export class EditorView {
     this.draw();
   }
 
+  /** Fișierele deschise (butonul „Fișiere” și Fereastră, în meniul de sus). */
+  docItems() {
+    return this.docs.length ? this.docs.map((d, i) => ({ id: `doc-${i}`, label: `${d === this.doc ? '● ' : ''}${d.name}${d.dirty ? '  •' : ''}`, action: () => this.activate(d) })) : [{ label: _t('Niciun fișier deschis'), disabled: true }];
+  }
+
   docMenu() {
     const r = this.docBtn.getBoundingClientRect();
     showMenu(r.left, r.bottom + 4, [
       { heading: _t('Fișiere deschise') },
-      ...(this.docs.length ? this.docs.map((d, i) => ({ id: `doc-${i}`, label: `${d === this.doc ? '● ' : ''}${d.name}${d.dirty ? '  •' : ''}`, action: () => this.activate(d) })) : [{ label: _t('Niciun fișier deschis'), disabled: true }]),
+      ...this.docItems(),
       { sep: true },
       { id: 'copy-new', label: _t('Copiază selecția într-un fișier nou'), disabled: !this.hasSel, action: () => this.copyToNew() },
       { id: 'save-sel', label: _t('Salvează selecția ca…'), disabled: !this.hasSel, action: () => this.saveSelectionAs() },
@@ -1196,12 +1201,14 @@ export class EditorView {
 
   // ---------------------------------------------------------------- fișiere recente
   recentMenu() {
-    const list = getSettings().recentAudio || [];
     const r = this.recentBtn.getBoundingClientRect();
-    showMenu(r.left, r.bottom + 4, [
-      { heading: _t('Fișiere audio recente') },
-      ...(list.length ? list.map((x) => ({ help: 'menu-recent-audio', label: x.name, action: () => this.openRecent(x.path) })) : [{ label: _t('Nimic încă'), disabled: true }]),
-    ]);
+    showMenu(r.left, r.bottom + 4, [{ heading: _t('Fișiere audio recente') }, ...this.recentItems()]);
+  }
+
+  /** Fișierele recente (butonul „Recente” și Fișier → Recente). */
+  recentItems() {
+    const list = getSettings().recentAudio || [];
+    return list.length ? list.map((x) => ({ help: 'menu-recent-audio', label: x.name, action: () => this.openRecent(x.path) })) : [{ label: _t('Nimic încă'), disabled: true }];
   }
 
   async openRecent(path) {
@@ -1873,10 +1880,12 @@ export class EditorView {
 
   clipMenu() {
     const r = this.clipBtn.getBoundingClientRect();
-    showMenu(r.left, r.bottom + 4, [
-      { heading: _t('Clipboard-ul curent') },
-      ...this.app.clipboards.map((c, i) => ({ id: `clip-${i + 1}`, label: `${i === this.app.clipIndex ? '● ' : ''}Clipboard ${i + 1} — ${this.clipText(i)}`, key: `Alt+${i + 1}`, action: () => this.setClip(i) })),
-    ]);
+    showMenu(r.left, r.bottom + 4, [{ heading: _t('Clipboard-ul curent') }, ...this.clipItems()]);
+  }
+
+  /** Cele 5 clipboard-uri (butonul și Editare → Clipboard). */
+  clipItems() {
+    return this.app.clipboards.map((c, i) => ({ id: `clip-${i + 1}`, label: `${i === this.app.clipIndex ? '● ' : ''}Clipboard ${i + 1} — ${this.clipText(i)}`, key: `Alt+${i + 1}`, action: () => this.setClip(i) }));
   }
 
   // ---------------------------------------------------------------- trecerile prin zero
@@ -2026,19 +2035,8 @@ export class EditorView {
       { id: 'mono', label: _t('Convertește tot fișierul în mono'), disabled: mono, action: () => this.instant('mono') },
       { id: 'stereo', label: _t('Convertește tot fișierul în stereo'), disabled: !mono, action: () => this.instant('stereo') },
     );
-    const favs = getSettings().favorites || [];
     const items = [
-      {
-        label: _t('★ Favorite'),
-        help: 'menu-fav-group',
-        submenu: [
-          ...(favs.length
-            ? favs.map((f, i) => ({ id: `fav-${i}`, label: f.name, disabled: !!(EFFECT_BY_ID[f.fx] && EFFECT_BY_ID[f.fx].stereoOnly && mono), action: () => this.runEffect(f.fx, f.params, f.name) }))
-            : [{ label: _t('Niciun favorit încă: în fereastra unui efect apasă „Favorit”'), disabled: true }]),
-          { sep: true },
-          { id: 'fav-manage', label: _t('Gestionează favoritele…'), disabled: !favs.length, action: () => favoritesDialog() },
-        ],
-      },
+      { label: _t('★ Favorite'), help: 'menu-fav-group', submenu: this.favoriteItems() },
       { label: this.app.scriptRec ? _t('● Scripturi (se înregistrează)') : _t('Scripturi'), help: 'menu-script-group', submenu: scriptsSubmenu(this) },
       { sep: true },
       ...groups.map((g) => ({ label: g.name, help: groupHelpKey(g.name), submenu: g.items })),
@@ -2070,6 +2068,19 @@ export class EditorView {
       { id: 'batch', label: _t('Procesare în serie (mai multe fișiere)…'), action: () => batchDialog(this) },
     ];
     return items;
+  }
+
+  /** Favoritele (Efecte → ★ Favorite și meniul de sus Favorite, 1.54). */
+  favoriteItems() {
+    const mono = this.buf ? this.buf.channels.length < 2 : false;
+    const favs = getSettings().favorites || [];
+    return [
+      ...(favs.length
+        ? favs.map((f, i) => ({ id: `fav-${i}`, label: f.name, disabled: !!(EFFECT_BY_ID[f.fx] && EFFECT_BY_ID[f.fx].stereoOnly && mono), action: () => this.runEffect(f.fx, f.params, f.name) }))
+        : [{ label: _t('Niciun favorit încă: în fereastra unui efect apasă „Favorit”'), disabled: true }]),
+      { sep: true },
+      { id: 'fav-manage', label: _t('Gestionează favoritele…'), disabled: !favs.length, action: () => favoritesDialog() },
+    ];
   }
 
   stopPreview() {
@@ -2514,16 +2525,15 @@ export class EditorView {
   viewMenu() {
     if (!this.buf) return;
     const r = this.specBtn.getBoundingClientRect();
-    const mono = this.buf.channels.length !== 2;
+    showMenu(r.left, r.bottom + 4, [{ heading: _t('Vederea') }, ...this.viewItems()]);
+  }
+
+  /** Vederile (butonul „Vederea” și Vizualizare → Vederea). Fără fișier: toate inactive. */
+  viewItems() {
+    const mono = !this.buf || this.buf.channels.length !== 2;
     const cur = this.view;
-    const item = (id, label, key, disabled = false) => ({ id: `view-${id}`, label: `${cur === id ? '● ' : ''}${label}${disabled ? _t(' (doar stereo)') : ''}`, key, disabled, action: () => this.setView(id) });
-    showMenu(r.left, r.bottom + 4, [
-      { heading: _t('Vederea') },
-      item('wave', _t('Undă')),
-      item('freq', _t('Frecvențe (spectru)'), 'F'),
-      item('pan', _t('Panoramă stereo'), null, mono),
-      item('phase', _t('Fază stereo'), null, mono),
-    ]);
+    const item = (id, label, key, disabled = false) => ({ id: `view-${id}`, label: `${cur === id ? '● ' : ''}${label}${disabled && this.buf ? _t(' (doar stereo)') : ''}`, key, disabled: disabled || !this.buf, action: () => this.setView(id) });
+    return [item('wave', _t('Undă')), item('freq', _t('Frecvențe (spectru)'), 'F'), item('pan', _t('Panoramă stereo'), null, mono), item('phase', _t('Fază stereo'), null, mono)];
   }
 
   /** Datele de sub mouse (1.24), în bara de jos: timpul, canalul și nivelul / frecvența / panorama / faza. */
@@ -2856,9 +2866,29 @@ export class EditorView {
       if (k === 'Escape' && this.buf) this.setCursor(this.cursor);
       return;
     }
-    // fără fișier deschis merg doar redarea, înregistrarea și deschiderea
-    if (!this.buf && !['play', 'pause', 'record', 'open', 'ed.batch', 'ed.scriptRec', 'ed.clip1', 'ed.clip2', 'ed.clip3', 'ed.clip4', 'ed.clip5'].includes(id)) return;
+    if (!this.canRun(id)) return;
     e.preventDefault();
+    this.runCommand(id);
+  }
+
+  /** Fără fișier deschis merg doar redarea, înregistrarea, deschiderea și câteva comenzi fără sunet. */
+  canRun(id) {
+    return !!this.buf || ED_NO_AUDIO.includes(id);
+  }
+
+  /**
+   * O comandă după numele ei din `keymap.js` (aceeași pentru taste și pentru meniul de sus, 1.54).
+   * Întoarce false dacă acum nu se poate (se procesează un efect, nu e fișier deschis…).
+   */
+  runCommand(id) {
+    if (this.busy) return false;
+    if (this.rec) {
+      if (id === 'pause') this.togglePause();
+      else if (id === 'record' || id === 'play') this.stopRecording();
+      else return false;
+      return true;
+    }
+    if (!this.canRun(id)) return false;
     const run = {
       play: () => this.togglePlay(),
       pause: () => this.togglePause(),
@@ -2912,7 +2942,9 @@ export class EditorView {
       zoomIn: () => this.zoom(1 / 1.5),
       zoomOut: () => this.zoom(1.5),
     }[id];
-    if (run) run();
+    if (!run) return false;
+    run();
+    return true;
   }
 
   onShow() {
@@ -2924,6 +2956,9 @@ export class EditorView {
     for (const f of files) await this.loadFile(f);
   }
 }
+
+/** Comenzile care merg și fără fișier deschis (tastele și meniul de sus). */
+export const ED_NO_AUDIO = ['play', 'pause', 'record', 'open', 'ed.batch', 'ed.scriptRec', 'ed.clip1', 'ed.clip2', 'ed.clip3', 'ed.clip4', 'ed.clip5'];
 
 // câmpurile fișierului activ (this.buf, this.selA, this.markers…) sunt ale obiectului din this.doc
 for (const k of DOC_KEYS) {

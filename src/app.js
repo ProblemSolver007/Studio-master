@@ -43,9 +43,10 @@ import { Organizer } from './ui/organizer.js';
 import { Lv2Plugins } from './ui/lv2fx.js';
 import { Updater, updateSettings, updateAvailable } from './ui/updater.js';
 import { themeWorkshop } from './ui/themeworkshop.js';
+import { MenuBar } from './ui/menubar.js';
 import { _t, lang, LANGS } from './i18n.js';
 
-const VERSION = '1.53.0';
+const VERSION = '1.54.0';
 
 class App {
   constructor() {
@@ -453,6 +454,7 @@ class App {
       this.updater.button(() => btn('update', null, () => this.updater.open(), { title: _t('Actualizare: caută o versiune nouă pe GitHub și o instalează'), class: 'ghost', action: 'update' })),
       btn('settings', null, () => this.settingsDialog(), { title: _t('Setări și scurtături'), class: 'ghost', action: 'settings' }),
     );
+    this.menubar = new MenuBar(this); // 1.54: meniul de sus (în temele „Studio clasic”, sau din Setări → Aspect)
     this.viewHost = h('main', { class: 'view-host' }, this.multitrack.root, this.editor.root);
     this.meter = new LevelMeter();
     this.meter.onFrame((an) => {
@@ -473,7 +475,7 @@ class App {
     );
     this.scriptBadge.addEventListener('click', () => stopScriptRecording(this));
     this.dropOverlay = h('div', { class: 'drop-overlay' }, h('div', { class: 'drop-box' }, icon('import', 40), h('div', {}, _t('Lasă fișierele aici'))));
-    document.body.append(header, this.viewHost, this.meter.root, this.status, this.dropOverlay);
+    document.body.append(header, this.menubar.root, this.viewHost, this.meter.root, this.status, this.dropOverlay);
   }
 
   /** Microfonul din panoul de jos (1.50): cât se aude microfonul, culorile urcă după nivelul lui; altfel toate aprinse. */
@@ -489,6 +491,7 @@ class App {
     this.editor.root.hidden = id !== 'editor';
     this.organizer.attach(id, id === 'editor' ? this.editor.work : this.multitrack.work);
     for (const t of this.tabs.children) t.setAttribute('aria-selected', String(t.dataset.tab === id));
+    if (this.menubar) this.menubar.render(); // meniurile Editorului sau ale Multitrack-ului
     const v = this.view;
     if (v.onShow) v.onShow();
     this.tutorialAuto.onView(id);
@@ -617,21 +620,9 @@ class App {
       // săgețile pe un glisor (volum, pan) mișcă glisorul, nu cursorul
       if (tag === 'INPUT' && t.type === 'range' && e.key.startsWith('Arrow')) return;
       const g = actionFor(e, 'global');
-      if (g === 'view.multitrack' || g === 'view.editor') {
+      if (g) {
         e.preventDefault();
-        return this.showView(g === 'view.editor' ? 'editor' : 'multitrack');
-      }
-      if (g === 'help') {
-        e.preventDefault();
-        return this.openGuide();
-      }
-      if (g === 'helpmode') {
-        e.preventDefault();
-        return this.helpMode.toggle();
-      }
-      if (g === 'organizer') {
-        e.preventDefault();
-        return this.organizer.toggle();
+        return this.runGlobal(g);
       }
       if (e.key === ' ' && (tag === 'BUTTON' || (tag === 'INPUT' && t.type === 'range'))) e.preventDefault();
       this.view.onKey(e);
@@ -713,6 +704,29 @@ class App {
     };
     handler.isDirty = () => this.isDirty();
     platform.onCloseRequest(handler);
+    this.quitHandler = handler;
+  }
+
+  /** Fișier → Ieșire (1.54): ca butonul X al ferestrei (întreabă de modificările nesalvate). */
+  quit() {
+    if (this.quitHandler) return this.quitHandler();
+  }
+
+  /** Comenzile pentru tot programul (tastele și meniul de sus). */
+  runGlobal(id) {
+    if (id === 'view.multitrack' || id === 'view.editor') return this.showView(id === 'view.editor' ? 'editor' : 'multitrack');
+    if (id === 'help') return this.openGuide();
+    if (id === 'helpmode') return this.helpMode.toggle();
+    if (id === 'organizer') return this.organizer.toggle();
+  }
+
+  /** Bara de jos arată tastele (și cele schimbate din Scurtături). */
+  refreshStatusHint() {
+    this.statusHint.textContent = statusHint();
+  }
+
+  get version() {
+    return VERSION;
   }
 
   /** Secțiunea „Aspect” din Setări: se vede pe loc; `draft` se salvează doar la „Salvează”. */
@@ -1171,6 +1185,8 @@ class App {
     const bpSizeSel = sel('btn-size', draft.btnSize === 'small' || draft.btnSize === 'large' ? draft.btnSize : '', [['small', _t('Mici')], ['', _t('Normale')], ['large', _t('Mari')]], (v) => (draft.btnSize = v || null));
     const bpColorSel = sel('btn-colors', draft.btnColors === 'theme' ? 'theme' : '', [['', _t('Ale pachetului')], ['theme', _t('Ale temei')]], (v) => (draft.btnColors = v || null));
     const bpLabelSel = sel('btn-labels', draft.btnLabels === 'off' ? 'off' : '', [['', _t('Cu text')], ['off', _t('Doar pictogramele')]], (v) => (draft.btnLabels = v || null));
+    // 1.54: meniul de sus (Fișier · Editare · … · Ajutor)
+    const menuBarSel = sel('menu-bar', draft.menuBar === 'on' || draft.menuBar === 'off' ? draft.menuBar : '', [['', _t('Doar în temele „Studio clasic”')], ['on', _t('În toate temele')], ['off', _t('Ascuns')]], (v) => (draft.menuBar = v || null));
     paintBp();
     paintCards();
     syncRows();
@@ -1197,6 +1213,9 @@ class App {
       h('label', { class: 'field' }, h('span', {}, _t('Culorile butoanelor')), bpColorSel),
       h('label', { class: 'field' }, h('span', {}, _t('Textul de pe butoane')), bpLabelSel),
       h('p', { class: 'muted small' }, _t('Toate pachetele sunt desenate de noi; „în stilul …” spune doar ce amintesc. „Doar pictogramele” scoate textul de pe butoanele din bara de sus (îl vezi când ții mouse-ul pe ele).')),
+      h('div', { class: 'tg-tools' }, h('h4', { class: 'tg-title' }, _t('Meniul de sus'))),
+      h('label', { class: 'field' }, h('span', {}, _t('Fișier · Editare · … · Ajutor')), menuBarSel),
+      h('p', { class: 'muted small' }, _t('Aceleași comenzi ca butoanele, cu tastele lor. Alt + litera subliniată deschide un meniu, F10 îl deschide pe primul.')),
       accentRow,
       bgRows[0],
       plainRow,

@@ -18,9 +18,9 @@
 Editor audio pentru Linux (și Windows), făcut pentru emisiuni de radio și înregistrări vorbite. Editezi un singur fișier sau combini mai multe pe piste, în spiritul lui Cool Edit Pro. Are și unelte noi care curăță vorbirea pentru tine. Totul rulează pe calculatorul tău și merge fără internet (iese pe internet doar dacă vrei, pentru actualizări și modelul de vorbire). Interfața e în română și în engleză.
 
 > [!NOTE]
+> **Nou în 1.54:** meniul de sus Fișier · Editare · Vizualizare · … · Ajutor în temele „Studio clasic” (Setări → Aspect → Meniul de sus: în toate temele sau ascuns), cu aceleași comenzi ca butoanele, Alt + litera subliniată și F10.<br>
 > **Nou în 1.53:** 17 pachete de butoane ale noastre (Setări → Aspect → Butoanele), cu mărimea, culorile, „Doar pictogramele” și un pachet separat pentru butoanele de redare.<br>
-> **Nou în 1.52:** înregistrarea nouă ocupă toată zona undei, ca un fișier deschis (și rămâne în aceeași imagine după Stop) · 24 de ceasuri noi cu fonturi libere (45 în total) · lista „Fontul cifrelor” în Setări, ca să pui oricare font pe ceasurile cu litere.<br>
-> **Nou în 1.51:** două teme **Studio clasic** (gri deschis și gri închis), în stilul Cool Edit Pro — scala în eșantioane lângă undă, rigla de timp dedesubt, butoanele pe două rânduri, un ceas mare care umple panoul, cu totalul lângă, rândul „Vedere” și zone pe care le mărești cu mouse-ul (ceasul se poate schimba oricând) · rotița pe undă o face mai mare sau mai mică, pe dunga verde face zoom · înregistrarea curge lin · ce modifici în Editor la un clip deschis din Multitrack ajunge înapoi în Multitrack · Flatpak-ul salvează iar pe Desktop și nu mai pierde fișierele salvate prin portal · 1.51.1: selecția trasă cu mouse-ul merge iar lin · 1.51.2: temele se pot importa și dintr-un .zip.
+> **Nou în 1.52:** înregistrarea nouă ocupă toată zona undei, ca un fișier deschis (și rămâne în aceeași imagine după Stop) · 24 de ceasuri noi cu fonturi libere (45 în total) · lista „Fontul cifrelor” în Setări, ca să pui oricare font pe ceasurile cu litere.
 
 <table>
 <tr>

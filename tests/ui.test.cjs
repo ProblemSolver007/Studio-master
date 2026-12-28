@@ -2666,4 +2666,109 @@ test('Pachetele de butoane (1.53): 17 în Setări; bara de sus și butoanele de 
   assert.deepEqual(p.errors, []);
 });
 
+test('Meniul de sus (1.54, varianta A): în „Studio clasic” un rând sub antet; aceleași comenzi ca tastele; mouse, Alt + literă, F10, săgeți; în Multitrack „Inserează”; „Ce face?”; în alte teme ascuns, din Setări pornit / ascuns', async (c) => {
+  const p = await c.open('ro');
+  await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('studio-master.settings.v1') || '{}'); s.appearance = { mode: 'style', style: 'sce' }; localStorage.setItem('studio-master.settings.v1', JSON.stringify(s)); });
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  await c.load(p, makeWav(4, { sr: 8000, ch: 1, freq: 220 }), 'm.wav');
+  const bar = p.locator('[data-role="menubar"]');
+  assert.ok(await bar.isVisible(), 'se vede în Studio clasic');
+  const hb = await p.locator('.app-header').boundingBox();
+  const mb = await bar.boundingBox();
+  const tb = await p.locator('.view-ed .toolbar').boundingBox();
+  assert.ok(mb.y >= hb.y + hb.height - 1 && mb.y + mb.height <= tb.y + 1, 'între antet și butoane');
+  assert.equal(await bar.locator('.mb-item').count(), 10);
+  assert.equal(await bar.locator('[data-menu="file"]').innerText(), 'Fișier');
+  assert.equal(await bar.locator('[data-menu="file"] u').innerText(), 'F');
+  const st = () => p.evaluate(() => ({ open: (document.querySelector('.mb-item.open') || {}).dataset?.menu || null, menus: document.querySelectorAll('.ctx-menu').length, focus: (document.activeElement && document.activeElement.textContent || '').trim() }));
+  const item = (t) => p.locator('.ctx-menu .ctx-item', { hasText: t }).first();
+  // Editare → Selectează tot (cu tasta lui scrisă lângă)
+  await bar.locator('[data-menu="edit"]').click();
+  assert.equal(await item('Selectează tot').locator('kbd').innerText(), 'Ctrl+A');
+  await item('Selectează tot').click();
+  const N = await c.frames(p);
+  assert.deepEqual(await p.evaluate(() => [window.app.editor.selA, window.app.editor.selB]), [0, N]);
+  assert.equal((await st()).menus, 0, 'meniul se închide după click');
+  // Taie o bucată, apoi Anulează, tot din meniu
+  await p.evaluate((n) => window.app.editor.setSelection(0, n), N / 4);
+  await bar.locator('[data-menu="edit"]').click();
+  await item('Taie').click();
+  assert.equal(await c.frames(p), N - N / 4, 'Taie din meniu');
+  await bar.locator('[data-menu="edit"]').click();
+  await item('Anulează').click();
+  assert.equal(await c.frames(p), N, 'Anulează din meniu');
+  // cu un meniu deschis, mouse-ul pe alt nume îl deschide pe acela; Esc închide
+  await bar.locator('[data-menu="file"]').click();
+  await bar.locator('[data-menu="view"]').hover();
+  assert.equal((await st()).open, 'view');
+  assert.equal((await st()).menus, 1);
+  await p.keyboard.press('Escape');
+  assert.deepEqual(await st().then((x) => [x.open, x.menus]), [null, 0]);
+  // tastatura: Alt + litera, săgețile, F10
+  await p.keyboard.press('Alt+V');
+  let s1 = await st();
+  assert.equal(s1.open, 'view');
+  assert.match(s1.focus, /^Zoom mai aproape/);
+  await p.keyboard.press('ArrowDown');
+  assert.match((await st()).focus, /^Zoom mai departe/);
+  await p.keyboard.press('ArrowRight');
+  s1 = await st();
+  assert.equal(s1.open, 'fx', 'săgeata dreapta: meniul următor');
+  await p.keyboard.press('ArrowRight');
+  assert.equal((await st()).menus, 2, 'pe un element cu submeniu, dreapta îl deschide');
+  await p.keyboard.press('ArrowLeft');
+  assert.equal((await st()).menus, 1, 'stânga îl închide');
+  await p.keyboard.press('ArrowLeft');
+  assert.equal((await st()).open, 'view');
+  await p.keyboard.press('Escape');
+  await p.keyboard.press('F10');
+  assert.equal((await st()).open, 'file');
+  await p.keyboard.press('F10');
+  assert.equal((await st()).menus, 0);
+  // „Ce face?”: click pe un meniu îl explică, nu-l deschide
+  await p.keyboard.press('Shift+F1');
+  await p.waitForSelector('[data-role="hm-banner"]', { timeout: 4000 });
+  const fb = await bar.locator('[data-menu="file"]').boundingBox();
+  await p.mouse.click(fb.x + fb.width / 2, fb.y + fb.height / 2);
+  await p.waitForSelector('[data-role="hm-card"]:not([hidden])', { timeout: 4000 });
+  assert.match(await p.locator('[data-role="hm-card"]').innerText(), /Meniul Fișier/);
+  assert.equal((await st()).menus, 0);
+  await p.keyboard.press('Escape');
+  await p.waitForTimeout(200);
+  // Fereastră → Multitrack: alte meniuri; Inserează → Pistă nouă
+  await bar.locator('[data-menu="win"]').click();
+  await item('Multitrack').click();
+  assert.equal(await p.evaluate(() => window.app.active), 'multitrack');
+  assert.deepEqual(await bar.locator('.mb-item').allInnerTexts(), ['Fișier', 'Editare', 'Vizualizare', 'Inserează', 'Opțiuni', 'Fereastră', 'Ajutor']);
+  const n0 = await p.evaluate(() => window.app.multitrack.project.tracks.length);
+  await p.keyboard.press('Alt+I');
+  await p.locator('.ctx-menu .ctx-item', { hasText: /^Pistă nouă/ }).click();
+  assert.equal(await p.evaluate(() => window.app.multitrack.project.tracks.length), n0 + 1);
+  // Opțiuni → Ascunde meniul de sus
+  await bar.locator('[data-menu="opt"]').click();
+  await item('Ascunde meniul de sus').click();
+  assert.ok(!(await bar.isVisible()), 'ascuns din meniu');
+  assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem('studio-master.settings.v1')).appearance.menuBar), 'off');
+  // altă temă: ascuns; Setări → Aspect → „Meniul de sus: În toate temele” îl arată pe loc și după repornire
+  await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('studio-master.settings.v1') || '{}'); s.appearance = { mode: 'dark', accent: 'violet', bg: 'plain' }; localStorage.setItem('studio-master.settings.v1', JSON.stringify(s)); });
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  assert.ok(!(await bar.isVisible()), 'tema obișnuită: fără meniu');
+  await p.locator('[data-action="settings"]').click();
+  await p.waitForSelector('[data-role="menu-bar"]');
+  assert.equal(await p.locator('[data-role="menu-bar"]').inputValue(), '');
+  await p.locator('[data-role="menu-bar"]').selectOption('on');
+  assert.ok(await bar.isVisible(), 'se vede pe loc');
+  await p.locator('.modal-back .modal-foot .btn.primary').click();
+  await p.reload();
+  await p.waitForFunction(() => window.app && window.app.editor);
+  assert.ok(await bar.isVisible(), 'și după repornire');
+  await bar.locator('[data-menu="help"]').click();
+  await item('Despre Studio Master').click();
+  await p.waitForSelector('[data-role="about"]');
+  assert.match(await p.locator('[data-role="about"]').innerText(), /LGPL/);
+  assert.deepEqual(p.errors, []);
+});
+
 run();

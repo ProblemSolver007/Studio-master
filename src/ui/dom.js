@@ -290,6 +290,10 @@ let closeOpenMenu = null;
 
 /**
  * items: [{label, action, key, disabled, danger, submenu: [...]}, {sep: true}, {heading: 'Titlu'}]
+ * opts (1.54, pentru meniul de sus): `keepOpenOn` = un element pe care un click nu închide meniul (bara de meniu se
+ * ocupă singură de el); `onNav(dir)` = săgeata stânga (-1) / dreapta (+1) când nu mai e submeniu de deschis sau închis;
+ * `focusFirst` = primul element primește focusul (meniul deschis din tastatură); `onClose`; `className` pe meniul de sus.
+ * Săgețile sus / jos, Home / End mută focusul în meniu; dreapta deschide submeniul, stânga îl închide.
  */
 export function showMenu(x, y, items, opts = {}) {
   if (closeOpenMenu) closeOpenMenu();
@@ -345,6 +349,7 @@ export function showMenu(x, y, items, opts = {}) {
     return menu;
   };
   const root = build(items, 0);
+  if (opts.className) root.classList.add(opts.className);
   document.body.appendChild(root);
   layers.push(root);
   const r = root.getBoundingClientRect();
@@ -437,20 +442,75 @@ export function showMenu(x, y, items, opts = {}) {
     if (opts.onClose) opts.onClose();
   };
   const outside = (e) => {
+    if (opts.keepOpenOn && opts.keepOpenOn.contains(e.target)) return;
     if (!layers.some((l) => l.contains(e.target))) close();
+  };
+  const enabledIn = (layer) => [...layer.querySelectorAll('.ctx-item')].filter((b) => !b.disabled);
+  const focusIn = (layer, which) => {
+    const list = enabledIn(layer);
+    const b = which === 'last' ? list[list.length - 1] : list[0];
+    if (b) b.focus();
   };
   const esc = (e) => {
     if (e.key === 'Escape') {
       e.stopPropagation();
       close();
+      return;
     }
+    // 1.54: din tastatură, ca în meniurile obișnuite
+    const k = e.key;
+    if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(k) || e.ctrlKey || e.altKey || e.metaKey) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const act = document.activeElement;
+    const li = layers.findIndex((l) => l.contains(act));
+    if (li < 0) {
+      // nimic cu focus în meniu încă: săgețile încep de la meniul cel mai adânc deschis
+      if (k === 'ArrowLeft' || k === 'ArrowRight') {
+        if (opts.onNav) opts.onNav(k === 'ArrowLeft' ? -1 : 1);
+        return;
+      }
+      return focusIn(layers[layers.length - 1], k === 'ArrowUp' || k === 'End' ? 'last' : 'first');
+    }
+    const layer = layers[li];
+    if (k === 'Home' || k === 'End') return focusIn(layer, k === 'End' ? 'last' : 'first');
+    if (k === 'ArrowDown' || k === 'ArrowUp') {
+      const list = enabledIn(layer);
+      if (!list.length) return;
+      const i = list.indexOf(act);
+      const j = k === 'ArrowDown' ? (i + 1) % list.length : (i - 1 + list.length) % list.length;
+      list[j].focus();
+      return;
+    }
+    if (k === 'ArrowRight') {
+      if (act._menuItem && act._menuItem.submenu && !act.disabled) {
+        act.click();
+        if (layers[li + 1]) focusIn(layers[li + 1], 'first');
+      } else if (opts.onNav) opts.onNav(1);
+      return;
+    }
+    // ArrowLeft: închide submeniul și te întoarce la elementul din care s-a deschis
+    if (layers.length - 1 > li) {
+      // un submeniu deschis fără nimic de ales în el (de ex. „Niciun favorit încă”): se închide el întâi
+      while (layers.length > li + 1) layers.pop().remove();
+      for (const x of layer.querySelectorAll('.ctx-item.open')) x.classList.remove('open');
+    } else if (li > 0) {
+      while (layers.length > li) layers.pop().remove();
+      const parent = layers[li - 1].querySelector('.ctx-item.open');
+      if (parent) {
+        parent.classList.remove('open');
+        parent.focus();
+      }
+    } else if (opts.onNav) opts.onNav(-1);
   };
-  setTimeout(() => {
-    window.addEventListener('pointerdown', outside, true);
-    window.addEventListener('keydown', esc, true);
-  }, 0);
+  // 1.54: puse pe loc (nu după un setTimeout): pe `window`, în faza de captură, apăsarea care a deschis meniul a trecut
+  // deja (sau, dacă e chiar acum aici, lista de ascultători e deja copiată), deci nu-l închide; iar meniul deschis din
+  // tastatură (săgețile din bara de sus) răspunde la tasta următoare chiar dacă pagina n-a mai desenat între timp.
+  window.addEventListener('pointerdown', outside, true);
+  window.addEventListener('keydown', esc, true);
   openMenuEl = root;
   closeOpenMenu = close;
+  if (opts.focusFirst) focusIn(root, 'first');
   return close;
 }
 
